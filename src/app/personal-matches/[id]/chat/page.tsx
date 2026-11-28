@@ -26,12 +26,14 @@ import {
   type MatchChatParticipant,
   type MatchChatTextMessageData,
 } from "@/components/match/chat/MatchChatShared"
+import { useMatchChatReactions } from "@/components/match/chat/MatchChatReactions"
+import type { LeagueChatReaction } from "@/lib/leagueChatReactions"
 import {
   CHAT_UNREAD_LOCAL_REFRESH_EVENT,
   subscribeChatRealtime,
 } from "@/lib/chatRealtimeClient"
 
-type PersonalChatMessage = MatchChatTextMessageData
+type PersonalChatMessage = MatchChatTextMessageData & { reactions?: LeagueChatReaction[] }
 
 type PersonalChatParticipant = MatchChatParticipant & {
   participantId: string
@@ -319,6 +321,12 @@ function PersonalMatchChat({ account, id }: { account?: string | null; id: strin
     </>
   )
 
+  const reactions = useMatchChatReactions<PersonalChatMessage>({
+    endpoint: `/api/personal-matches/${encodeURIComponent(id)}/chat`,
+    messages,
+    onChange: (messageId, next) => setSnapshot((current) => current ? { ...current, messages: current.messages.map((message) => message.id === messageId ? { ...message, reactions: next } : message) } : current),
+  })
+
   const messageNodes = messages.map((message, index) => {
     const previous = index > 0 ? messages[index - 1] : null
     const newDay = isNewChatDay(previous?.created_at, message.created_at)
@@ -328,13 +336,13 @@ function PersonalMatchChat({ account, id }: { account?: string | null; id: strin
     return (
       <Fragment key={message.id}>
         {newDay ? <ChatDaySeparator iso={message.created_at} first={index === 0} /> : null}
-        <MatchChatTextMessage
+        {reactions.decorate(message, <MatchChatTextMessage
           message={message}
           me={me}
           participants={participants}
           previousSameSender={previousSameSender}
           rowClassName={spacing}
-        />
+        />, { mine: message.sender_user_id === me, enabled: Boolean(snapshot && !snapshot.readOnly && !snapshot.expired) && !message.id.startsWith("pending-") })}
       </Fragment>
     )
   })
@@ -372,6 +380,7 @@ function PersonalMatchChat({ account, id }: { account?: string | null; id: strin
   )
 
   return (
+    <>
     <MatchChatScreen
       viewportRef={viewportRef}
       backHref={`/personal-matches/${id}`}
@@ -386,5 +395,7 @@ function PersonalMatchChat({ account, id }: { account?: string | null; id: strin
       messages={messageNodes}
       footer={footer}
     />
+    {reactions.menu}
+    </>
   )
 }

@@ -37,6 +37,8 @@ export type CoinScene = {
   appear(from: ScreenCircle): void
   /** The coin moves onto that circle and shrinks to its size. Resolves when it has arrived. */
   dismiss(to: ScreenCircle): Promise<void>
+  /** The device dropped the graphics context (it can happen to a coin kept ready in the background): it has to be made again. */
+  isLost(): boolean
   dispose(): void
 }
 
@@ -210,6 +212,9 @@ export async function createCoinScene(canvas: HTMLCanvasElement): Promise<CoinSc
   let half = 4
   let distance = 14
   let worldPerPixel = 0.01
+  /** The first time the coin has a size it is put in its place at once, without gliding there. */
+  let sized = false
+  let snap = false
   /** Pixels at the bottom of the screen that the coin does not use: the floor margin plus the safe area of the phone (the gesture bar). */
   let bottomMargin = FLOOR_MARGIN_PX
   const resize = () => {
@@ -232,10 +237,9 @@ export async function createCoinScene(canvas: HTMLCanvasElement): Promise<CoinSc
     probe.remove()
     // On a very low screen (landscape) the margin is a part of it, so the coin still has room.
     bottomMargin = Math.min(FLOOR_MARGIN_PX + safeArea, 0.14 * height)
+    if (!sized) { sized = true; snap = true }
+    start()
   }
-  const observer = new ResizeObserver(resize)
-  observer.observe(canvas)
-  resize()
 
   // ---- state ----
   const orientation = FACE_QUATERNION.heads.clone()
@@ -330,7 +334,8 @@ export async function createCoinScene(canvas: HTMLCanvasElement): Promise<CoinSc
     frame = requestAnimationFrame(render)
     const dt = Math.min(0.05, (now - lastFrame) / 1000)
     lastFrame = now
-    restY += (targetRestY() - restY) * (1 - Math.exp(-dt * 7))
+    restY += (targetRestY() - restY) * (snap ? 1 : 1 - Math.exp(-dt * 7))
+    snap = false
 
     if (tossing) {
       let seconds = (now - tossing.start) / 1000
@@ -417,7 +422,18 @@ export async function createCoinScene(canvas: HTMLCanvasElement): Promise<CoinSc
     coin.quaternion.copy(VIEW_TILT).multiply(sway ? sway.multiply(orientation) : orientation)
     renderer.render(scene, camera)
   }
-  frame = requestAnimationFrame(render)
+  // Nothing is drawn until the canvas is on the screen: a coin made ahead of time stays still, without using the battery.
+  function start() {
+    if (!frame && !disposed) frame = requestAnimationFrame(render)
+  }
+  // One tiny frame ahead of time: the shaders are compiled and the pictures reach the graphics card, which is the slow part.
+  renderer.setSize(4, 4, false)
+  camera.position.set(0, 0, distance)
+  place(restY, 0, restY)
+  renderer.render(scene, camera)
+  const observer = new ResizeObserver(resize)
+  observer.observe(canvas)
+  resize()
 
   // ---- the finger ----
   const beginToss = (power: number) => {
@@ -523,6 +539,7 @@ export async function createCoinScene(canvas: HTMLCanvasElement): Promise<CoinSc
         view = { kind: "dismiss", start: null, duration: VIEW_TIME, circle: to, resolve }
       })
     },
+    isLost() { return renderer.getContext().isContextLost() },
     cancel() {
       const current = tossing
       if (!current) return
@@ -542,6 +559,8 @@ export async function createCoinScene(canvas: HTMLCanvasElement): Promise<CoinSc
       for (const texture of [...textures, reeding, shadowMap, environment.texture]) texture.dispose()
       pmrem.dispose()
       renderer.dispose()
+      // Phones allow only a few graphics contexts: this canvas is not used again, so its context is given back now.
+      renderer.forceContextLoss()
     },
   }
 }

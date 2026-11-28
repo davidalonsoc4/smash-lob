@@ -11,7 +11,7 @@ export function LeagueChatReactionPicker({ current, onPick, translate }: {
   translate: (text: string) => string
 }) {
   return (
-    <div role="group" aria-label={translate("Reaccionar")} data-league-chat-reaction-picker className="flex items-center justify-between gap-0.5 border-b border-neutral-200 px-2 pb-1.5 pt-1">
+    <div role="group" aria-label={translate("Reaccionar")} data-league-chat-reaction-picker className="flex items-center justify-between gap-0.5 border-b border-neutral-200 px-2 pb-1.5 pt-1 last:border-b-0 last:pb-1">
       {LEAGUE_CHAT_REACTIONS.map((reaction) => (
         <button key={reaction.key} type="button" data-reaction={reaction.key} aria-label={translate(reaction.label)} aria-pressed={current === reaction.key}
           onClick={() => onPick(reaction.key)}

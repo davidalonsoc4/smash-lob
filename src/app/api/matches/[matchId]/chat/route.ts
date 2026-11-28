@@ -8,6 +8,8 @@ import { broadcastMatchChatRefresh, getMatchChatRealtimeTopic } from "@/lib/serv
 import { getScheduleLocationDisplayText } from "@/lib/leagueLocations"
 import { getServerMatchChatCoordination } from "@/lib/serverMatchChatCoordination"
 import { getMatchChatWriteUntil, isMatchChatReadOnly } from "@/lib/matchChatWindow"
+import { loadChatReactions, parseChatReaction, saveChatReaction } from "@/lib/serverChatReactions"
+import { enforceRequestRateLimit } from "@/lib/serverRateLimit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -108,7 +110,9 @@ export async function GET(request: Request, { params }: Ctx) {
     if (responsesResult.error || readsResult.error) return dbError((responsesResult.error ?? readsResult.error)?.message ?? "match_chat_lookup_failed")
     const participantByUser = new Map(participants.filter((item) => item.userId).map((item) => [item.userId as string, item])), responsesByMessage = new Map<string, ProposalResponse[]>()
     for (const row of responsesResult.data ?? []) { const messageId = String(row.message_id), participant = participantByUser.get(String(row.user_id)), list = responsesByMessage.get(messageId) ?? []; list.push({ userId: String(row.user_id), playerId: participant?.playerId ?? null, displayName: participant?.displayName ?? "Jugador", optionKey: String(row.option_key), response: String(row.response), updatedAt: String(row.updated_at) }); responsesByMessage.set(messageId, list) }
-    const messages = ordered.map((message) => ({ ...message, responses: responsesByMessage.get(String(message.id)) ?? [] })), readByUser = new Map<string, string>((readsResult.data ?? []).map((row) => [String(row.user_id), String(row.last_read_at)])), latestIncoming = [...ordered].reverse().find((message) => String(message.sender_user_id) !== user.id)
+    // Reactions are an extra: if they cannot be read, the chat still loads.
+    const reactions = await loadChatReactions(db, "match_chat_reactions", ordered.map((message) => String(message.id)), user.id)
+    const messages = ordered.map((message) => ({ ...message, responses: responsesByMessage.get(String(message.id)) ?? [], reactions: reactions?.get(String(message.id)) ?? [] })), readByUser = new Map<string, string>((readsResult.data ?? []).map((row) => [String(row.user_id), String(row.last_read_at)])), latestIncoming = [...ordered].reverse().find((message) => String(message.sender_user_id) !== user.id)
     if (markRead && latestIncoming && (!readByUser.get(user.id) || Date.parse(readByUser.get(user.id) as string) < Date.parse(String(latestIncoming.created_at)))) { const lastReadAt = new Date().toISOString(), write = await db.from("match_chat_reads").upsert({ match_id: matchId, user_id: user.id, last_read_at: lastReadAt }, { onConflict: "match_id,user_id" }); if (!write.error) { readByUser.set(user.id, lastReadAt); await broadcastMatchChatRefresh({ matchId, leagueId: match.leagueId, seasonId: match.seasonId, includeOverview: false }).catch(() => null) } }
     const participantsWithReads = participants.map((item) => ({ ...item, lastReadAt: item.userId ? readByUser.get(item.userId) ?? null : null }))
     const reservationSummary = match.status === "scheduled" && match.scheduledAt ? { scheduledAt: match.scheduledAt, locationText: getScheduleLocationDisplayText(match.location) ?? "Pista reservada" } : null
@@ -141,6 +145,29 @@ export async function POST(request: Request, { params }: Ctx) {
   await insertServerActivityEvent({ supabase: db, leagueId: match.leagueId, seasonId: match.seasonId, matchId, actorUserId: user.id, actorEmail: user.email, actorDisplayName: senderDisplayName, type: "match_chat_message", title: "Nuevo mensaje en el chat", metadata: { round: match.round, participantIds: match.participantIds, messagePreview: parsed.body, mentionedUserIds: mentions.map((item) => item.userId), mentionedPlayerIds: mentions.map((item) => item.playerId), chatEventKind: "message" } }).catch(() => null)
   await broadcastMatchChatRefresh({ matchId, leagueId: match.leagueId, seasonId: match.seasonId })
   return NextResponse.json({ message: { ...data, responses: [] } }, { status: 201 })
+}
+
+/** React to a message, change the reaction or withdraw it (`reaction: null`). Same rules as writing in the chat. */
+export async function PUT(request: Request, { params }: Ctx) {
+  const rateLimited = await enforceRequestRateLimit({ request, scope: "match_chat_reaction", limit: 60, windowMs: 60_000 })
+  if (rateLimited) return rateLimited
+  const { matchId } = await params
+  const gate = await participant(matchId)
+  if ("denied" in gate) return gate.denied
+  const { db, user, match, isAdmin } = gate
+  const seasonReadOnly = await seasonChatReadOnly({ db, user, match, isAdmin }).catch(() => null)
+  if (seasonReadOnly === null) return reply("season_lookup_failed", 500)
+  if (seasonReadOnly || isMatchChatReadOnly(match)) return reply("match_chat_read_only", 409)
+  const input = parseChatReaction(await parseJsonBody<{ messageId?: unknown; reaction?: unknown }>(request))
+  if (!input || !validateUuid(input.messageId)) return reply("match_chat_invalid_reaction", 400)
+  const { data: message, error } = await db.from("match_chat_messages").select("id").eq("id", input.messageId).eq("match_id", matchId).maybeSingle()
+  if (error) return dbError(error.message)
+  if (!message) return reply("match_chat_message_not_found", 404)
+  if (!(await saveChatReaction(db, "match_chat_reactions", input.messageId, user.id, input.reaction))) return reply("match_chat_reaction_failed", 500)
+  const reactions = await loadChatReactions(db, "match_chat_reactions", [input.messageId], user.id)
+  if (!reactions) return reply("match_chat_reaction_failed", 500)
+  await broadcastMatchChatRefresh({ matchId, leagueId: match.leagueId, seasonId: match.seasonId, includeOverview: false })
+  return NextResponse.json({ reactions: reactions.get(input.messageId) ?? [] })
 }
 
 export async function PATCH(request: Request, { params }: Ctx) {

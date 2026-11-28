@@ -279,6 +279,32 @@ test("proposal votes wait for confirmation, prevent duplicate writes and survive
   expect(writes).toBe(3)
 })
 
+test("match and friendly chats let the players react to a message", async ({ page }) => {
+  for (const [url, api, replies] of [["/match/season-2-round-4-match-1/chat", "**/api/matches/season-2-round-4-match-1/chat*", true], ["/personal-matches/qa-friendly/chat", "**/api/personal-matches/qa-friendly/chat*", false]] as const) {
+    const writes: unknown[] = []
+    await page.route(api, async route => {
+      if (route.request().method() === "PUT") {
+        const body = route.request().postDataJSON()
+        writes.push(body)
+        await route.fulfill({ json: { reactions: body.reaction ? [{ key: body.reaction, count: 1, mine: true }] : [] } }); return
+      }
+      await route.fulfill({ json: { currentUserId: "qa-user", round: 4, readOnly: false, participants: [{ playerId: "davo", userId: "qa-user", displayName: "QA v1.1", handle: "qa", avatarUrl: null }], messages: [{ id: "message-qa", sender_user_id: "other", sender_display_name: "QA Rival", body: "¿Jugamos?", kind: "text", payload: {}, responses: [], reactions: [], created_at: "2026-08-10T08:00:00Z" }] } })
+    })
+    await page.goto(url)
+    await page.getByText("¿Jugamos?").click({ button: "right" })
+    const menu = page.locator("[data-league-chat-menu]")
+    await expect(menu).toBeVisible()
+    await expect(menu.getByRole("menuitem", { name: "Responder" })).toHaveCount(replies ? 1 : 0)
+    await menu.locator('[data-reaction="ball"]').click()
+    await expect(menu).toHaveCount(0)
+    const chip = page.locator('[data-league-chat-reactions] [data-reaction="ball"]')
+    await expect(chip).toHaveAttribute("aria-pressed", "true")
+    await chip.click()
+    await expect(chip).toHaveCount(0)
+    expect(writes).toEqual([{ messageId: "message-qa", reaction: "ball" }, { messageId: "message-qa", reaction: null }])
+  }
+})
+
 test("calendar view selector fits without horizontal scrolling", async ({ page }) => {
   await page.goto("/matches")
   const selector = page.locator('[data-tour="matches-scope"] > div')
@@ -1097,6 +1123,8 @@ test.describe("coin toss in the detail of a friendly", () => {
 
   /** Picks and, with the 3D coin, tosses it with the small button (the swipe has its own test). */
   async function pickAndToss(dialog: import("@playwright/test").Locator, pick: string) {
+    // The 3D coin renders in software here and the small button takes a few seconds to show up.
+    test.setTimeout(90_000)
     const stage = dialog.locator("[data-coin-stage]")
     await expect(stage).toHaveAttribute("data-coin-stage", /ready|fallback/, { timeout: 15000 })
     const threeD = (await stage.getAttribute("data-coin-stage")) === "ready"
@@ -1122,7 +1150,7 @@ test.describe("coin toss in the detail of a friendly", () => {
 
   test("tosses the coin with a swipe upwards, and the buttons come back when it has stopped", async ({ page }) => {
     // The 3D coin renders in software in the test browser: with the other tests running at the same time this one needs more than 30 seconds.
-    test.setTimeout(75_000)
+    test.setTimeout(110_000)
     const posts: Array<Record<string, unknown>> = []
     await mockToss(page, item, posts)
     await page.goto("/personal-matches/qa-friendly")
@@ -1131,10 +1159,15 @@ test.describe("coin toss in the detail of a friendly", () => {
     const stage = dialog.locator("[data-coin-stage]")
     await expect(stage).toHaveAttribute("data-coin-stage", /ready|fallback/, { timeout: 15000 })
     test.skip((await stage.getAttribute("data-coin-stage")) !== "ready", "this browser has no WebGL: the flat coin has no swipe")
+    await expect(dialog).toHaveAttribute("data-coin-armed", "true")
     await dialog.locator("[data-coin-pick=\"smash\"]").click()
     // After the pick the buttons and the texts go away and only the hint (and the small button) stay.
     await expect(dialog.locator("[data-coin-throw-hint]")).toBeVisible()
     await expect(dialog.locator("[data-coin-pick]")).toHaveCount(0)
+    // The finger comes first: its demonstration shows at once and the button only after a while.
+    await expect(dialog.locator("[data-coin-swipe-demo]")).toBeVisible()
+    await expect(dialog.locator("[data-coin-throw-button]")).toBeHidden()
+    await expect(dialog.locator("[data-coin-throw-button]")).toBeVisible()
     expect(posts).toEqual([])
     // A short slow movement is not a toss, a quick swipe upwards is. The gestures are sent from inside the page with the time of each
     // event written in it, so their speed is exactly what the test says and does not depend on how busy the machine is.

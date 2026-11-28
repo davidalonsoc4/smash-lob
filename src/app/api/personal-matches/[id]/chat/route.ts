@@ -15,6 +15,7 @@ import {
   broadcastPersonalMatchChatRefresh,
   getPersonalMatchChatRealtimeTopic,
 } from "@/lib/serverChatRealtime"
+import { loadChatReactions, parseChatReaction, saveChatReaction } from "@/lib/serverChatReactions"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -229,9 +230,12 @@ export async function GET(request: Request, { params }: Ctx) {
       resultRecordedAt: match.resultRecordedAt,
     })
 
+    // Reactions are an extra: if they cannot be read, the chat still loads.
+    const reactions = await loadChatReactions(db, "personal_match_chat_reactions", ordered.map((message) => String(message.id)), user.id)
+
     return NextResponse.json({
       match: await loadPersonalMatch(gate.actor, match.id),
-      messages: ordered,
+      messages: ordered.map((message) => ({ ...message, reactions: reactions?.get(String(message.id)) ?? [] })),
       participants: participants.map((item) => ({
         ...item,
         lastReadAt: item.userId ? readByUser.get(item.userId) ?? null : null,
@@ -248,6 +252,45 @@ export async function GET(request: Request, { params }: Ctx) {
   } catch {
     return reply("personal_match_chat_lookup_failed", 500)
   }
+}
+
+/** React to a message, change the reaction or withdraw it (`reaction: null`). Same rules as writing in the chat. */
+export async function PUT(request: Request, { params }: Ctx) {
+  const rateLimited = await enforceRequestRateLimit({
+    request,
+    scope: "personal_match_chat_reaction",
+    limit: 60,
+    windowMs: 60_000,
+  })
+  if (rateLimited) return rateLimited
+
+  const { id } = await params
+  const gate = await getPersonalChatActor(id)
+  if ("denied" in gate) return gate.denied
+
+  const { db, user, match } = gate
+  if (isMatchChatReadOnly({ status: match.status, resultRecordedAt: match.resultRecordedAt })) {
+    return reply("personal_match_chat_read_only", 409)
+  }
+
+  const input = parseChatReaction(await parseJsonBody<{ messageId?: unknown; reaction?: unknown }>(request))
+  if (!input || !validateUuid(input.messageId)) return reply("personal_match_chat_invalid_reaction", 400)
+
+  const { data: message, error } = await db
+    .from("personal_match_chat_messages")
+    .select("id")
+    .eq("id", input.messageId)
+    .eq("match_id", match.id)
+    .maybeSingle()
+  if (error) return reply("personal_match_chat_lookup_failed", 500)
+  if (!message) return reply("personal_match_chat_message_not_found", 404)
+
+  const saved = await saveChatReaction(db, "personal_match_chat_reactions", input.messageId, user.id, input.reaction)
+  const reactions = saved ? await loadChatReactions(db, "personal_match_chat_reactions", [input.messageId], user.id) : null
+  if (!reactions) return reply("personal_match_chat_reaction_failed", 500)
+
+  await broadcastPersonalMatchChatRefresh(match.id)
+  return NextResponse.json({ reactions: reactions.get(input.messageId) ?? [] })
 }
 
 export async function POST(request: Request, { params }: Ctx) {

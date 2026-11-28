@@ -12,16 +12,19 @@ const SWIPE_MAX_SHIFT = 64
  */
 export function LeagueChatMessageActions({ label, onOpen, onReply, replyLabel, children }: {
   label: string
-  replyLabel: string
+  replyLabel?: string
   /** Receives the bubble position so the menu can open next to it. */
   onOpen: (rect: DOMRect) => void
-  onReply: () => void
+  /** Chats that already handle the swipe themselves, or have no replies, leave it out. */
+  onReply?: () => void
   children: ReactNode
 }) {
   const wrapper = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const hint = useRef<HTMLSpanElement>(null)
   const gesture = useRef<{ x: number; y: number; timer: number; swiping: boolean; opened: boolean } | null>(null)
+
+  const pressed = useRef(false)
 
   function open() {
     const rect = wrapper.current?.getBoundingClientRect()
@@ -48,10 +51,10 @@ export function LeagueChatMessageActions({ label, onOpen, onReply, replyLabel, c
   useEffect(() => cancelPress, [])
 
   return <div ref={wrapper} className="relative">
-    <span ref={hint} aria-hidden="true" style={{ opacity: 0 }}
+    {onReply ? <span ref={hint} aria-hidden="true" style={{ opacity: 0 }}
       className="pointer-events-none absolute left-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-neutral-900/70 text-white">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 6 6v3" /></svg>
-    </span>
+    </span> : null}
     <div ref={content} tabIndex={0} role="group" aria-label={label} title={replyLabel}
       className="min-w-0 touch-pan-y select-none outline-offset-2 [-webkit-touch-callout:none] focus-visible:outline"
       onContextMenu={event => { event.preventDefault(); finish(); open() }}
@@ -59,12 +62,20 @@ export function LeagueChatMessageActions({ label, onOpen, onReply, replyLabel, c
         if (event.target !== event.currentTarget) return
         if (event.key === "Enter" || event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) { event.preventDefault(); open() }
       }}
+      onClickCapture={event => {
+        // Lifting the finger after a long press must not also press what was under it.
+        if (!pressed.current) return
+        pressed.current = false
+        event.preventDefault()
+        event.stopPropagation()
+      }}
       onPointerDown={event => {
+        pressed.current = false
         if (event.pointerType === "mouse" || !event.isPrimary) return
         cancelPress()
         gesture.current = {
           x: event.clientX, y: event.clientY, swiping: false, opened: false,
-          timer: window.setTimeout(() => { if (gesture.current && !gesture.current.swiping) { gesture.current.opened = true; open() } }, LONG_PRESS_MS),
+          timer: window.setTimeout(() => { if (gesture.current && !gesture.current.swiping) { gesture.current.opened = true; pressed.current = true; open() } }, LONG_PRESS_MS),
         }
       }}
       onPointerMove={event => {
@@ -74,7 +85,7 @@ export function LeagueChatMessageActions({ label, onOpen, onReply, replyLabel, c
         const dy = event.clientY - current.y
         if (!current.swiping) {
           if (Math.hypot(dx, dy) > MOVE_TOLERANCE) cancelPress()
-          if (dx > MOVE_TOLERANCE && dx > Math.abs(dy) * 1.5) current.swiping = true
+          if (onReply && dx > MOVE_TOLERANCE && dx > Math.abs(dy) * 1.5) current.swiping = true
           else return
         }
         shift(Math.max(0, Math.min(SWIPE_MAX_SHIFT, dx * 0.6)), false)
@@ -84,7 +95,7 @@ export function LeagueChatMessageActions({ label, onOpen, onReply, replyLabel, c
         const dx = current ? event.clientX - current.x : 0
         const reply = Boolean(current?.swiping && dx >= SWIPE_TRIGGER)
         finish()
-        if (reply) onReply()
+        if (reply) onReply?.()
       }}
       onPointerCancel={finish}
     >{children}</div>

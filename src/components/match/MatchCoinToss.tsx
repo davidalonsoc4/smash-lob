@@ -4,6 +4,7 @@ import { AppCard } from "@/components/ui/AppCard"
 import { useI18n } from "@/i18n/I18nProvider"
 import { getIntlLocale } from "@/i18n/localeFormatting"
 import type { CoinScene, ScreenCircle } from "@/lib/coin3d"
+import { prepareCoin, takeCoin } from "@/lib/coinPrepared"
 import {
   getCoinTossWindow, isCoinTossTimeWindowEnforced, otherCoinTossTeam, pendingCoinTossStep,
   type CoinToss, type CoinTossChoice, type CoinTossFace, type CoinTossTeam,
@@ -62,9 +63,11 @@ function MiniCoin({ face, spinning }: { face: CoinTossFace; spinning: boolean })
       element.style.width = `${element.clientHeight}px`
     }
     fit()
-    const observer = new ResizeObserver(fit)
+    // In the next frame: changing the width inside the notice itself makes the browser report a loop of the observer.
+    let frame = 0
+    const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) })
     observer.observe(element)
-    return () => observer.disconnect()
+    return () => { cancelAnimationFrame(frame); observer.disconnect() }
   }, [])
   useEffect(() => {
     const element = ref.current
@@ -98,18 +101,22 @@ function CoinStage({ sceneRef, stage, onStage, initialFace, face, mode, variant,
   variant: number
   onLanded: () => void
 }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const holderRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
+    const holder = holderRef.current
+    if (!holder) return
     let active = true
     let created: CoinScene | null = null
-    import("@/lib/coin3d")
-      .then(({ createCoinScene }) => createCoinScene(canvas))
-      .then((scene) => {
+    let element: HTMLCanvasElement | null = null
+    // Usually it is ready already (the panel prepares it), so it shows as soon as the screen opens.
+    takeCoin()
+      .then(({ canvas, scene }) => {
         if (!active) { scene?.dispose(); return }
         if (!scene) { onStage("fallback"); return }
         created = scene
+        element = canvas
+        canvas.className = "absolute inset-0 h-full w-full"
+        holder.appendChild(canvas)
         sceneRef.current = scene
         scene.setFace(initialFace)
         onStage("ready")
@@ -118,6 +125,7 @@ function CoinStage({ sceneRef, stage, onStage, initialFace, face, mode, variant,
     return () => {
       active = false
       created?.dispose()
+      element?.remove()
       if (sceneRef.current === created) sceneRef.current = null
     }
     // The scene is made once per screen.
@@ -125,7 +133,7 @@ function CoinStage({ sceneRef, stage, onStage, initialFace, face, mode, variant,
   }, [])
   return (
     <div className="coin-stage" data-coin-stage={stage}>
-      <canvas ref={canvasRef} data-coin-canvas className={stage === "fallback" ? "hidden" : "absolute inset-0 h-full w-full"} />
+      <div ref={holderRef} className="absolute inset-0" />
       {stage === "fallback" ? <div className="absolute inset-x-0 top-[14%] flex justify-center"><Coin mode={mode} face={face} variant={variant} onLanded={onLanded} /></div> : null}
     </div>
   )
@@ -139,7 +147,11 @@ const phaseFor = (toss: CoinToss | null): Phase => {
 }
 /** More than one player in the team ("Ana + Luis"): the verbs go in the plural. */
 const isPair = (name: string) => name.includes(" + ")
-const bigButton = "coin-btn flex min-h-14 w-full flex-col items-center justify-center rounded-2xl px-4 py-3 text-center text-base font-black active:scale-[0.98] disabled:opacity-50"
+const bigButton = "coin-btn flex min-h-16 w-full flex-col items-center justify-center rounded-2xl px-4 py-3 text-center text-xl font-black active:scale-[0.96] disabled:opacity-50 [&>span:first-of-type]:!font-black"
+/** How long the finger has to toss the coin before the button shows up as another way. */
+const THROW_BUTTON_DELAY_MS = 4000
+/** The screen takes no taps until it has opened: whoever presses the coin several times does not pick by accident. */
+const ARM_DELAY_MS = 350
 const smallButton = "coin-close inline-flex min-h-9 items-center justify-center rounded-full px-4 text-center text-sm font-bold"
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -154,6 +166,17 @@ function ShotLabel({ shot }: { shot: "smash" | "lob" }) {
       <span>{SHOT_NAME[shot]}</span>
       {locale !== "en" ? <span className="text-xs font-bold coin-btn-sub">({tx(shot === "smash" ? "remate" : "globo")})</span> : null}
     </>
+  )
+}
+
+/** One of the two picks of the own team: big, with the face of the coin it stands for. */
+function PickButton({ shot, busy, onPick }: { shot: "smash" | "lob"; busy: boolean; onPick: () => void }) {
+  return (
+    <button type="button" data-coin-pick={shot} disabled={busy} onClick={onPick} className={`${bigButton} coin-pick gap-1 !py-4 !text-3xl uppercase [@media(max-height:740px)]:!py-2`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/coin/${shot}-3d.webp`} alt="" aria-hidden="true" draggable={false} className="h-16 w-16 rounded-full [@media(max-height:740px)]:h-11 [@media(max-height:740px)]:w-11" />
+      <ShotLabel shot={shot} />
+    </button>
   )
 }
 
@@ -196,6 +219,8 @@ function CoinTossDialog({ kind, matchId, teamNames, myTeam, initialToss, repeat,
   const closeRef = useRef<HTMLButtonElement>(null)
   const sceneRef = useRef<CoinScene | null>(null)
   const [stage, setStage] = useState<Stage>("loading")
+  const [armed, setArmed] = useState(false)
+  const [throwButton, setThrowButton] = useState(false)
   const [startFace] = useState<CoinTossFace>(initialToss?.result ?? "heads")
   /** The team that called the smash, once the pick is made and the coin waits to be tossed. */
   const [headsTeam, setHeadsTeam] = useState<CoinTossTeam | null>(null)
@@ -230,6 +255,17 @@ function CoinTossDialog({ kind, matchId, teamNames, myTeam, initialToss, repeat,
     return () => { cancelAnimationFrame(first); cancelAnimationFrame(second) }
   }, [anim])
   useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current) }, [])
+  useEffect(() => {
+    if (anim !== "open") return
+    const timer = window.setTimeout(() => setArmed(true), ARM_DELAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [anim])
+  // The finger comes first: the button only shows up for whoever has not tossed the coin after a while.
+  useEffect(() => {
+    if (phase !== "throw" || throwButton) return
+    const timer = window.setTimeout(() => setThrowButton(true), THROW_BUTTON_DELAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [phase, throwButton])
 
   const requestClose = useCallback(() => {
     if (closing.current) return
@@ -290,6 +326,7 @@ function CoinTossDialog({ kind, matchId, teamNames, myTeam, initialToss, repeat,
     if (stage === "ready" && !reducedMotion()) {
       setError(null)
       setHeadsTeam(team)
+      setThrowButton(false)
       setPhase("throw")
     } else void call(team)
   }
@@ -361,67 +398,71 @@ function CoinTossDialog({ kind, matchId, teamNames, myTeam, initialToss, repeat,
   const clip = open || anim === "fade" ? FULL_CLIP : clipOf((anim === "leave" ? leaveRect : origin.card) ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight))
   const motion = reducedMotion() || anim === "wait" || anim === "enter" ? "none" : anim === "fade" ? "opacity 180ms ease" : "clip-path 520ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 220ms ease 320ms"
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={tx("Sorteo del saque")} data-coin-toss-dialog data-coin-anim={anim} className="coin-toss-screen fixed inset-0 z-[200] overflow-hidden"
+    <div role="dialog" aria-modal="true" aria-label={tx("Sorteo del saque")} data-coin-toss-dialog data-coin-anim={anim} data-coin-armed={armed ? "true" : "false"} className="coin-toss-screen fixed inset-0 z-[200] overflow-hidden"
       style={{ clipPath: clip, opacity: anim === "leave" || anim === "fade" || anim === "wait" ? 0 : 1, transition: motion }}>
       <CoinStage sceneRef={sceneRef} stage={stage} onStage={setStage} initialFace={startFace}
         face={coinFace} mode={coinMode} variant={landing ?? 1} onLanded={landed} />
 
       <div className="pointer-events-none relative z-10 flex h-full flex-col items-center justify-between px-5 pb-8 pt-4"
         style={{ opacity: open ? 1 : 0, transition: reducedMotion() ? "none" : open ? "opacity 300ms ease 220ms" : "opacity 160ms ease" }}>
-        <div className="pointer-events-auto flex w-full max-w-md justify-end">
-          <button ref={closeRef} type="button" onClick={requestClose} className={smallButton}>{tx(phase === "done" ? "Listo" : "Cerrar")}</button>
+        <div className="w-full max-w-md">
+          <div className="pointer-events-auto flex w-full justify-end">
+            <button ref={closeRef} type="button" onClick={requestClose} className={smallButton}>{tx(phase === "done" ? "Listo" : "Cerrar")}</button>
+          </div>
+          {phase === "throw" && headsTeam ? <div data-coin-throw-hint className="mt-3 space-y-2 text-center">
+            <p className="text-balance text-3xl font-black uppercase leading-[1.1] tracking-tight">{tx("Lanza la moneda con el dedo")}</p>
+            <p className="coin-gold text-xl font-black">{tx("Desliza hacia arriba")}</p>
+          </div> : null}
         </div>
 
         <div className={`w-full max-w-md space-y-3 text-center ${inTheAir ? "pointer-events-none" : "pointer-events-auto"}`} aria-live="polite">
           {phase === "call" && myTeam ? <>
-            <h2 className="text-2xl font-black">{tx("¿Qué elige tu equipo?")}</h2>
-            <p className="text-sm font-semibold coin-muted">{nm(myTeam)}</p>
+            <h2 className="text-3xl font-black leading-tight [@media(max-height:740px)]:text-2xl">{tx("¿Qué elige tu equipo?")}</h2>
+            <p className="text-lg font-bold coin-muted">{nm(myTeam)}</p>
+            <p data-coin-pick-hint className="coin-gold text-xl font-black uppercase">{tx("Toca Smash o Lob")} ↓</p>
             <div className="grid grid-cols-2 gap-3">
-              <button type="button" data-coin-pick="smash" disabled={busy} onClick={() => pick(myTeam)} className={bigButton}><ShotLabel shot="smash" /></button>
-              <button type="button" data-coin-pick="lob" disabled={busy} onClick={() => pick(otherCoinTossTeam(myTeam))} className={bigButton}><ShotLabel shot="lob" /></button>
+              <PickButton shot="smash" busy={busy} onPick={() => pick(myTeam)} />
+              <PickButton shot="lob" busy={busy} onPick={() => pick(otherCoinTossTeam(myTeam))} />
             </div>
-            <p className="text-xs font-semibold coin-dim">{tx("Quien acierte elige sacar o restar")}</p>
-            {stage === "ready" ? <p className="text-xs font-semibold coin-dim">{tx("Arrastra la moneda para girarla")}</p> : null}
+            <p className="text-sm font-semibold coin-dim">{tx("Quien acierte elige sacar o restar")}</p>
           </> : null}
 
           {phase === "call" && !myTeam ? <>
-            <h2 className="text-2xl font-black">{tx("¿Quién canta smash?")}</h2>
-            <p className="text-sm font-semibold coin-muted">{tx("Poneos de acuerdo y elegid. La moneda decide quién elige.")}</p>
+            <h2 className="text-3xl font-black leading-tight">{tx("¿Quién canta smash?")}</h2>
+            <p className="text-base font-semibold coin-muted">{tx("Poneos de acuerdo y elegid. La moneda decide quién elige.")}</p>
             {([1, 2] as CoinTossTeam[]).map((team) => (
-              <button key={team} type="button" data-coin-call={team} disabled={busy} onClick={() => pick(team)} className={bigButton}>
+              <button key={team} type="button" data-coin-call={team} disabled={busy} onClick={() => pick(team)} className={`${bigButton} coin-pick`}>
                 <span>{SHOT_NAME.smash}: {nm(team)}</span>
-                <span className="text-sm font-bold coin-btn-sub">{SHOT_NAME.lob}: {nm(otherCoinTossTeam(team))}</span>
+                <span className="text-base font-bold coin-btn-sub">{SHOT_NAME.lob}: {nm(otherCoinTossTeam(team))}</span>
               </button>
             ))}
-            <p className="text-xs font-semibold coin-dim">{tx("Quien acierte elige sacar o restar")}</p>
+            <p className="text-sm font-semibold coin-dim">{tx("Quien acierte elige sacar o restar")}</p>
           </> : null}
 
           {phase === "throw" && headsTeam ? <>
-            <div data-coin-called className="space-y-0.5 text-sm font-semibold coin-muted">
-              <p><FitText text={`${nm(headsTeam)}: ${SHOT_NAME.smash}`} maxPx={14}>{nm(headsTeam)}: <span className="coin-gold font-black">{SHOT_NAME.smash}</span></FitText></p>
-              <p><FitText text={`${nm(otherCoinTossTeam(headsTeam))}: ${SHOT_NAME.lob}`} maxPx={14}>{nm(otherCoinTossTeam(headsTeam))}: <span className="coin-gold font-black">{SHOT_NAME.lob}</span></FitText></p>
+            <div data-coin-called className="space-y-0.5 text-base font-semibold coin-muted">
+              <p><FitText text={`${nm(headsTeam)}: ${SHOT_NAME.smash}`} maxPx={17}>{nm(headsTeam)}: <span className="coin-gold font-black">{SHOT_NAME.smash}</span></FitText></p>
+              <p><FitText text={`${nm(otherCoinTossTeam(headsTeam))}: ${SHOT_NAME.lob}`} maxPx={17}>{nm(otherCoinTossTeam(headsTeam))}: <span className="coin-gold font-black">{SHOT_NAME.lob}</span></FitText></p>
             </div>
-            <p data-coin-throw-hint className="text-xl font-black">{tx("Desliza hacia arriba para lanzar")}</p>
-            <p className="text-xs font-semibold coin-dim">{tx("o")}</p>
-            {/* For whoever cannot swipe (keyboard, assistive technology) or when the swipe does not register. */}
+            {/* For whoever cannot swipe (keyboard, assistive technology) or when the swipe does not register. It keeps its room, so nothing jumps. */}
             <button type="button" data-coin-throw-button onClick={() => void launch(0.6, false)}
-              className="coin-close pointer-events-auto flex min-h-12 w-full items-center justify-center rounded-2xl px-4 text-center text-base font-bold">{tx("Lanzar")}</button>
+              className={`coin-close flex min-h-11 w-full items-center justify-center rounded-2xl px-4 text-center text-sm font-bold ${throwButton ? "coin-throw-button-in pointer-events-auto" : "invisible"}`}>{tx("¿No sale? Toca para lanzar")}</button>
           </> : null}
           {phase === "flipping" && stage !== "ready" ? <p className="text-xl font-black">{tx("Lanzando…")}</p> : null}
 
           {phase === "winner" && toss && winner ? <>
             <h2 data-coin-result={toss.result} className="text-4xl font-black uppercase tracking-wide">{toss.result === "heads" ? SHOT_NAME.smash : SHOT_NAME.lob}</h2>
             {locale !== "en" ? <p className="-mt-2 text-sm font-bold coin-muted">({tx(toss.result === "heads" ? "remate" : "globo")})</p> : null}
-            <p data-coin-winner className="text-lg font-bold">{tx(isPair(rawName(winner)) ? "Ganan" : "Gana")} <span className="coin-gold">{nm(winner)}</span></p>
-            <p className="text-sm font-semibold coin-muted">{tx(isPair(rawName(winner)) ? "¿Qué eligen?" : "¿Qué elige?")}</p>
+            <p data-coin-winner className="text-2xl font-black">{tx(isPair(rawName(winner)) ? "Ganan" : "Gana")} <span className="coin-gold">{nm(winner)}</span></p>
+            <p className="coin-gold text-xl font-black uppercase">{tx(isPair(rawName(winner)) ? "¿Qué eligen?" : "¿Qué elige?")} ↓</p>
             <div className="grid grid-cols-2 gap-3">
-              <button type="button" data-coin-choice="serve" disabled={busy} onClick={() => void choose("serve")} className={bigButton}>
+              <button type="button" data-coin-choice="serve" disabled={busy} onClick={() => void choose("serve")} className={`${bigButton} coin-pick !min-h-24 !text-3xl uppercase`}>
                 <span>{tx("Sacar")}</span>
-                <span className="text-xs font-bold coin-btn-sub first-letter:uppercase">{tx(isPair(rawName(winner)) ? "empiezan sacando" : "empieza sacando")}</span>
+                <span className="text-sm font-bold normal-case coin-btn-sub first-letter:uppercase">{tx(isPair(rawName(winner)) ? "empiezan sacando" : "empieza sacando")}</span>
               </button>
-              <button type="button" data-coin-choice="return" disabled={busy} onClick={() => void choose("return")} className={bigButton}>
+              <button type="button" data-coin-choice="return" disabled={busy} onClick={() => void choose("return")} className={`${bigButton} coin-pick !min-h-24 !text-3xl uppercase`}>
                 <span>{tx("Restar")}</span>
-                <span className="text-xs font-bold coin-btn-sub first-letter:uppercase">{tx(isPair(rawName(winner)) ? "empiezan restando" : "empieza restando")}</span>
+                <span className="text-sm font-bold normal-case coin-btn-sub first-letter:uppercase">{tx(isPair(rawName(winner)) ? "empiezan restando" : "empieza restando")}</span>
               </button>
             </div>
           </> : null}
@@ -441,6 +482,11 @@ function CoinTossDialog({ kind, matchId, teamNames, myTeam, initialToss, repeat,
         </div>
       </div>
 
+      {/* A finger that swipes up over the coin, again and again: what to do is seen without reading. */}
+      {phase === "throw" && open && stage === "ready" ? <div data-coin-swipe-demo aria-hidden="true" className="coin-swipe-demo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="coin-swipe-arrows"><path d="m6 11 6-6 6 6" /><path d="m6 18 6-6 6 6" /></svg>
+        <svg viewBox="0 0 24 24" fill="#fff" stroke="#0a0a0a" strokeWidth="1.1" strokeLinejoin="round" className="coin-swipe-hand"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l5.2 1.100a2.200 2.200 0 0 1 1.750 2.500l-.900 5.400a3 3 0 0 1-3 2.500h-3.600a3 3 0 0 1-2.300-1.100l-3.900-4.700a1.600 1.600 0 0 1 2.300-2.200Z" /></svg>
+      </div> : null}
     </div>,
     document.body,
   )
@@ -529,14 +575,18 @@ export function MatchCoinTossPanel({ kind, matchId, knownToss, scheduledAt, team
     return () => window.clearInterval(timer)
   }, [])
 
-  // The two faces are images: load them before the screen opens so the coin does not spin blank.
-  const canPreload = canToss && matchOpen
+  const tossWindow = getCoinTossWindow({ scheduledAt, now, requireTime: kind === "league", enforce: isCoinTossTimeWindowEnforced() })
+  const canStart = canToss && matchOpen && tossWindow.state === "open"
+  // While the coin may be tossed (or something is left to choose) the 3D coin is made ahead of time, so pressing it opens at once.
+  const shouldPrepare = canStart && (!toss || Boolean(pendingCoinTossStep(toss)))
+  const dialogOpen = Boolean(dialog)
   useEffect(() => {
-    if (!canPreload) return
-    for (const name of ["smash-3d", "lob-3d", "smash-maps", "lob-maps"]) new Image().src = `/coin/${name}.webp`
-    // The 3D engine is its own chunk: fetch it now, so the coin shows as soon as the screen opens.
-    void import("@/lib/coin3d")
-  }, [canPreload])
+    if (!shouldPrepare || dialogOpen) return
+    // Once the screen of the match has been drawn: preparing the coin must not slow it down.
+    let release: (() => void) | null = null
+    const timer = window.setTimeout(() => { release = prepareCoin() }, 350)
+    return () => { window.clearTimeout(timer); release?.() }
+  }, [shouldPrepare, dialogOpen])
 
   /** Where the panel and its coin are right now. */
   const measure = useCallback((): Origin => ({
@@ -546,8 +596,6 @@ export function MatchCoinTossPanel({ kind, matchId, knownToss, scheduledAt, team
   const closeDialog = useCallback(() => { setDialog(null); setCoinHidden(false) }, [])
   const showBigCoin = useCallback(() => setCoinHidden(true), [])
 
-  const tossWindow = getCoinTossWindow({ scheduledAt, now, requireTime: kind === "league", enforce: isCoinTossTimeWindowEnforced() })
-  const canStart = canToss && matchOpen && tossWindow.state === "open"
   // Until the server answers, the card is there already (with its lines still empty) when it is going to be shown for this person, so
   // it does not pop in later and push the rest of the screen down.
   const loading = !visible && !unavailable && canToss && matchOpen && (tossWindow.state === "open" || tossWindow.state === "early")
@@ -601,8 +649,8 @@ export function MatchCoinTossPanel({ kind, matchId, knownToss, scheduledAt, team
               {canStart ? <p data-coin-panel-hint className="mt-0.5 text-xs font-semibold uppercase leading-snug tracking-wide text-neutral-600">{tx("toca la moneda para lanzarla")} →</p> : null}
             </div>}
           </div>
-          <button ref={coinRef} type="button" data-coin-open {...(canStart && !toss ? { "data-coin-start": "" } : {})} {...(toss && canOpen && step ? { "data-coin-continue": "" } : {})} disabled={!canOpen} onClick={() => openDialog(false)} aria-label={tx("Sorteo del saque")}
-            className="shrink-0 self-stretch rounded-full disabled:cursor-default" style={{ visibility: dialog && coinHidden ? "hidden" : "visible" }}>
+          <button ref={coinRef} type="button" data-coin-open {...(canStart && !toss ? { "data-coin-start": "" } : {})} {...(toss && canOpen && step ? { "data-coin-continue": "" } : {})} disabled={!canOpen || Boolean(dialog)} onClick={() => openDialog(false)} aria-label={tx("Sorteo del saque")}
+            className="shrink-0 touch-manipulation self-stretch rounded-full transition-transform active:scale-90 disabled:cursor-default" style={{ visibility: dialog && coinHidden ? "hidden" : "visible" }}>
             <MiniCoin face={toss?.result ?? "heads"} spinning={!toss} />
           </button>
         </div>

@@ -95,6 +95,7 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/locations` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/matches/[matchId]/chat` | GET | Protegido | getServerMatchActor |
 | `/api/matches/[matchId]/chat` | POST | Protegido | getServerMatchActor |
+| `/api/matches/[matchId]/chat` | PUT | Protegido | getServerMatchActor |
 | `/api/matches/[matchId]/chat` | PATCH | Protegido | getServerMatchActor |
 | `/api/matches/[matchId]/coin-toss` | GET | Protegido | getServerMatchActor |
 | `/api/matches/[matchId]/coin-toss` | POST | Protegido | getServerMatchActor |
@@ -139,11 +140,13 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/personal-matches/[id]` | DELETE | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/chat` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/chat` | POST | Protegido | requireAuthenticatedAppUser |
+| `/api/personal-matches/[id]/chat` | PUT | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/coin-toss` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/coin-toss` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/court-booking` | PUT | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/court-booking` | DELETE | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/court-booking/transfers/[transferId]` | PUT | Protegido | requireAuthenticatedAppUser |
+| `/api/personal-matches/[id]/pairing-stats` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/share-link` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/chats` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/people` | GET | Protegido | requireAuthenticatedAppUser |
@@ -151,6 +154,7 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/public-spectator/[code]` | GET | Público explícito | Allowlist revisada |
 | `/api/qa` | GET | Protegido | getServerLeagueActor / getServerLeagueViewer |
 | `/api/qa` | POST | Protegido | getServerLeagueActor / getServerLeagueViewer |
+| `/api/rating/me` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/result-confirmations` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/result-confirmations/[matchId]` | PUT | Protegido | getServerMatchActor |
 | `/api/result-confirmations/[matchId]` | DELETE | Protegido | getServerMatchActor |

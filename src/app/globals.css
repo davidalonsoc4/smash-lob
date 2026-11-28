@@ -96,6 +96,34 @@ html .coin-toss-screen .coin-btn-sub { color: #525252 !important; }
 html .coin-toss-screen .coin-close { background: rgb(255 255 255 / 0.14) !important; color: #ffffff !important; border: 0 !important; }
 html .coin-toss-screen .coin-error { background: rgb(239 68 68 / 0.2) !important; color: #fecaca !important; }
 
+/* Until the screen of the toss has opened it takes the taps but none reaches a button. */
+html .coin-toss-screen[data-coin-armed="false"] button:not(.coin-close),
+html .coin-toss-screen:not([data-coin-anim="open"]) * { pointer-events: none !important; }
+/* What has to be pressed now: a gold ring that breathes. */
+html .coin-toss-screen .coin-pick { box-shadow: 0 0 0 3px rgb(250 204 21 / 0.9); }
+@media (prefers-reduced-motion: no-preference) {
+  html .coin-toss-screen .coin-pick:not(:disabled) { animation: coin-pick-pulse 1.6s ease-in-out infinite; }
+  .coin-throw-button-in { animation: coin-fade-in 500ms ease both; }
+  .coin-swipe-hand { animation: coin-swipe-hand 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+  .coin-swipe-arrows { animation: coin-swipe-arrows 1.5s ease-out infinite; }
+}
+@keyframes coin-pick-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgb(250 204 21 / 0.9), 0 0 0 3px rgb(250 204 21 / 0.45); }
+  50% { box-shadow: 0 0 0 3px rgb(250 204 21 / 0.9), 0 0 0 11px rgb(250 204 21 / 0); }
+}
+@keyframes coin-fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* The finger of the throw: it presses below the coin, swipes up across it and starts again. */
+.coin-swipe-demo { position: absolute; left: 50%; top: 44%; z-index: 20; width: 5rem; height: 30%; margin-left: -2.5rem; pointer-events: none; }
+.coin-swipe-hand { position: absolute; left: 0.9rem; bottom: 0; width: 4.5rem; height: 4.5rem; filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.55)); }
+.coin-swipe-arrows { position: absolute; left: 0.75rem; top: -0.5rem; width: 3.5rem; height: 3.5rem; color: #facc15; filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.7)); }
+@keyframes coin-swipe-hand {
+  0% { opacity: 0; transform: translateY(18%) scale(1.08); }
+  20% { opacity: 1; transform: translateY(0) scale(0.96); }
+  70% { opacity: 1; transform: translateY(-170%) scale(0.96); }
+  100% { opacity: 0; transform: translateY(-200%) scale(1); }
+}
+@keyframes coin-swipe-arrows { 0% { opacity: 0.15; transform: translateY(14px); } 60% { opacity: 1; transform: translateY(0); } 100% { opacity: 0.15; transform: translateY(-14px); } }
+
 /* Where the 3D coin is drawn (a canvas): the whole screen of the toss, so the coin can go up and come down. */
 .coin-stage { position: absolute; inset: 0; }
 
