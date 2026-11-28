@@ -34,7 +34,8 @@ const [
   detailPairingPanel,
   personalProfileView,
   matchDetailView,
-  participantsPanel,
+  playersSheet,
+  playerPicker,
   participantSelector,
   requestHelper,
   bookingMigration,
@@ -51,6 +52,7 @@ const [
   paymentLedger,
   paymentLedgerRoute,
   paymentsPage,
+  profileViewBody,
 ] = await Promise.all([
   read("supabase/migrations/20260808110500_add_personal_matches.sql"),
   read("supabase/migrations/20260808124000_extend_personal_matches_schedule.sql"),
@@ -78,7 +80,8 @@ const [
   read("src/components/match/MatchDetailPairingPanel.tsx"),
   read("src/components/personal/PersonalProfileStatistics.tsx"),
   read("src/components/match/MatchDetailView.tsx"),
-  read("src/components/personal/PersonalMatchParticipantsPanel.tsx"),
+  read("src/components/personal/PersonalMatchPlayersSheet.tsx"),
+  read("src/components/personal/PersonalMatchPlayerPicker.tsx"),
   read("src/components/personal/PersonalMatchParticipantSelector.tsx"),
   read("src/lib/serverPersonalMatchRequest.ts"),
   read("supabase/migrations/20260818133000_add_personal_match_bookings.sql"),
@@ -95,6 +98,7 @@ const [
   read("src/lib/paymentLedger.ts"),
   read("src/app/api/payments/ledger/route.ts"),
   read("src/app/payments/page.tsx"),
+  read("src/components/personal/PersonalProfileView.tsx"),
 ])
 
 for (const table of ["personal_matches", "personal_match_participants"]) {
@@ -177,15 +181,16 @@ assert(!detailPage.includes("<MatchScoreboard"), "El detalle personal no debe re
 assert(matchDetailView.includes("items-center justify-between"), "El detalle compartido debe reservar la esquina derecha para estado y acciones")
 assert(!detailPage.includes('tracking-[0.12em] text-slate-700'), "El detalle amistoso no debe mostrar una etiqueta Amistoso separada")
 assert(detailPage.includes("buildPersonalMatchDetailModel"), "El amistoso debe normalizar jugadores y avatares mediante el modelo compartido")
-assert(detailPage.includes("<PersonalMatchParticipantsPanel"), "El detalle amistoso debe permitir editar pareja y contrincantes")
-assert(participantsPanel.includes('action: "participants"') && participantsPanel.includes("<PersonalMatchParticipantSelector"), "El editor de amistoso debe reutilizar el selector y persistir por PATCH")
+assert(detailPage.includes("<PersonalMatchPlayersSheet") && detailPage.includes('item.canManage && item.status === "scheduled" ? [{ key: "players"') && detailPage.includes("onSelect: () => setPlayersOpen(true)"), "El detalle amistoso debe permitir editar pareja y contrincantes desde el menú de acciones, con permiso y antes del resultado")
+assert(playersSheet.includes('method: "PATCH"') && playersSheet.includes('action: "participants"') && playersSheet.includes("<PersonalMatchPlayerPicker"), "La gestión de jugadores del amistoso debe permitir sustituirlos y persistir por PATCH")
+assert(playerPicker.includes("<FloatingDialog") && playerPicker.includes("Otro jugador...") && playerPicker.includes("sourceLeagueNames") && playerPicker.includes("usedKeys.has(person.key)"), "El popup de sustitución debe admitir externos, reutilizar jugadores de ligas compartidas y bloquear los que ya están en el partido")
 assert(detailRoute.includes('action !== "participants"') && detailRoute.includes("replacePersonalMatchParticipants"), "PATCH debe soportar cambios de participantes")
 assert(serverHelper.includes("replacePersonalMatchParticipants") && serverHelper.includes("personal_match_requires_current_user"), "El servidor debe reemplazar participantes manteniendo al usuario actual")
 assert(requestHelper.includes("normalizePersonalMatchParticipantDrafts"), "Alta y edición deben compartir validación de participantes")
 assert(!detailPairingPanel.includes("Pareja A") && !detailPairingPanel.includes("Pareja B") && detailPairingPanel.includes("VS"), "El emparejamiento debe conservar VS sin etiquetas redundantes de pareja")
 assert(detailPairingPanel.includes('metadataPlacement="after-name"') && detailPairingPanel.includes('<FitText noWrap minFontSize={10}'), "El panel debe mostrar nombres adaptativos arriba y metadatos debajo")
 assert(!detailPairingPanel.includes("<PlayerAvatar"), "El emparejamiento debe priorizar nombres y omitir fotos")
-assert(detailPairingPanel.includes('alignment="left"') && detailPairingPanel.includes('alignment="right"') && detailPairingPanel.includes('alignment === "right" ? "text-right" : "text-left"'), "Pareja B debe alinear a la derecha todo el contenido textual de cada jugador")
+assert(detailPairingPanel.includes('alignment="left"') && detailPairingPanel.includes('alignment="right"') && detailPairingPanel.includes('alignment === "right" ? "ml-4" : "mr-4"') && detailPairingPanel.includes('app-match-pair-surface rounded-xl border border-neutral-200 bg-white px-3 py-4 text-center') && !detailPairingPanel.includes('"text-right"'), "Sin resultado, cada pareja debe centrar nombres y metadatos y reservar margen hacia el VS")
 assert(detailPairingPanel.includes('const hasResult = sets.length > 0 || (pointsA !== null && pointsB !== null)') && detailPairingPanel.includes('<FinishedPairRow') && detailPairingPanel.includes('app-match-result-surface grid'), "El detalle debe cambiar a un marcador vertical protagonista cuando ya hay resultado")
 assert(detailPairingPanel.includes('function FinishedPlayerName({') && detailPairingPanel.includes('showPendingPlayerMetadata?: boolean') && detailPairingPanel.includes('showFinishedPlayerMetadata?: boolean') && detailPairingPanel.includes('const showPendingMetadata = pendingPlayerMetadata || showRankingPosition') && detailPairingPanel.includes('showMetadata={showPendingMetadata}') && detailPairingPanel.includes('showPlayerMetadata={finishedPlayerMetadata}'), "La posición debe seguir limitada a Liga y el perfil de juego debe usar la misma política de visibilidad en Liga y amistosos")
 assert(detailPairingPanel.includes('side: "a" | "b"') && detailPairingPanel.includes('side="a"') && detailPairingPanel.includes('side="b"') && !detailPairingPanel.includes('mb-1.5 text-left type-caption font-bold uppercase leading-none tracking-wide text-neutral-500') && !detailPairingPanel.includes('mt-1.5 text-left type-caption font-bold uppercase leading-none tracking-wide text-neutral-500'), "El resultado debe omitir los textos Pareja A/Pareja B y distinguir los lados solo de forma interna")
@@ -244,8 +249,8 @@ assert(personalNav.includes('paddingBottom: "env(safe-area-inset-bottom)"'), "La
 assert(appShell.includes('href={`/settings?returnTo=${encodeURIComponent(pathname)}`}'), "Ajustes debe conservar la ruta personal de origen")
 assert(appShell.includes("const isSettingsRoute ="), "El shell debe tratar Ajustes como contexto neutral")
 assert(personalProfilePage.includes('context="global"') && profileIdentityCard.includes('tx("Perfil global")'), "Debe existir un perfil global dentro de Mis partidos")
-assert(personalProfilePage.includes("Todos los partidos") && personalProfilePage.includes("Partidos de liga"), "El perfil global debe filtrar por origen")
-assert(personalProfilePage.includes("Todas las ligas") && personalProfilePage.includes("Todas las temporadas"), "El perfil global debe filtrar por liga y temporada")
+assert(personalProfilePage.includes("<PersonalProfileView") && profileViewBody.includes("filterPersonalProfileMatches(items") && profileViewBody.includes("Todos los partidos") && profileViewBody.includes("Partidos de liga"), "El perfil global debe filtrar por origen")
+assert(profileViewBody.includes("Todas las ligas") && profileViewBody.includes("Todas las temporadas"), "El perfil global debe filtrar por liga y temporada")
 assert(personalProfileStats.includes("filterPersonalProfileMatches") && personalProfileStats.includes("getPersonalProfileStats"), "Las estadísticas globales deben calcularse desde el historial personal")
 assert(personalProfileStats.includes("getPersonalProfileHeadToHead") && personalProfileStats.includes("bestTeammate") && personalProfileStats.includes("nemesis"), "El perfil global debe incluir parejas, rivales y cara a cara")
 assert(personalProfileStats.includes("decidingSetMatches") && personalProfileStats.includes("comebackWins") && personalProfileStats.includes("currentForm"), "El perfil global debe incluir rendimiento avanzado y forma reciente")

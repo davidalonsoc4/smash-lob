@@ -10,7 +10,8 @@ const [
   personalPage,
   sharedView,
   pairingPanel,
-  participantsPanel,
+  playersSheet,
+  playerPicker,
   participantSelector,
   newPersonalPage,
   detailRoute,
@@ -29,7 +30,8 @@ const [
   read("src/app/personal-matches/[id]/page.tsx"),
   read("src/components/match/MatchDetailView.tsx"),
   read("src/components/match/MatchDetailPairingPanel.tsx"),
-  read("src/components/personal/PersonalMatchParticipantsPanel.tsx"),
+  read("src/components/personal/PersonalMatchPlayersSheet.tsx"),
+  read("src/components/personal/PersonalMatchPlayerPicker.tsx"),
   read("src/components/personal/PersonalMatchParticipantSelector.tsx"),
   read("src/app/personal-matches/new/page.tsx"),
   read("src/app/api/personal-matches/[id]/route.ts"),
@@ -115,12 +117,12 @@ assert(
   "Liga y amistoso deben reutilizar el formulario visual de resultado",
 )
 
-assert(personalPage.includes("<PersonalMatchParticipantsPanel"), "El amistoso debe conservar su editor específico de participantes")
-assert(participantsPanel.includes('match.status !== "scheduled"'), "Los participantes solo deben editarse antes del resultado")
-assert(participantsPanel.includes('action: "participants"'), "El editor debe persistir participantes por PATCH")
-assert(participantsPanel.includes("<PersonalMatchParticipantSelector"), "El editor debe reutilizar el selector compartido")
-assert(newPersonalPage.includes("<PersonalMatchParticipantSelector"), "Nuevo amistoso debe reutilizar el mismo selector")
-assert(participantSelector.includes("Otro jugador..."), "El selector debe admitir jugadores externos")
+assert(personalPage.includes("<PersonalMatchPlayersSheet"), "El amistoso debe conservar su editor específico de participantes")
+assert(personalPage.includes('item.canManage && item.status === "scheduled" ? [{ key: "players"'), "Los participantes solo deben editarse antes del resultado")
+assert(playersSheet.includes('action: "participants"'), "El editor debe persistir participantes por PATCH")
+assert(playersSheet.includes("<PersonalMatchPlayerPicker"), "El editor debe sustituir jugadores con su popup de selección")
+assert(newPersonalPage.includes("<PersonalMatchParticipantSelector"), "Nuevo amistoso debe usar el selector de participantes")
+assert(participantSelector.includes("Otro jugador...") && playerPicker.includes("Otro jugador..."), "Alta y edición deben admitir jugadores externos")
 
 assert(detailRoute.includes('action !== "participants"'), "PATCH debe aceptar participants")
 assert(detailRoute.includes('match.status !== "scheduled"'), "La API debe bloquear participantes una vez jugado")
