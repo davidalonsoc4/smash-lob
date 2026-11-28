@@ -4019,3 +4019,6 @@ Corregidos personal-matches:check y match-detail:check (28/11/2026). Causa: ambo
 
 ## v1.22.14-pre.3 — Controles de calidad recuperados (28/11/2026)
 Publica en PRE los commits 1aa5fa73 y a8c097dd (botones centrados, traducciones de la ficha de jugador y del detalle del Elo, controles de onboarding, amistosos y detalle de partido actualizados). Sin migraciones ni cambios de datos.
+
+## v1.22.14 — Publicación en producción (28/11/2026)
+Autorizada por el usuario tras probar en PRE: chat de iPhone más estable, reacciones en los chats de partido y amistoso (migración 20261128100000_match_chat_reactions.sql aplicada en PROD antes de publicar), cambios de la moneda y controles de calidad recuperados. npm run validate superado sobre 1.22.14-pre.3 (1946 pruebas y build dentro de presupuesto); la release solo cambia versión, fecha del changelog y esta nota.
