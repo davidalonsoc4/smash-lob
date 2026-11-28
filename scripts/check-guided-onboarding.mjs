@@ -18,10 +18,12 @@ const requiredSnippets = new Map([
     [
       'fetch("/api/onboarding/progress"',
       "readLocalOnboardingProgress",
-      "hasCompletedCurrentTour",
       "readRequestedTourKey",
       "getTourStepsForLaunch",
       "hasSeenWelcome",
+      // Las guías no se abren solas (v1.22.8): solo el aviso inicial del botón de ayuda o ?tour=.
+      "helpIntroOnly: includeFirstRunOnly",
+      "const shouldStart = Boolean(candidate) && (Boolean(requestedTour) || includeFirstRunOnly)",
     ],
   ],
   [
@@ -59,6 +61,8 @@ const requiredSnippets = new Map([
       "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_onboarding_progress TO service_role",
     ],
   ],
+  ["src/components/onboarding/FloatingHelpButton.tsx", ["hasCompletedCurrentTour(progress, currentTour)"]],
+  ["src/components/onboarding/GuidedTourLibrary.tsx", ["hasCompletedCurrentTour(progress, tour)"]],
   ["src/app/league/home/page.tsx", ['data-tour="home-header"', 'data-tour="home-league-switcher"', 'data-tour="home-next-match"']],
   ["src/app/matches/page.tsx", ['data-tour="matches-round-list"']],
   ["src/app/chats/page.tsx", ['data-tour={tour}', 'tour="chats-conversations"', 'data-tour="chats-finished"']],
@@ -197,5 +201,5 @@ console.log("- nueve recorridos contextuales; Chats y Chat explican estados, lec
 console.log("- controles flotantes de Inicio emparejados por orden y texto en castellano, inglés y euskera")
 console.log("- guía de Ajustes con perfil, apariencia, notificaciones, cambio Ligas/Mis partidos, sugerencias y buscador")
 console.log("- ayuda flotante y biblioteca para repetir recorridos")
-console.log("- progreso por cuenta con respaldo local y autoapertura única por recorrido")
+console.log("- progreso por cuenta con respaldo local; las guías no se abren solas, salvo el aviso inicial del botón de ayuda")
 console.log("- API autenticada, rate limit y tabla sin acceso desde navegador")

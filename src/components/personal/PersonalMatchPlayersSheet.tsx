@@ -422,8 +422,8 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
         {note ? <p className="mt-1 shrink-0 type-caption font-semibold text-neutral-500">{note}</p> : null}
         {error ? <p className="mt-1 rounded-lg bg-red-50 p-2 text-xs font-semibold text-red-700">{error}</p> : null}
         <div className="mt-1.5 flex shrink-0 gap-2">
-          <button type="button" onClick={requestClose} disabled={saving} className="flex-1 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm font-black text-neutral-800">{tx("Cancelar")}</button>
-          <button type="button" onClick={() => void save()} disabled={saving || !changed} className="flex-1 rounded-xl bg-neutral-950 px-3 py-2.5 text-sm font-black text-white disabled:bg-neutral-300">{saving ? tx("Guardando...") : tx("Guardar")}</button>
+          <button type="button" onClick={requestClose} disabled={saving} className="flex flex-1 items-center justify-center text-center rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm font-black text-neutral-800">{tx("Cancelar")}</button>
+          <button type="button" onClick={() => void save()} disabled={saving || !changed} className="flex flex-1 items-center justify-center text-center rounded-xl bg-neutral-950 px-3 py-2.5 text-sm font-black text-white disabled:bg-neutral-300">{saving ? tx("Guardando...") : tx("Guardar")}</button>
         </div>
       </div>
       {/* The pop-up is rendered in a portal, but React events still bubble through the tree: without this a click inside it would close the sheet. */}

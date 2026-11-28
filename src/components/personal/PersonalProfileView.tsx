@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState"
 import { useActiveLeague } from "@/context/ActiveLeagueProvider"
 import { useI18n } from "@/i18n/I18nProvider"
 import type { PersonalMatchItem } from "@/lib/personalMatches"
+import type { PlayerCardRecord } from "@/lib/serverPlayerCard"
 import {
   filterPersonalProfileMatches,
   getPersonalProfileHeadToHead,
@@ -167,5 +168,49 @@ export function PersonalProfileView({
         </div>
       )}
     </>
+  )
+}
+
+function PlayerCardRecordTile({ title, record }: { title: string; record: PlayerCardRecord }) {
+  const { tx } = useI18n()
+  return (
+    <AppCard className="!p-3 text-center">
+      <p className="type-caption font-black uppercase tracking-wide text-neutral-500">{title}</p>
+      {record.matches > 0 ? (
+        <>
+          <p className="mt-1 text-2xl font-black text-neutral-950">{record.wins} - {record.matches - record.wins}</p>
+          <p className="type-caption font-semibold text-neutral-500">{record.matches} {record.matches === 1 ? tx("partido") : tx("partidos")}</p>
+        </>
+      ) : <p className="mt-2 type-caption font-semibold text-neutral-500">{tx("Sin partidos todavía")}</p>}
+    </AppCard>
+  )
+}
+
+// Translated body of another person's card: the page is a server component and the language lives in the client.
+export function PlayerCardProfile({
+  items,
+  records,
+}: {
+  /** null when the matches could not be loaded. */
+  items: PersonalMatchItem[] | null
+  /** null on the viewer's own card. */
+  records: { together: PlayerCardRecord; against: PlayerCardRecord } | null
+}) {
+  const { tx } = useI18n()
+  return (
+    <PersonalProfileView
+      items={items ?? []}
+      loaded
+      failed={items === null}
+      topSlot={records ? (
+        <div className="grid grid-cols-2 gap-2">
+          <PlayerCardRecordTile title={tx("Contigo de pareja")} record={records.together} />
+          <PlayerCardRecordTile title={tx("Contra ti")} record={records.against} />
+        </div>
+      ) : null}
+      leagueFilterCount={new Set((items ?? []).filter((match) => match.origin === "league").map((match) => match.leagueId)).size}
+      failedText={tx("No se han podido cargar las estadísticas de este jugador.")}
+      emptyDescription={tx("Aquí solo aparecen los partidos que tú también puedes ver (amistosos compartidos y tus ligas).")}
+    />
   )
 }

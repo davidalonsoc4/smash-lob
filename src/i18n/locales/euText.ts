@@ -3146,9 +3146,18 @@ const FINAL_OVERRIDES = {
     "Preparando...": "Prestatzen...",
     "Descargar mis datos": "Nire datuak deskargatu",
     "Eliminar mi cuenta": "Nire kontua ezabatu",
+    "Ver partidos que lo mueven": "Ikusi eragiten duten partidak",
+    "Ganó": "Irabazi du",
+    "Perdió": "Galdu du",
+    "Sin partidos todavía": "Oraindik ez dago partidarik",
+    "Contigo de pareja": "Zure bikotekide gisa",
+    "Contra ti": "Zure aurka",
+    "No se han podido cargar las estadísticas de este jugador.": "Ezin izan dira jokalari honen estatistikak kargatu.",
+    "Aquí solo aparecen los partidos que tú también puedes ver (amistosos compartidos y tus ligas).": "Hemen zuk ere ikus ditzakezun partidak baino ez dira agertzen (partekatutako lagunarteko partidak eta zure ligak).",
   } as const
 
 const DYNAMIC_TEMPLATES = [
+  ["con {} contra {} · esperado {} %", "Bikotekidea: {0} · Aurkariak: {1} · Espero zena: % {2}"],
   ["Pista {}", "{0}. pista"],
   ["Entrar en {}", "Sartu {0}"],
   ['Estás en la posición {} de la lista de espera.', 'Itxaron-zerrendako {}. postuan zaude.'],

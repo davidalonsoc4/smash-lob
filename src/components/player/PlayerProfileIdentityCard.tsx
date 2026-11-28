@@ -4,7 +4,8 @@ import { useEffect, useState, type ReactNode } from "react"
 import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialog"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
 import { useI18n } from "@/i18n/I18nProvider"
-import type { RatingSummary } from "@/lib/rating"
+import { getIntlLocale } from "@/i18n/localeFormatting"
+import type { PlayerRating, RatingSummary } from "@/lib/rating"
 
 type PlayerProfileIdentityCardProps = {
   player: { displayName: string; avatarUrl: string | null }
@@ -106,6 +107,27 @@ export function EloChip({ elo, differenceToViewer = null, children }: { elo: Elo
         </div>
       </FloatingDialog>
     </div>
+  )
+}
+
+// Match by match breakdown of a rating. Superuser only: it names people and matches the viewer may not see.
+export function PlayerRatingEvents({ rating, labels }: { rating: PlayerRating; labels: Record<string, string> }) {
+  const { locale, tx } = useI18n()
+  const intlLocale = getIntlLocale(locale)
+  const name = (key: string) => labels[key] ?? tx("Jugador")
+  const dateLabel = (value: string) => (value ? new Date(value).toLocaleDateString(intlLocale, { day: "numeric", month: "short", year: "2-digit" }) : "")
+  return (
+    <details className="mt-3 border-t border-neutral-200 pt-2">
+      <summary className="cursor-pointer list-none type-caption font-black text-neutral-700">{tx("Ver partidos que lo mueven")}</summary>
+      <ul className="mt-2 space-y-1">
+        {[...rating.events].reverse().map((event) => (
+          <li key={event.matchId} className="type-caption font-semibold leading-5 text-neutral-600">
+            <span className={event.won ? "font-black text-emerald-700" : "font-black text-red-700"}>{event.won ? tx("Ganó") : tx("Perdió")}</span> {event.score} · {dateLabel(event.at)} · {(event.kind === "friendly" ? tx("Amistoso") : tx("Liga")).toLocaleLowerCase(intlLocale)}
+            <br />{tx(`con ${event.partners.map(name).join(", ")} contra ${event.opponents.map(name).join(` ${tx("y")} `)} · esperado ${Math.round(event.expected * 100)} %`)}
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }
 

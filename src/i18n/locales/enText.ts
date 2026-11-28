@@ -3149,9 +3149,18 @@ const FINAL_OVERRIDES = {
     "Preparando...": "Preparing...",
     "Descargar mis datos": "Download my data",
     "Eliminar mi cuenta": "Delete my account",
+    "Ver partidos que lo mueven": "See the matches behind it",
+    "Ganó": "Won",
+    "Perdió": "Lost",
+    "Sin partidos todavía": "No matches yet",
+    "Contigo de pareja": "As your partner",
+    "Contra ti": "Against you",
+    "No se han podido cargar las estadísticas de este jugador.": "This player's statistics could not be loaded.",
+    "Aquí solo aparecen los partidos que tú también puedes ver (amistosos compartidos y tus ligas).": "Only matches you can also see appear here (shared friendly matches and your leagues).",
   } as const
 
 const DYNAMIC_TEMPLATES = [
+  ["con {} contra {} · esperado {} %", "with {0} against {1} · expected {2}%"],
   ["Pista {}", "Court {0}"],
   ["Entrar en {}", "Enter {0}"],
   ['Estás en la posición {} de la lista de espera.', 'You are position {0} on the waitlist.'],
