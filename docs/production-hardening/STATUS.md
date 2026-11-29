@@ -4022,3 +4022,8 @@ Publica en PRE los commits 1aa5fa73 y a8c097dd (botones centrados, traducciones 
 
 ## v1.22.14 — Publicación en producción (28/11/2026)
 Autorizada por el usuario tras probar en PRE: chat de iPhone más estable, reacciones en los chats de partido y amistoso (migración 20261128100000_match_chat_reactions.sql aplicada en PROD antes de publicar), cambios de la moneda y controles de calidad recuperados. npm run validate superado sobre 1.22.14-pre.3 (1946 pruebas y build dentro de presupuesto); la release solo cambia versión, fecha del changelog y esta nota.
+
+## v1.22.15-pre.1 — Torneos rápidos, fase 1 (29/11/2026)
+MC175. Las pestañas de un torneo comparten la última lectura en memoria (por cuenta) y se precargan. En Mexicano dinámico una ronda sin generar no empieza: el reloj espera y, si se genera tarde, arranca 10 segundos después; la hora de generación sale de rapid_tournament_matches.created_at, sin migraciones. Al acabar una ronda el creador recibe en Inicio y En vivo una ventana para anotar resultados y generar la siguiente o finalizar. Rondas y Jugador distinguen descanso de partido pendiente de generar. El apartado Calendario pasa a llamarse Rondas.
+Un torneo dinámico ya en curso recalcula sus horarios con las horas de generación guardadas.
+Presupuesto de líneas de src ampliado de 134850 a 135050 por las dos piezas nuevas (ventana de resultados y lectura compartida) y las traducciones de reglas; no aumentan los archivos cliente.

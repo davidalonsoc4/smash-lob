@@ -162,6 +162,19 @@ function buildPairings(selected: readonly MexicanoPlayer[], standings: readonly 
   return finalists[0]?.matches ?? []
 }
 
+/** Who rests in every round still to be generated: it depends on who has played, never on the scores. */
+export function predictMexicanoRests(input: { players: readonly MexicanoPlayer[]; history: readonly MexicanoMatch[]; courts: number; rounds: number; seed: number }) {
+  const required = Math.min(input.courts, Math.floor(input.players.length / 4)) * 4
+  const history = [...input.history], rests = new Map<number, string[]>()
+  for (let round = Math.max(0, ...history.map((match) => match.round)) + 1; required && round <= input.rounds; round += 1) {
+    const ids = selectRoundPlayers(input.players, history, required, round, input.seed).map((player) => player.id)
+    for (let offset = 0; offset < ids.length; offset += 4) history.push({ round, court: offset / 4 + 1, teamAIds: [ids[offset], ids[offset + 1]], teamBIds: [ids[offset + 2], ids[offset + 3]], scoreA: null, scoreB: null })
+    const playing = new Set(ids)
+    rests.set(round, input.players.filter((player) => !playing.has(player.id)).map((player) => player.id))
+  }
+  return rests
+}
+
 export function generateDynamicMexicanoRound(input: { players: readonly MexicanoPlayer[]; history: readonly MexicanoMatch[]; courts: number; round: number; seed: number }) {
   const activeCourts = Math.min(input.courts, Math.floor(input.players.length / 4)), required = activeCourts * 4
   if (!Number.isInteger(input.round) || input.round < 1 || input.round > 100 || !Number.isInteger(input.courts) || input.courts < 1 || input.courts > 4 || input.players.length < 4 || input.players.length > 32 || activeCourts < 1 || new Set(input.players.map((player) => player.id)).size !== input.players.length) throw new Error("invalid_mexicano_configuration")

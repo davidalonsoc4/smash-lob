@@ -1,0 +1,39 @@
+// Last tournament read of this app session, kept only in memory and per account, so
+// changing tabs paints at once while a fresh read runs behind it.
+const snapshots = new Map<string, unknown>()
+const pending = new Map<string, Promise<TournamentRead>>()
+const MAX_SNAPSHOTS = 8
+
+export type TournamentRead = { ok: true; data: unknown } | { ok: false; status: number }
+
+const keyFor = (account: string | null | undefined, tournamentId: string) => `${account?.trim().toLowerCase() ?? ""}\n${tournamentId}`
+
+export function readTournamentSnapshot<T>(account: string | null | undefined, tournamentId: string) {
+  return account ? (snapshots.get(keyFor(account, tournamentId)) as T | undefined) ?? null : null
+}
+
+export function rememberTournamentSnapshot(account: string | null | undefined, tournamentId: string, data: unknown) {
+  if (!account) return
+  const key = keyFor(account, tournamentId)
+  snapshots.delete(key)
+  snapshots.set(key, data)
+  if (snapshots.size > MAX_SNAPSHOTS) snapshots.delete(snapshots.keys().next().value!)
+}
+
+/** Also stops later reads from joining one that started before the change. */
+export function forgetTournamentSnapshot(account: string | null | undefined, tournamentId: string) {
+  snapshots.delete(keyFor(account, tournamentId))
+  pending.delete(tournamentId)
+}
+
+/** Reads a tournament. With `share`, joins a read already in flight instead of starting another. */
+export function fetchTournament(tournamentId: string, share = false): Promise<TournamentRead> {
+  const current = share ? pending.get(tournamentId) : undefined
+  if (current) return current
+  const request: Promise<TournamentRead> = fetch(`/api/tournaments/${encodeURIComponent(tournamentId)}`, { cache: "no-store" })
+    .then(async (response): Promise<TournamentRead> => response.ok ? { ok: true, data: await response.json() } : { ok: false, status: response.status })
+    .catch((): TournamentRead => ({ ok: false, status: 0 }))
+    .finally(() => { if (pending.get(tournamentId) === request) pending.delete(tournamentId) })
+  pending.set(tournamentId, request)
+  return request
+}

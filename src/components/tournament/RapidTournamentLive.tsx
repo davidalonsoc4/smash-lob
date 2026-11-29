@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useI18n } from "@/i18n/I18nProvider"
-import { buildRapidCues, getDueRapidCues, getRapidCueAnnouncement, getRapidLiveState, type RapidCue } from "@/lib/rapidTournamentTiming"
+import { buildRapidCues, getDueRapidCues, getRapidCueAnnouncement, getRapidLiveState, type RapidCue, type RapidRoundReleases } from "@/lib/rapidTournamentTiming"
 import { cancelRapidPlayback, disableRapidAudio, enableRapidAudio, playRapidAudio, playRapidCountdown, previewRapidAudio, rapidAudioEnabled, suspendRapidAudio, type RapidSpeech } from "@/lib/rapidTournamentAudio"
 import { loadRapidAudio, saveRapidAudio } from "@/lib/rapidAudioSettings"
 import { translateLeagueText } from "@/i18n/leagueText"
@@ -10,7 +10,7 @@ import styles from "./Tournament.module.css"
 import Link from "next/link"
 const speechMessage = (source: string, round?: number): RapidSpeech => Object.fromEntries((["es", "en", "eu"] as const).map((lang) => [lang, `${translateLeagueText(lang, source)}${round ? ` ${round}` : ""}`]))
 const testMessage = speechMessage("Prueba de sonido. Quedan dos minutos.")
-export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, rounds, plannedEnd, config }: { tournamentId: string; startedAt: string; clockOffset: number; rounds: Record<number, ReactNode>; plannedEnd: number; config: RapidTournamentConfig }) {
+export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, rounds, plannedEnd, config, releases, generatedRounds, canManage }: { tournamentId: string; startedAt: string; clockOffset: number; rounds: Record<number, ReactNode>; plannedEnd: number; config: RapidTournamentConfig; releases?: RapidRoundReleases; generatedRounds: number; canManage: boolean }) {
   const { tx, locale } = useI18n()
   const clock = useCallback(() => Date.now() + clockOffset, [clockOffset])
   const [now, setNow] = useState(clock)
@@ -22,8 +22,11 @@ export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, roun
   const [settings, setSettings] = useState(loadRapidAudio)
   const previous = useRef(now - (now - Date.parse(startedAt) < 3000 ? 3000 : 0))
   const announced = useRef(new Set<string>())
-  const cues = useMemo(() => buildRapidCues(startedAt, settings.countdown, config), [startedAt, settings.countdown, config])
-  const phase = getRapidLiveState(startedAt, now, config)
+  const cues = useMemo(() => buildRapidCues(startedAt, settings.countdown, config, releases), [startedAt, settings.countdown, config, releases])
+  const phase = getRapidLiveState(startedAt, now, config, releases)
+  // Read by the ticking effect without restarting it (and its sounds) when a round is generated.
+  const releasesRef = useRef(releases)
+  useEffect(() => { releasesRef.current = releases }, [releases])
   const active = Boolean(phase && phase.phase !== "ended")
   const cueText = useCallback((cue: RapidCue): RapidSpeech => {
     const message = getRapidCueAnnouncement(cue, config)
@@ -36,7 +39,7 @@ export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, roun
     const update = () => {
       window.clearTimeout(timer)
       const time = clock(); setNow(time)
-      if (!document.hidden && getRapidLiveState(startedAt, time, config)?.phase !== "ended") timer = window.setTimeout(update, 1010 - ((time - Date.parse(startedAt)) % 1000))
+      if (!document.hidden && getRapidLiveState(startedAt, time, config, releasesRef.current)?.phase !== "ended") timer = window.setTimeout(update, 1010 - ((time - Date.parse(startedAt)) % 1000))
     }
     const visibility = () => {
       window.clearTimeout(timer)
@@ -84,14 +87,16 @@ export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, roun
     if (ok) playRapidAudio(tournamentId, speechMessage("Avisos sonoros activados"), locale, false, settings)
   }
   if (!phase) return <p role="alert">{tx("No se ha podido recuperar la hora real de inicio.")}</p>
-  const label = phase.phase === "preparation" ? tx("Preparación") : phase.phase === "transition" ? tx(phase.generalBreak ? "Descanso general" : "Pausa") : phase.phase === "ended" ? tx("Tiempo de juego terminado") : `${tx("Ronda")} ${phase.round}`
+  const label = phase.phase === "preparation" ? tx("Preparación") : phase.phase === "transition" ? tx(phase.generalBreak ? "Descanso general" : "Pausa") : phase.phase === "ended" ? tx("Tiempo de juego terminado") : phase.phase === "waiting" ? `${tx("Esperando la ronda")} ${phase.round}` : `${tx("Ronda")} ${phase.round}`
   const remaining = `${String(Math.floor(phase.remaining / 60)).padStart(2, "0")}:${String(phase.remaining % 60).padStart(2, "0")}`
+  const finishedRound = phase.phase === "transition" || phase.phase === "waiting" ? phase.round - 1 : phase.phase === "ended" ? config.rounds : 0
+  const showNext = active && phase.phase !== "waiting" && phase.round <= generatedRounds
   const time = (value: number) => new Intl.DateTimeFormat(locale === "eu" ? "eu-ES" : locale === "en" ? "en-GB" : "es-ES", { hour: "2-digit", minute: "2-digit" }).format(value)
   return <>
     <section className={`${styles.panel} ${styles.liveClock}`} aria-label={tx("Temporizador del torneo")}>
       <h2 className="type-panel-title font-black" aria-live="polite">{label}</h2>
       <p className={styles.liveDigits} role="timer" aria-label={tx("Tiempo restante")}>{remaining}</p>
-      <p className={styles.help}>{phase.phase === "preparation" ? tx("Preparad las pistas. La primera ronda empezará automáticamente.") : phase.phase === "transition" ? `${tx("Próxima ronda")} ${phase.round} · ${time(phase.until)}` : phase.phase === "playing" ? `${tx("Termina")} ${time(phase.until)} · ${phase.round}/${config.rounds}` : tx("Puedes seguir registrando resultados y finalizar desde Resumen.")}</p>
+      <p className={styles.help}>{phase.phase === "preparation" ? tx("Preparad las pistas. La primera ronda empezará automáticamente.") : phase.phase === "transition" ? `${tx("Próxima ronda")} ${phase.round} · ${time(phase.until)}` : phase.phase === "playing" ? `${tx("Termina")} ${time(phase.until)} · ${phase.round}/${config.rounds}` : phase.phase === "waiting" ? tx(canManage ? "Anota los resultados y genera la ronda: el reloj arrancará solo." : "La ronda empezará cuando el organizador la genere.") : tx("Puedes seguir registrando resultados y finalizar desde Resumen.")}</p>
       <progress className={`${styles.progress} mt-3`} max={phase.duration || 1} value={active ? Math.max(0, phase.duration - phase.remaining) : 1} aria-label={tx("Progreso de la fase")} />
       <p className={`${styles.help} mt-3`}>{tx("Inicio real")} {time(Date.parse(startedAt))} · {tx("Fin previsto")} {time(phase.finish)}</p>
       {phase.finish > plannedEnd ? <p className={`${styles.help} mt-2`}>{tx("El fin previsto supera la hora original de la reserva.")}</p> : null}
@@ -105,6 +110,7 @@ export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, roun
       {audioError ? <p className={styles.help} role="alert">{tx("No se ha podido activar el sonido. Pulsa Activar avisos para reintentarlo.")}</p> : null}
       <p className={styles.help}>{tx("Tono y voz según el dispositivo. Los avisos requieren la app visible; con la pantalla bloqueada no están garantizados.")}</p>
     </section>
-    {active ? <><h2 className="type-panel-title font-black">{phase.phase === "playing" ? tx("En juego") : tx("Próximos partidos")} · {tx("Ronda")} {phase.round}</h2>{rounds[phase.round]}</> : null}
+    {finishedRound > 0 ? <><h2 className="type-panel-title font-black">{tx("Resultados")} · {tx("Ronda")} {finishedRound}</h2>{rounds[finishedRound]}</> : null}
+    {showNext ? <><h2 className="type-panel-title font-black">{phase.phase === "playing" ? tx("En juego") : tx("Próximos partidos")} · {tx("Ronda")} {phase.round}</h2>{rounds[phase.round]}</> : null}
   </>
 }

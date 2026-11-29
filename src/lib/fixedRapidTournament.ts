@@ -70,6 +70,25 @@ function permutations(values: readonly number[]): number[][] {
   return values.length < 2 ? [[...values]] : values.flatMap((value, index) => permutations(values.filter((_, i) => i !== index)).map(rest => [value, ...rest]))
 }
 
+// Participation first, then the longest wait: scores never decide who rests.
+function selectFixedTeams(teams: readonly FixedTournamentTeam[], played: ReadonlyMap<string, number>, lastPlayed: ReadonlyMap<string, number>, active: number, round: number, seed: number) {
+  return [...teams].sort((a, b) => played.get(a.id)! - played.get(b.id)! || lastPlayed.get(a.id)! - lastPlayed.get(b.id)! || hash(seed + round, a.id) - hash(seed + round, b.id) || a.id.localeCompare(b.id, "en")).slice(0, active * 2)
+}
+
+/** Who rests in every dynamic round still to be generated. */
+export function predictFixedRests(input: { teams: readonly FixedTournamentTeam[]; history: readonly MexicanoMatch[]; courts: number; rounds: number; seed: number }) {
+  const active = Math.min(input.courts, Math.floor(input.teams.length / 2))
+  const played = new Map(input.teams.map(team => [team.id, 0])), lastPlayed = new Map(played), rests = new Map<number, string[]>()
+  const past = teamMatches(input.teams, input.history)
+  for (const match of past) for (const id of [match.a, match.b]) { played.set(id, played.get(id)! + 1); lastPlayed.set(id, Math.max(lastPlayed.get(id)!, match.round)) }
+  for (let round = Math.max(0, ...past.map(match => match.round)) + 1; active && round <= input.rounds; round += 1) {
+    const selected = new Set(selectFixedTeams(input.teams, played, lastPlayed, active, round, input.seed).map(team => team.id))
+    for (const id of selected) { played.set(id, played.get(id)! + 1); lastPlayed.set(id, round) }
+    rests.set(round, input.teams.filter(team => !selected.has(team.id)).flatMap(team => [...team.playerIds]))
+  }
+  return rests
+}
+
 export function generateFixedRapidRound(input: { teams: readonly FixedTournamentTeam[]; history: readonly MexicanoMatch[]; courts: number; round: number; seed: number; format: FixedFormat }): MexicanoRound {
   const { teams, history, courts, round, seed, format } = input
   if (!Number.isSafeInteger(courts) || courts < 1 || courts > 4 || !Number.isSafeInteger(round) || round < 1 || round > 100 || !Number.isSafeInteger(seed) ||
@@ -87,7 +106,7 @@ export function generateFixedRapidRound(input: { teams: readonly FixedTournament
     for (const id of [match.a, match.b]) { played.set(id, played.get(id)! + 1); lastPlayed.set(id, Math.max(lastPlayed.get(id)!, match.round)); usage.get(id)![match.court - 1]++ }
     const pair = key([match.a, match.b]); rivals.set(pair, (rivals.get(pair) ?? 0) + 1)
   }
-  const selected = [...teams].sort((a, b) => played.get(a.id)! - played.get(b.id)! || lastPlayed.get(a.id)! - lastPlayed.get(b.id)! || hash(seed + round, a.id) - hash(seed + round, b.id) || a.id.localeCompare(b.id, "en")).slice(0, active * 2)
+  const selected = selectFixedTeams(teams, played, lastPlayed, active, round, seed)
   const rating = new Map(calculateFixedRapidStandings(teams, history, format, round - 1).map(row => [row.id, row.rating]))
   const candidates = pairings(selected.map(team => team.id)).map(pairs => {
     const differences = pairs.map(([a, b]) => Math.abs(rating.get(a)! - rating.get(b)!))

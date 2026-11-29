@@ -1,3 +1,9 @@
+## MC175 — Torneos rápidos, fase 1
+- Estado: en validación para PRE (29/11/2026).
+- Alcance: cambio de pantalla sin esperas, resultados en la pausa, reloj que espera a la ronda generada, descansos conocidos desde el principio y apartado Rondas.
+- Gates: pruebas unitarias de torneo, Playwright móvil de torneos, lint, tipos, i18n, presupuestos y validate.
+- Fuera de alcance: fase 2 (unir Inicio y En vivo) y fase 3 (sonido en segundo plano y voces).
+
 ## MC174 — Edición y borrado de mensajes en el chat general de liga
 - Estado: COMPLETO LOCAL. Verificado en LAN 3000 con base sintética.
 - Gates: validate, pruebas de propiedad y borrado en PostgreSQL, Playwright móvil y escritorio, y comprobación LAN 3000.

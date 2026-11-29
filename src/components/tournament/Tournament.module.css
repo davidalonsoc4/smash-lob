@@ -110,3 +110,8 @@
 .standingRow td:nth-child(2) { min-width: 8.5rem; font-size: .82rem; font-weight: 800; }
 .standingLeader { background: color-mix(in srgb, var(--t-accent) 13%, var(--t-surface)); }
 .standingLeader td:first-child { color: var(--t-accent); font-weight: 950; }
+.resultsDialog { display: grid; gap: .75rem; min-width: 0; }
+.resultsMatch { display: grid; gap: .4rem; min-width: 0; padding: .35rem .65rem .65rem; border: 1px solid var(--t-border); border-radius: .75rem; }
+.resultsMatch legend { padding-inline: .3rem; color: var(--t-muted); }
+.resultsTeam { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; align-items: center; gap: .65rem; font-size: .85rem; font-weight: 700; }
+.resultsTeam span { overflow-wrap: anywhere; }

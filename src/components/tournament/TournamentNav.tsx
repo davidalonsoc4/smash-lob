@@ -7,7 +7,7 @@ import styles from "./Tournament.module.css"
 
 const items = [
   { path: "", label: "Inicio", shortLabel: "Inicio", icon: "home" },
-  { path: "/calendar", label: "Calendario", shortLabel: "Rondas", icon: "calendar" },
+  { path: "/calendar", label: "Rondas", shortLabel: "Rondas", icon: "calendar" },
   { path: "/standings", label: "Clasificación", shortLabel: "Ranking", icon: "ranking" },
   { path: "/players", label: "Mis partidos", shortLabel: "Jugador", icon: "players" },
   { path: "/live", label: "Seguimiento", shortLabel: "En vivo", icon: "live" },
@@ -36,7 +36,8 @@ export function TournamentNav({ tournamentId }: { tournamentId: string }) {
       {items.map((item) => {
         const href = `${root}${item.path}`
         const active = pathname === href
-        return <Link key={item.path} href={href} aria-label={tx(item.label)} title={tx(item.label)} aria-current={active ? "page" : undefined} className={`${styles.navItem} ${active ? "app-bottom-nav-active" : "app-bottom-nav-item"} font-black`}>
+        // These screens are empty shells, so they are fetched ahead: changing tab does not wait for the server.
+        return <Link key={item.path} href={href} prefetch aria-label={tx(item.label)} title={tx(item.label)} aria-current={active ? "page" : undefined} className={`${styles.navItem} ${active ? "app-bottom-nav-active" : "app-bottom-nav-item"} font-black`}>
           <Icon name={item.icon} /><FitText noWrap className={styles.navLabel}>{tx(item.shortLabel)}</FitText>
         </Link>
       })}
