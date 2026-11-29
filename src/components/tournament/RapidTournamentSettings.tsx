@@ -10,6 +10,7 @@ import { TournamentPlayerViewCard } from "@/components/tournament/TournamentPlay
 import { useI18n } from "@/i18n/I18nProvider"
 import { requestTournamentListRefresh } from "@/lib/appRefreshEvents"
 import { disableRapidAudio } from "@/lib/rapidTournamentAudio"
+import { unfollowRapidTournament } from "@/lib/rapidLiveSession"
 import { isTournamentManager, type TournamentViewerRole } from "@/lib/tournamentPermissions"
 
 type TournamentSettingsData = {
@@ -58,6 +59,7 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
       }
       requestTournamentListRefresh()
       disableRapidAudio()
+      unfollowRapidTournament(tournamentId)
       router.replace("/leagues")
     } catch {
       setError(tx("No se ha podido completar la acción. Comprueba tu conexión e inténtalo de nuevo."))

@@ -80,6 +80,7 @@ export const config = {
   matcher: [
     "/tournaments/:path*", "/tournament-invite/:path*", "/api/tournaments/:path*", "/api/tournament-invites/:path*", "/settings/sounds",
     "/experimental/avatar-lab/:path*",
+    "/experimental/timer-lab",
     "/invite/:path*",
     "/launch",
     "/spectate/:path*",

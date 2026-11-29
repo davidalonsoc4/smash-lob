@@ -4,8 +4,11 @@ import { useEffect, useState } from "react"
 import { BackButton } from "@/components/ui/BackButton"
 import { useI18n } from "@/i18n/I18nProvider"
 import { translateLeagueText } from "@/i18n/leagueText"
-import { loadRapidAudio, saveRapidAudio, type RapidAudioSettings as Settings } from "@/lib/rapidAudioSettings"
-import { cancelRapidPlayback, disableRapidAudio, enableRapidAudio, prepareRapidVoice, previewRapidAudio, suspendRapidAudio } from "@/lib/rapidTournamentAudio"
+import { loadRapidAudio, type RapidAudioSettings as Settings } from "@/lib/rapidAudioSettings"
+import { cancelRapidPlayback, disableRapidAudio, enableRapidAudio, prepareRapidVoice, previewRapidAudio, rapidAudioEnabled, suspendRapidAudio } from "@/lib/rapidTournamentAudio"
+import { readRapidLive, setRapidSettings } from "@/lib/rapidLiveSession"
+import { isAvatarLabEnabled as isPreOnlyLabEnabled } from "@/lib/avatarLabAccess"
+import Link from "next/link"
 import styles from "./Tournament.module.css"
 
 export function RapidAudioSettings({ value, onChange, onPreview, previewDisabled = false, expanded = false }: { value: Settings; onChange: (next: Settings) => void; onPreview: () => void; previewDisabled?: boolean; expanded?: boolean }) {
@@ -28,6 +31,8 @@ export function RapidAudioSettings({ value, onChange, onPreview, previewDisabled
   </section>
 }
 
+const PREVIEW = "settings-preview"
+
 export function RapidAudioSettingsScreen() {
   const { tx, locale, t } = useI18n()
   const [settings, setSettings] = useState(loadRapidAudio)
@@ -35,20 +40,23 @@ export function RapidAudioSettingsScreen() {
   useEffect(() => {
     const hide = () => { if (document.hidden) suspendRapidAudio() }
     document.addEventListener("visibilitychange", hide)
-    return () => { document.removeEventListener("visibilitychange", hide); disableRapidAudio() }
+    // A followed tournament keeps its alerts; only a preview of this screen is switched off.
+    return () => { document.removeEventListener("visibilitychange", hide); if (rapidAudioEnabled(PREVIEW)) disableRapidAudio(); else cancelRapidPlayback() }
   }, [])
   async function preview() {
-    const ok = await enableRapidAudio("settings-preview")
+    const live = readRapidLive(), id = live.sound && live.tournament ? live.tournament.id : PREVIEW
+    const ok = await enableRapidAudio(id)
     setError(!ok)
     if (!ok) return
     const message = Object.fromEntries((["es", "en", "eu"] as const).map((lang) => [lang, translateLeagueText(lang, "Prueba de sonido. Quedan dos minutos.")]))
     await prepareRapidVoice(settings, locale, [message])
-    if (!document.hidden && window.location.pathname === "/settings/sounds") previewRapidAudio("settings-preview", message, locale, settings)
+    if (!document.hidden && window.location.pathname === "/settings/sounds") previewRapidAudio(id, message, locale, settings)
   }
   return <div className={`${styles.theme} compact-page space-y-4`}>
     <header className="app-page-header"><BackButton fallbackHref="/settings" returnToParam="returnTo" label={t.common.back} /><h1 className="type-page-title mt-0.5 font-black">{tx("Sonidos y avisos")}</h1><p className={styles.help}>{tx("Avisos de las rondas de tus torneos. Independientes de las notificaciones push.")}</p></header>
-    <RapidAudioSettings value={settings} expanded onPreview={() => void preview()} onChange={(value) => { cancelRapidPlayback(); setSettings(value); saveRapidAudio(value) }} />
+    <RapidAudioSettings value={settings} expanded onPreview={() => void preview()} onChange={(value) => { setSettings(value); setRapidSettings(value) }} />
     {error ? <p role="alert" className={styles.help}>{tx("No se ha podido reproducir el sonido. Vuelve a pulsar Probar sonido.")}</p> : null}
-    <p className={styles.help}>{tx("Los avisos requieren el Inicio del torneo visible. Si usas Bluetooth, revisa el apagado automático del altavoz.")}</p>
+    <p className={styles.help}>{tx("Los avisos suenan en cualquier pantalla mientras la app esté visible. Si usas Bluetooth, revisa el apagado automático del altavoz.")}</p>
+    {isPreOnlyLabEnabled() ? <Link className={`${styles.secondary} w-full`} href="/experimental/timer-lab">{tx("Prueba en segundo plano")}</Link> : null}
   </div>
 }

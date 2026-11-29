@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { AuthSessionProvider } from "@/context/AuthSessionProvider"
 import { AppRouteBoundary } from "@/components/layout/AppRouteBoundary"
+import { RapidLiveDock } from "@/components/tournament/RapidLiveDock"
 import { I18nProvider } from "@/i18n/I18nProvider"
 import { ThemeProvider } from "@/context/ThemeProvider"
 import "./globals.css"
@@ -70,6 +71,7 @@ export default function RootLayout({
           <ThemeProvider>
           <I18nProvider>
             <AppRouteBoundary>{children}</AppRouteBoundary>
+            <RapidLiveDock />
           </I18nProvider>
           </ThemeProvider>
         </AuthSessionProvider>

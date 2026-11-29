@@ -141,6 +141,14 @@
 .scoreField::-webkit-inner-spin-button, .scoreField::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .soundFab { position: fixed; z-index: 40; right: max(14px, calc((100vw - var(--app-shell-width, 448px)) / 2 + 14px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 .page:has(.soundFab) { padding-bottom: 4rem; }
+/* Above the bottom bar, opposite the floating buttons, until it is dragged somewhere else. */
+.floatingClock { position: fixed; z-index: 45; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); left: max(14px, calc((100vw - var(--app-shell-width, 448px)) / 2 + 14px)); display: flex; align-items: stretch; max-width: calc(100vw - 8px); border: 1px solid var(--t-border); border-left: 4px solid var(--t-accent); border-radius: .75rem; background: var(--t-surface); box-shadow: 0 8px 24px rgb(0 0 0 / .28); overflow: hidden; }
+.floatingClock[data-floating-clock="transition"], .floatingClock[data-floating-clock="waiting"] { border-left-color: #7499be; }
+.floatingMain { display: grid; justify-items: start; align-content: center; min-width: 6.25rem; min-height: 3.25rem; padding: .3rem .65rem; touch-action: none; cursor: grab; color: var(--t-text); }
+.floatingLabel { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--t-muted); }
+.floatingDigits { font-size: 1.45rem; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.floatingAction { display: grid; place-items: center; width: 2.75rem; border-left: 1px solid var(--t-border); color: var(--t-muted); }
+.floatingMain:focus-visible, .floatingAction:focus-visible { outline: 2px solid var(--t-accent); outline-offset: -3px; }
 .soundPanel { display: grid; gap: .75rem; min-width: 0; }
 .soundPanel .audioHeading h2 { font-size: .875rem; letter-spacing: 0; }
 /* The reader's own row, marked beyond colour with a bar on its first cell. */

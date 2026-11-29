@@ -180,6 +180,7 @@ export function AppShell({ children }: AppShellProps) {
     pathname.startsWith("/admin/") ||
     pathname === "/application-admin" ||
     pathname.startsWith("/application-admin/") ||
+    pathname === "/experimental/timer-lab" ||
     pathname === "/experimental/avatar-lab" ||
     pathname.startsWith("/experimental/avatar-lab/")
   const isMatchChatRoute =

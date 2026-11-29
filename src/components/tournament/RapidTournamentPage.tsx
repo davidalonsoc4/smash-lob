@@ -21,7 +21,11 @@ import { RapidStandingsTable } from "./RapidStandingsTable"
 import { buildRankingRows, getRankingRests } from "@/lib/tournamentRanking"
 import styles from "./Tournament.module.css"
 import { RapidTournamentLive } from "./RapidTournamentLive"
+// Already loaded when a tournament starts to be followed, so its first announcement is on time.
+import "./RapidLiveRunner"
 import { disableRapidAudio, enableRapidAudio } from "@/lib/rapidTournamentAudio"
+import { followRapidTournament, unfollowRapidTournament, updateRapidTournament } from "@/lib/rapidLiveSession"
+import { toFollowedTournament } from "@/lib/rapidLiveData"
 import { signIn, useSession } from "next-auth/react"
 import { TraditionalTournamentPage } from "./TraditionalTournamentPage"
 import type { TraditionalStoredState } from "@/lib/traditionalTournamentState"
@@ -91,6 +95,14 @@ export function RapidTournamentPage({ tournamentId, view }: { tournamentId: stri
   const releaseKey = configurationKey ? JSON.stringify(data!.rounds.map((round) => ({ round: round.round, releasedAt: round.releasedAt }))) : ""
   const config = useMemo(() => configurationKey ? readLegacyRapidConfiguration(JSON.parse(configurationKey) as Record<string, number | string>) : null, [configurationKey])
   const releases = useMemo(() => configurationKey ? getRapidReleases((JSON.parse(configurationKey) as Record<string, unknown>).format, JSON.parse(releaseKey) as Array<{ round: number; releasedAt?: string }>) : undefined, [configurationKey, releaseKey])
+  // Opening the Inicio of a running tournament starts following it; its other tabs keep it fresh.
+  useEffect(() => {
+    if (!data) return
+    const followed = toFollowedTournament(data)
+    if (!followed) unfollowRapidTournament(tournamentId)
+    else if (view === "summary") followRapidTournament(followed)
+    else updateRapidTournament(followed)
+  }, [data, view, tournamentId])
   const runningSince = data?.tournament.status === "in_progress" ? data.tournament.startedAt : null
   useEffect(() => {
     if (!runningSince || !config) return
@@ -153,7 +165,7 @@ export function RapidTournamentPage({ tournamentId, view }: { tournamentId: stri
       if (action === "start" || action === "finish" || action === "restart" || action === "delete") requestTournamentListRefresh()
       // The next screen must not paint the state from before this change.
       if (action === "start" || action === "restart" || action === "delete") forgetTournamentSnapshot(account, tournamentId)
-      if (action === "delete") { disableRapidAudio(); router.replace("/leagues"); return }
+      if (action === "delete") { disableRapidAudio(); unfollowRapidTournament(tournamentId); router.replace("/leagues"); return }
       if (action === "start" || action === "restart") { refresh(); if (view !== "summary") router.push(`/tournaments/${tournamentId}`) }
       else refresh()
     } catch { if (action === "start" || action === "restart") disableRapidAudio(); setActionError(tx("No se ha podido completar la acción. Comprueba tu conexión e inténtalo de nuevo.")) }

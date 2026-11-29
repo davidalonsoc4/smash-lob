@@ -193,6 +193,7 @@ const excludedLeaguePaths = [
   "/terms/",
   "/application-admin/",
   "/features/avatar-lab/",
+  "/features/timer-lab/",
   "/components/legal/",
   "/components/changelog/",
   "/auth/error/",

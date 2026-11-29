@@ -1,0 +1,142 @@
+import { expect, test, type Page } from "@playwright/test"
+import AxeBuilder from "@axe-core/playwright"
+import { mockTournamentAccess } from "./fixtures/tournament-access"
+import { buildRapidFixtures, buildRapidRounds } from "@/lib/rapidTournament"
+import { getEffectiveRapidRounds } from "@/lib/rapidTournamentTiming"
+
+const id = "47b0b645-4790-491f-8f15-b1fe8bf8be13"
+const startedAt = "2026-10-16T12:00:00Z"
+
+function makeTournament() {
+  const players = Array.from({ length: 12 }, (_, index) => ({ id: `player-${index + 1}`, slot: String.fromCharCode(65 + index), name: `Jugador ${index + 1}` }))
+  const player = (slot: string) => players[slot.charCodeAt(0) - 65]
+  const matches = buildRapidFixtures().map((fixture, index) => ({
+    id: `match-${index + 1}`, round: fixture.round, court: fixture.court, courtName: `Pista ${fixture.court}`,
+    teamA: fixture.teamA.map((slot) => player(slot).name), teamB: fixture.teamB.map((slot) => player(slot).name),
+    teamAIds: fixture.teamA.map((slot) => player(slot).id), teamBIds: fixture.teamB.map((slot) => player(slot).id), scoreA: null, scoreB: null,
+  }))
+  return {
+    access: { role: "creator" },
+    tournament: { id, name: "Americana de prueba", description: "", startsAt: startedAt, startedAt, courtNames: ["Pista 1", "Pista 2"], status: "in_progress", createdByUserId: "creator", finishedAt: null, configuration: { players: 12, courts: 2, reservationMinutes: 120, rounds: 6, roundMinutes: 16, transitionMinutes: 3, preparationMinutes: 2 } },
+    players, matches, rounds: getEffectiveRapidRounds(buildRapidRounds(startedAt).map((round) => ({ ...round, id: `round-${round.round}` })), startedAt),
+  }
+}
+
+async function prepare(page: Page, theme: string) {
+  await mockTournamentAccess(page, true, { leagueId: "league-qa", email: "qa-tournament@example.test" })
+  await page.route("**/api/auth/session", (route) => route.fulfill({ json: { user: { name: "QA Torneos", email: "qa-tournament@example.test", image: null }, expires: "2099-01-01T00:00:00Z" } }))
+  await page.route("**/api/account/profile", (route) => route.fulfill({ json: { profile: { firstName: "QA", lastName: "Torneos", displayName: "QA Torneos", profileCompletedAt: "2026-08-03T00:00:00Z", availabilityCompletedAt: "2026-08-03T00:00:00Z", standardAvailabilityTimezone: "Europe/Madrid", standardAvailabilityWeeklySlots: {}, preferredSide: "reves", dominantHand: "right", isComplete: true, isSuperuser: false } } }))
+  await page.route("**/api/onboarding/progress", (route) => route.fulfill({ json: { items: [], ok: true } }))
+  await page.route("**/api/personal-matches?**", (route) => route.fulfill({ json: { items: [], upcoming: [], hasMore: false, nextOffset: null } }))
+  await page.addInitScript((mode) => {
+    localStorage.setItem("smash-lob-theme-mode", mode); localStorage.setItem("smash-lob-visual-style", "competition")
+    localStorage.setItem("smash-lob:competition-launch-popup-v2:qa-tournament@example.test", "dismissed")
+    localStorage.setItem("smash-lob-user-league-memberships", JSON.stringify([{ userId: "qa-tournament@example.test", leagueId: "league-smash-lob", playerId: "davo", role: "admin" }]))
+  }, theme)
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`the tournament clock and its alerts follow the organiser (${theme})`, async ({ page }, testInfo) => {
+    if (testInfo.project.name === "mobile-chromium") await page.setViewportSize({ width: 393, height: 852 })
+    await page.clock.setFixedTime(new Date("2026-10-16T12:01:00Z"))
+    await prepare(page, theme)
+    await page.route("**/audio/tournament/voices/**", (route) => route.abort())
+    await page.addInitScript(() => {
+      const probe = { speech: [] as string[] }
+      Object.assign(window, { rapidTest: probe })
+      class AudioStub {
+        state = "suspended"; currentTime = 0; destination = {}
+        async resume() { this.state = "running" }
+        async suspend() { this.state = "suspended" }
+        createOscillator() { return { frequency: { value: 0 }, connect() {}, disconnect() {}, start() {}, stop() {}, onended: null } }
+        createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {}, disconnect() {} } }
+        async decodeAudioData() { return {} }
+        createBufferSource() { return { connect() {}, disconnect() {}, start() {}, stop() {}, buffer: null, onended: null } }
+      }
+      Object.defineProperty(window, "AudioContext", { value: AudioStub, configurable: true })
+      Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class { text: string; constructor(text: string) { this.text = text } }, configurable: true })
+      Object.defineProperty(window, "speechSynthesis", { value: { cancel() {}, getVoices: () => [], addEventListener() {}, removeEventListener() {}, speak(utterance: SpeechSynthesisUtterance) { probe.speech.push(utterance.text); setTimeout(() => utterance.onend?.call(utterance, new Event("end") as SpeechSynthesisEvent), 100) } }, configurable: true })
+    })
+    await page.route("**/api/tournaments", (route) => route.fulfill({ json: { tournaments: [{ id, name: "Americana de prueba", startsAt: startedAt, status: "in_progress" }] } }))
+    await page.route(`**/api/tournaments/${id}`, (route) => route.fulfill({ json: makeTournament() }))
+    const speech = () => page.evaluate(() => (window as unknown as { rapidTest: { speech: string[] } }).rapidTest.speech)
+    const floating = page.getByRole("region", { name: "Reloj del torneo" })
+
+    await page.goto(`/tournaments/${id}`)
+    await expect(page.getByRole("timer")).toHaveText("01:00")
+    await expect(floating).toHaveCount(0)
+    await page.getByRole("button", { name: /^Avisos y pantalla/ }).click()
+    await page.getByRole("button", { name: "Activar avisos", exact: true }).click()
+    await page.getByRole("dialog", { name: "Avisos y pantalla", exact: true }).getByRole("button", { name: "Cerrar", exact: true }).click()
+
+    await page.getByRole("link", { name: "Competiciones" }).first().click()
+    await expect(page).toHaveURL(/\/leagues$/)
+    await expect(floating).toContainText("Preparación")
+    await expect(floating).toContainText("01:00")
+    // The welcome tour of a new account covers the whole screen.
+    await page.getByRole("button", { name: "Omitir", exact: true }).click()
+    await page.clock.setFixedTime(new Date("2026-10-16T12:02:00Z"))
+    await expect(floating).toContainText("Ronda 1")
+    await expect(floating).toContainText("16:00")
+    await expect.poll(speech).toContain("Comienza la ronda 1")
+    await page.screenshot({ path: testInfo.outputPath(`floating-clock-${theme}.png`), scale: "css" })
+    const accessibility = await new AxeBuilder({ page }).include("[data-floating-clock]").analyze()
+    expect(accessibility.violations.filter((item) => item.impact === "serious" || item.impact === "critical")).toEqual([])
+
+    // Dragging moves it without opening the tournament.
+    const handle = floating.getByRole("button", { name: /^Volver al torneo/ })
+    const before = (await floating.boundingBox())!, grip = (await handle.boundingBox())!
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(330, 200, { steps: 8 })
+    await page.mouse.up()
+    const after = (await floating.boundingBox())!
+    expect(after.y).toBeLessThan(before.y - 150)
+    expect(after.x + after.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+    await expect(page).toHaveURL(/\/leagues$/)
+
+    await floating.getByRole("button", { name: "Silenciar avisos", exact: true }).click()
+    await expect(floating.getByRole("button", { name: "Activar avisos", exact: true })).toBeVisible()
+    await floating.getByRole("button", { name: "Activar avisos", exact: true }).click()
+    await expect.poll(speech).toContain("Avisos sonoros activados")
+
+    // A reopened app picks the running tournament up again.
+    await page.reload()
+    await expect(floating).toContainText("16:00")
+    await floating.getByRole("button", { name: /^Volver al torneo/ }).click()
+    await expect(page).toHaveURL(new RegExp(`/tournaments/${id}$`))
+    await expect(page.getByRole("timer")).toHaveText("16:00")
+    await expect(floating).toHaveCount(0)
+    await page.getByRole("link", { name: "Rondas", exact: true }).click()
+    await expect(floating).toContainText("16:00")
+
+    await floating.getByRole("button", { name: "Cerrar reloj", exact: true }).click()
+    await expect(floating).toHaveCount(0)
+    await page.goto("/leagues")
+    await expect(page.getByRole("heading").first()).toBeVisible()
+    await page.waitForLoadState("networkidle")
+    await expect(floating).toHaveCount(0)
+  })
+}
+
+test("the background test screen prepares its audio and keeps a report", async ({ page }, testInfo) => {
+  if (testInfo.project.name === "mobile-chromium") await page.setViewportSize({ width: 393, height: 852 })
+  await prepare(page, "dark")
+  await page.route("**/api/tournaments", (route) => route.fulfill({ json: { tournaments: [] } }))
+  await page.goto("/experimental/timer-lab")
+  const start = page.getByRole("button", { name: "Empezar prueba B" })
+  await expect(start).toBeEnabled({ timeout: 20_000 })
+  await start.click()
+  await expect(page.getByRole("status").filter({ hasText: "Prueba B en marcha." })).toBeVisible()
+  const report = page.getByRole("textbox", { name: "Informe de la prueba" })
+  await expect(report).toHaveValue(/Navegador: /)
+  await expect(report).toHaveValue(/Empieza la prueba B/)
+  await expect(page.getByRole("timer")).not.toHaveText("03:00")
+  await page.getByRole("button", { name: "Parar" }).click()
+  await page.getByRole("button", { name: "Empezar prueba A" }).click()
+  await expect(report).toHaveValue(/Empieza la prueba A/)
+  await page.screenshot({ path: testInfo.outputPath("timer-lab.png"), scale: "css", fullPage: true })
+  const accessibility = await new AxeBuilder({ page }).analyze()
+  expect(accessibility.violations.filter((item) => item.impact === "serious" || item.impact === "critical")).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+})
