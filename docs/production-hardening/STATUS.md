@@ -4034,3 +4034,9 @@ Presupuesto de líneas de src ampliado de 135050 a 135100 (panel de avisos, salt
 
 ## v1.22.15-pre.3 — Torneos rápidos, resultados y ranking en móvil (29/11/2026)
 MC177. El ranking de torneos rápidos pasa a una tabla sin desplazamiento lateral: posición, nombre (dos líneas en parejas fijas) con el balance, puntos y diferencia debajo, descansos y rendimiento o porcentaje medio. Un descanso cuenta como cumplido cuando su ronda ya tiene todos los resultados. La ventana de resultados separa los dos nombres de cada pareja y marca a la ganadora. No cambia el cálculo de la clasificación, ni hay migraciones. Presupuesto total de líneas ampliado de 135100 a 135200 por la tabla, su cálculo y sus estilos.
+
+## v1.22.15 — Hotfix de la pantalla de arranque (29/11/2026)
+Rama hotfix/boot-skeleton-watchdog desde main (v1.22.14), por incidencia en producción: el esqueleto de arranque se quedaba sin salida. Un script inline del layout, independiente de React, muestra a los 12-13 s un aviso con «Reintentar» (es/en/eu según smash-lob-locale) mientras exista [data-app-boot], y lo retira cuando desaparece. La causa de la incidencia sigue sin confirmar. Sin cambios de sesión, autenticación, datos, estilos globales ni migraciones. Excepción pedida por el usuario al flujo PRE primero; publicación en Producción y PRE autorizada por el usuario el 29/11/2026 tras validate (343 ficheros, 1955 pruebas, build dentro de presupuesto), ejecutado con el entorno ficticio de Playwright. Al llevarlo a staging, torneos pasa de 1.22.15 a 1.22.16.
+
+## v1.22.16-pre.1 — Hotfix de arranque en PRE y torneos renumerados (29/11/2026)
+Cherry-pick de 91435234 sobre staging. El hotfix publicado ocupa 1.22.15, así que la entrega de torneos (antes 1.22.15-pre.N) pasa a 1.22.16-pre.1; su contenido no cambia. Las notas anteriores de 1.22.15-pre.1 a pre.3 se refieren a esa misma entrega.

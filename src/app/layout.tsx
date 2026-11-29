@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/context/ThemeProvider"
 import "./globals.css"
 import { getAppBranding } from "@/lib/appVariant"
 import { getPublicAppBaseUrl } from "@/lib/appUrl"
+import { BOOT_WATCHDOG_SCRIPT } from "@/lib/bootWatchdog"
 
 const branding = getAppBranding()
 
@@ -62,6 +63,7 @@ export default function RootLayout({
           }}
         />
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var n=navigator,s=window.screen,m=window.matchMedia('(display-mode: standalone)').matches||n.standalone===true,h=Math.max(s.width,s.height);if(m&&/iPhone/i.test(n.userAgent)&&h>=812)document.documentElement.style.setProperty('--app-safe-top-fallback',h>=852?'59px':'47px')}catch(e){}})();` }} />
+        <script dangerouslySetInnerHTML={{ __html: BOOT_WATCHDOG_SCRIPT }} />
       </head>
       <body>
         <AuthSessionProvider>
