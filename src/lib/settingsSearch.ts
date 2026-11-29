@@ -12,6 +12,9 @@ export type SettingsSearchCapabilities = {
   isAppAdmin?: boolean
   avatarLabEnabled: boolean
   availabilityRecommendationsEnabled?: boolean
+  /** The account organises or administers some tournament; without it they are never mentioned. */
+  tournamentsVisible?: boolean
+  canCreateTournaments?: boolean
   /** Settings opened from Mis Competiciones: no league is selected, so only personal and global tools apply. */
   competitionContext?: boolean
 }
@@ -840,16 +843,17 @@ export function buildSettingsSearchEntries(
         ...superuserIds,
       ]
 
-  return Array.from(new Set(ids)).filter(id => areTournamentsEnabled() || !["sounds", "organizeTournament"].includes(id)).map((id) => {
+  const showTournaments = areTournamentsEnabled() && Boolean(capabilities.tournamentsVisible || capabilities.canCreateTournaments)
+  return Array.from(new Set(ids)).filter(id => id === "sounds" ? showTournaments : id !== "organizeTournament" || showTournaments && Boolean(capabilities.canCreateTournaments)).map((id) => {
     const item = source[id]
 
     return {
       id,
       title: item.title,
-      description: !areTournamentsEnabled() && id === "leagues" ? "" : item.description,
+      description: !showTournaments && id === "leagues" ? "" : item.description,
       section: copyByLocale[locale].sections[item.section],
       href: routeById[id],
-      keywords: !areTournamentsEnabled() && id === "leagues" ? item.keywords.filter(word => !/torneo|tournament|txapelket/i.test(word)) : item.keywords,
+      keywords: !showTournaments && id === "leagues" ? item.keywords.filter(word => !/torneo|tournament|txapelket/i.test(word)) : item.keywords,
       suggested: suggestedIds.has(id),
     }
   })

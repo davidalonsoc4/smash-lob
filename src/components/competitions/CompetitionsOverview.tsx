@@ -1,6 +1,7 @@
 "use client"
 
 import { areTournamentsEnabled } from "@/lib/tournamentAvailability"
+import { canCreateTournaments } from "@/lib/tournamentPermissions"
 
 import Link from "next/link"
 import type { CSSProperties } from "react"
@@ -42,8 +43,9 @@ const actionClass = "app-action-button flex min-h-11 items-center justify-center
 export function CompetitionsOverview({ view = "summary" }: { view?: "summary" | "leagues" | "tournaments" }) {
   const { t, tx, locale } = useI18n()
   const { changeActiveLeague } = useActiveLeague()
-  const { canCreateLeagues, isAccessHydrated, getMembershipForLeague, isLeagueAdmin, isLeagueSpectator, userLeagues, overview, preloadLeagueSnapshot } = useLeagueAccess()
+  const { canCreateLeagues, isSuperuser, isAccessHydrated, getMembershipForLeague, isLeagueAdmin, isLeagueSpectator, userLeagues, overview, preloadLeagueSnapshot } = useLeagueAccess()
   const canCreateCompetition = canCreateLeagues
+  const canCreateTournament = areTournamentsEnabled() && canCreateTournaments({ canCreateLeagues, isSuperuser })
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const memberLeagues = userLeagues.filter(league => getMembershipForLeague(league.id))
   const { matches, resultConfirmations } = useMatchData()
@@ -182,7 +184,7 @@ export function CompetitionsOverview({ view = "summary" }: { view?: "summary" | 
         <h2 className="type-panel-title font-black">{tx("¿Qué quieres crear?")}</h2>
         <Link href="/personal-matches/new" onClick={() => setCreateMenuOpen(false)} className="app-dialog-option mt-3" data-dialog-autofocus><span>{tx("Nuevo partido amistoso")}</span><DialogChevron /></Link>
         <Link href="/league/new" onClick={() => setCreateMenuOpen(false)} className="app-dialog-option mt-2"><span>{tx("Crear nueva liga")}</span><DialogChevron /></Link>
-        {areTournamentsEnabled() ? <Link href="/tournaments/new" onClick={() => setCreateMenuOpen(false)} className="app-dialog-option mt-2"><span>{tx("Crear torneo")}</span><DialogChevron /></Link> : null}
+        {canCreateTournament ? <Link href="/tournaments/new" onClick={() => setCreateMenuOpen(false)} className="app-dialog-option mt-2"><span>{tx("Crear torneo")}</span><DialogChevron /></Link> : null}
         <button type="button" className="app-dialog-cancel" onClick={() => setCreateMenuOpen(false)}>{tx("Cancelar")}</button>
       </FloatingDialog> : null}
     </> : null}
@@ -215,10 +217,10 @@ export function CompetitionsOverview({ view = "summary" }: { view?: "summary" | 
           {canCreateLeagues ? <Link href="/league/new" className={actionClass}>{tx("Crear nueva liga")}</Link> : null}</div>
       </> : null}
     </section> : null}
-    {areTournamentsEnabled() && (view === "tournaments" || tournaments.length > 0 || canCreateCompetition) && (view === "summary" || view === "tournaments") ? <section data-tour="competitions-tournaments" aria-labelledby="competitions-tournaments" className={`${view === "summary" ? styles.competitionSection : ""} space-y-2`}>
-      <div className="app-section-header flex items-center justify-between gap-2"><h2 id="competitions-tournaments" className="type-panel-title font-black">{tx("Mis torneos")} {view !== "summary" ? <span className="text-neutral-400">· {tournaments.length}</span> : null}</h2>{view === "summary" ? <Link href="/tournaments" className="app-section-action inline-flex items-center gap-1 text-sm font-semibold text-neutral-500">{tx("Ver todos")} <span aria-hidden="true">›</span></Link> : <Link href="/tournaments/new" className="min-h-11 inline-flex shrink-0 items-center text-sm font-black underline underline-offset-4">{tx("Crear")}</Link>}</div>
+    {areTournamentsEnabled() && (tournaments.length > 0 || canCreateTournament || (view === "tournaments" && tournamentLoadError)) && (view === "summary" || view === "tournaments") ? <section data-tour="competitions-tournaments" aria-labelledby="competitions-tournaments" className={`${view === "summary" ? styles.competitionSection : ""} space-y-2`}>
+      <div className="app-section-header flex items-center justify-between gap-2"><h2 id="competitions-tournaments" className="type-panel-title font-black">{tx("Mis torneos")} {view !== "summary" ? <span className="text-neutral-400">· {tournaments.length}</span> : null}</h2>{view === "summary" ? <Link href="/tournaments" className="app-section-action inline-flex items-center gap-1 text-sm font-semibold text-neutral-500">{tx("Ver todos")} <span aria-hidden="true">›</span></Link> : canCreateTournament ? <Link href="/tournaments/new" className="min-h-11 inline-flex shrink-0 items-center text-sm font-black underline underline-offset-4">{tx("Crear")}</Link> : null}</div>
       {tournamentLoadError ? <AppCard><p role="alert" className="text-sm font-semibold text-neutral-500">{tx("No se han podido cargar tus torneos.")}</p><button type="button" onClick={() => tournamentList.invalidate()} className="mt-2 text-sm font-black underline">{tx("Reintentar")}</button></AppCard> : view === "tournaments" && visibleTournaments.length ? <div className="space-y-2" {...cardListEntrance}>{visibleTournaments.map(tournamentRow)}</div> : visibleTournaments.map(tournamentRow)}
-      {!tournamentLoadError && !visibleTournaments.length ? <AppCard><p className="text-sm font-semibold text-neutral-500">{tx("Todavía no tienes torneos.")}</p>{view === "summary" ? <Link href="/tournaments/new" className={`${actionClass} mt-3`}>{tx("Crear torneo rápido")}</Link> : null}</AppCard> : null}
+      {!tournamentLoadError && !visibleTournaments.length ? <AppCard><p className="text-sm font-semibold text-neutral-500">{tx("Todavía no tienes torneos.")}</p>{view === "summary" && canCreateTournament ? <Link href="/tournaments/new" className={`${actionClass} mt-3`}>{tx("Crear torneo rápido")}</Link> : null}</AppCard> : null}
       {view === "tournaments" && finishedTournaments.length ? <details className="rounded-2xl border border-neutral-200 p-3"><summary className="cursor-pointer py-2 text-sm font-black">{tx("Finalizados")} · {finishedTournaments.length}</summary><div className="mt-2 space-y-2">{finishedTournaments.map(tournamentRow)}</div></details> : null}
     </section> : null}
   </div>

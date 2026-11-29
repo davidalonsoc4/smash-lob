@@ -39,13 +39,16 @@ export function LeagueEntryGate({ children }: LeagueEntryGateProps) {
   const isInviteRoute = pathname === "/invite" || pathname.startsWith("/invite/")
   const isSpectatorInviteRoute = pathname.startsWith("/spectate/")
   const isLeagueNavigationRoute = pathname === "/open"
-  const isAccessInviteRoute = isInviteRoute || isSpectatorInviteRoute
+  // A tournament invitation must open for accounts that belong to no league yet.
+  const isAccessInviteRoute = isInviteRoute || isSpectatorInviteRoute || pathname.startsWith("/tournament-invite/")
   const isNewLeagueRoute = pathname === "/league/new"
   const isLeaguesRoute = isCompetitionOverviewRoute(pathname)
   const isTournamentRoute = pathname === "/tournaments" || pathname.startsWith("/tournaments/")
   const isPersonalMatchesRoute =
     pathname === "/personal-matches" || pathname.startsWith("/personal-matches/")
   const isIndependentChatRoute = /^\/personal-matches\/[^/]+\/chat\/?$/.test(pathname) || /^\/league-chat\/[^/]+\/?$/.test(pathname)
+  // Round sounds belong to the account: tournament organisers need them without any league.
+  const isSoundSettingsRoute = pathname === "/settings/sounds"
   const account = session?.user?.email
   useEffect(() => {
     if (!account || (isAccessHydrated && !isLeagueNavigationRoute)) return
@@ -70,6 +73,7 @@ export function LeagueEntryGate({ children }: LeagueEntryGateProps) {
     !isNewLeagueRoute &&
     !isLeaguesRoute &&
     !isTournamentRoute &&
+    !isSoundSettingsRoute &&
     !isIndependentChatRoute &&
     !isPersonalMatchesRoute
   useEffect(() => {
@@ -105,6 +109,7 @@ export function LeagueEntryGate({ children }: LeagueEntryGateProps) {
     pathname === "/settings" ||
     pathname === "/settings/profile" ||
     pathname === "/settings/suggestions" ||
+    isSoundSettingsRoute ||
     isLeaguesRoute ||
     isTournamentRoute ||
     isPersonalMatchesRoute ||
@@ -139,6 +144,7 @@ export function LeagueEntryGate({ children }: LeagueEntryGateProps) {
     isLeagueNavigationRoute ||
     isLeaguesRoute ||
     isTournamentRoute ||
+    isSoundSettingsRoute ||
     isPersonalMatchesRoute ||
     (isNewLeagueRoute && canCreateLeagues)
   ) {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { enforceRequestRateLimit } from "@/lib/serverRateLimit"
 import { RAPID_TOURNAMENT_SLOTS, generateBalancedAmericanaFixtures, shuffleTournamentEntries, validateTournamentParticipants } from "@/lib/rapidTournament"
-import { requireRapidTournamentCreator } from "@/lib/serverRapidTournaments"
+import { requireRapidTournamentManager } from "@/lib/serverRapidTournaments"
 import { randomInt } from "node:crypto"
 import { fixedTeamsFromPlayers, generateFixedAmericanaFixtures } from "@/lib/fixedRapidTournament"
 export const runtime = "nodejs"
@@ -10,7 +10,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const limited = await enforceRequestRateLimit({ request, scope: "rapid_tournament_draw", limit: 30, windowMs: 60_000 })
   if (limited) return limited
   const { id } = await params
-  const access = await requireRapidTournamentCreator(id)
+  const access = await requireRapidTournamentManager(id)
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status })
   const { data: tournament, error: tournamentError } = await access.actor.supabase.from("rapid_tournaments").select("*").eq("id", access.tournamentId).maybeSingle()
   if (tournamentError || !tournament) return NextResponse.json({ error: "tournament_read_failed" }, { status: 500 })
@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     try { fixtures = generateFixedAmericanaFixtures(fixedTeamsFromPlayers(players!.map(player => ({ id: player.id, pairNumber: player.pair_number }))), tournament.court_count, tournament.round_count, randomInt(1,2_147_483_647)) }
     catch { return NextResponse.json({ error: "invalid_tournament_schedule" }, { status: 409 }) }
     const { data, error } = await access.actor.supabase.rpc("redraw_configurable_rapid_tournament", {
-      p_tournament_id: access.tournamentId, p_creator_user_id: access.actor.user.id,
+      p_tournament_id: access.tournamentId, p_creator_user_id: access.ownerUserId,
       p_matches: fixtures.map(match => ({ round_number: match.round, court_number: match.court, team_a: match.teamAIds, team_b: match.teamBIds })),
     })
     if (error) return NextResponse.json({ error: "tournament_draw_failed" }, { status: 500 })
@@ -34,7 +34,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (tournament.configuration_version === 2) {
     const identities = shuffleTournamentEntries(players!.map(player => player.id as string))
     const { data, error } = await access.actor.supabase.rpc("redraw_configurable_rapid_tournament", {
-      p_tournament_id: access.tournamentId, p_creator_user_id: access.actor.user.id,
+      p_tournament_id: access.tournamentId, p_creator_user_id: access.ownerUserId,
       p_matches: fixtures.map(match => ({ round_number: match.round, court_number: match.court,
         team_a: match.teamA.map(slot => identities[RAPID_TOURNAMENT_SLOTS.indexOf(slot)]), team_b: match.teamB.map(slot => identities[RAPID_TOURNAMENT_SLOTS.indexOf(slot)]) })),
     })
@@ -43,7 +43,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   const { data, error } = await access.actor.supabase.rpc("reroll_rapid_tournament_flexible", {
     p_tournament_id: access.tournamentId,
-    p_creator_user_id: access.actor.user.id,
+    p_creator_user_id: access.ownerUserId,
     p_player_names: shuffled.map((player) => player.name),
     p_player_user_ids: shuffled.map((player) => player.userId),
     p_matches: fixtures.map((match) => ({ round_number: match.round, court_number: match.court, team_a: match.teamA, team_b: match.teamB })),

@@ -4,6 +4,7 @@ import { validateUuid } from "@/lib/serverRequest"
 import { getEffectiveRapidRounds, getRapidReleases } from "@/lib/rapidTournamentTiming"
 import { readTraditionalTournament } from "@/lib/serverTraditionalTournaments"
 import { RAPID_TOURNAMENT_SLOTS } from "@/lib/rapidTournament"
+import { readTournamentAdmins } from "@/lib/serverTournamentAdmins"
 const isMissingPlayerAccountColumn = (error: { code?: string; message?: string } | null) => Boolean(error && (error.code === "42703" || error.code === "PGRST204") && /user_id/i.test(error.message ?? ""))
 export async function requireRapidTournamentCreator(tournamentId: unknown) {
   const id = validateUuid(tournamentId)
@@ -20,22 +21,31 @@ export async function requireRapidTournamentCreator(tournamentId: unknown) {
   if (!data) return { ok: false as const, status: 404, error: "tournament_not_found" }
   return { ok: true as const, actor: auth.actor, tournamentId: id }
 }
-export async function requireRapidTournamentAccess(tournamentId: unknown) {
+/**
+ * Seeing and running a tournament: whoever created it, plus the linked participants who
+ * administer it. Everyone else gets the same answer as for a tournament that does not exist.
+ * Writes pass `ownerUserId` to the database, whose functions check tournament ownership.
+ */
+export async function requireRapidTournamentManager(tournamentId: unknown) {
   const id = validateUuid(tournamentId)
   if (!id) return { ok: false as const, status: 404, error: "tournament_not_found" }
   const auth = await requireAuthenticatedAppUser()
   if (!auth.ok) return auth
   const { data, error } = await auth.actor.supabase.from("rapid_tournaments")
-    .select("id,created_by_user_id").eq("id", id).maybeSingle()
+    .select("id,created_by_user_id,source_league_id").eq("id", id).maybeSingle()
   if (error) return { ok: false as const, status: 500, error: "tournament_lookup_failed" }
   if (!data) return { ok: false as const, status: 404, error: "tournament_not_found" }
-  if (data.created_by_user_id === auth.actor.user.id) return { ok: true as const, actor: auth.actor, tournamentId: id, role: "creator" as const }
+  const found = { ok: true as const, actor: auth.actor, tournamentId: id, ownerUserId: data.created_by_user_id as string, sourceLeagueId: (data.source_league_id ?? null) as string | null }
+  if (data.created_by_user_id === auth.actor.user.id) return { ...found, role: "creator" as const }
   const participant = await auth.actor.supabase.from("rapid_tournament_players").select("id")
     .eq("tournament_id", id).eq("user_id", auth.actor.user.id).maybeSingle()
   if (participant.error && isMissingPlayerAccountColumn(participant.error)) return { ok: false as const, status: 404, error: "tournament_not_found" }
   if (participant.error) return { ok: false as const, status: 500, error: "tournament_lookup_failed" }
   if (!participant.data) return { ok: false as const, status: 404, error: "tournament_not_found" }
-  return { ok: true as const, actor: auth.actor, tournamentId: id, role: "participant" as const }
+  const admins = await readTournamentAdmins(auth.actor.supabase, { id, sourceLeagueId: found.sourceLeagueId }, [auth.actor.user.id])
+  if (admins.error) return { ok: false as const, status: 500, error: "tournament_lookup_failed" }
+  if (!admins.manual.has(auth.actor.user.id) && !admins.inherited.has(auth.actor.user.id)) return { ok: false as const, status: 404, error: "tournament_not_found" }
+  return { ...found, role: "admin" as const }
 }
 export function mapTournamentData(
   actor: AuthenticatedAppUser,

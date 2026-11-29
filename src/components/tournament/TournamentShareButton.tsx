@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { FloatingSpectatorShareButton } from "@/components/spectator/FloatingSpectatorShareButton"
 import { fetchTournament } from "@/lib/tournamentClientData"
+import { isTournamentManager } from "@/lib/tournamentPermissions"
 import type { TournamentData } from "./RapidTournamentPage"
 
 export function TournamentShareButton({ tournamentId, inline = false }: { tournamentId: string; inline?: boolean }) {
@@ -12,7 +13,7 @@ export function TournamentShareButton({ tournamentId, inline = false }: { tourna
     let active = true
     void fetchTournament(tournamentId, true).then((result) => {
       const data = result.ok ? result.data as TournamentData : null
-      if (active && data?.tournament) setContext({ id: tournamentId, name: data.tournament.name, canInvite: data.access?.role === "creator" && data.tournament.status !== "finished" && Array.isArray(data.players) && data.players.some((player) => !player.userId && !player.hasAccount) })
+      if (active && data?.tournament) setContext({ id: tournamentId, name: data.tournament.name, canInvite: isTournamentManager(data.access?.role) && data.tournament.status !== "finished" && Array.isArray(data.players) && data.players.some((player) => !player.userId && !player.hasAccount) })
     })
     return () => { active = false }
   }, [tournamentId])

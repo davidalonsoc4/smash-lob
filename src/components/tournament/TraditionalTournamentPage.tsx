@@ -16,6 +16,7 @@ import { TournamentTeamOrder } from "./TournamentTeamOrder"
 import { SelectChevron } from "./TournamentFormControls"
 import type { TournamentData,View } from "./RapidTournamentPage"
 import styles from "./Tournament.module.css"
+import{isTournamentManager}from"@/lib/tournamentPermissions"
 
 function TieOrder({groupId,initial,names,busy,onSave}:{groupId:string;initial:string[];names:ReadonlyMap<string,string>;busy:boolean;onSave:(order:string[])=>void}){
   const {tx}=useI18n(),[order,setOrder]=useState(initial)
@@ -26,7 +27,7 @@ export function TraditionalTournamentPage({data,state,view,onRefresh}:{data:Tour
   const [setup,setSetup]=useState<TraditionalSetup>(()=>({...defaultTraditionalSetup,...state.draw.configuration,order:state.draw.seedOrder}))
   const [drawEdited,setDrawEdited]=useState(false)
   const result=useMemo(()=>resolveTraditionalTournament(state.draw,state.results,state.tieOrders),[state])
-  const tournament=data.tournament,canManage=data.access.role==="creator",draw=state.draw
+  const tournament=data.tournament,canManage=isTournamentManager(data.access.role),draw=state.draw
   const names=new Map(draw.teams.map(team=>[team.id,team.playerIds.map(id=>data.players.find(player=>player.id===id)?.name??"").join(" / ")]))
   const format=new Intl.DateTimeFormat(locale==="eu"?"eu-ES":locale==="en"?"en-GB":"es-ES",{dateStyle:"medium",timeStyle:"short"})
   const ready=result.matches.filter(match=>match.state==="ready"),playedIds=new Set(state.results.map(result=>result.matchId))

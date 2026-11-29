@@ -25,9 +25,10 @@ import { disableRapidAudio, enableRapidAudio } from "@/lib/rapidTournamentAudio"
 import { signIn, useSession } from "next-auth/react"
 import { TraditionalTournamentPage } from "./TraditionalTournamentPage"
 import type { TraditionalStoredState } from "@/lib/traditionalTournamentState"
+import { isTournamentManager } from "@/lib/tournamentPermissions"
 export type TournamentData = {
   traditional?: TraditionalStoredState | null
-  access: { role: "creator" | "participant" }
+  access: { role: "creator" | "admin" }
   serverNow?: string
   clockOffset?: number
   canRestartForTesting?: boolean
@@ -98,7 +99,7 @@ export function RapidTournamentPage({ tournamentId, view }: { tournamentId: stri
   }, [runningSince, config, releases, clockOffset])
   const [livePhase = "", livePhaseRound = "0"] = runningSince ? liveKey.split(":") : []
   const liveRound = Number(livePhaseRound)
-  const organising = data?.access.role === "creator"
+  const organising = isTournamentManager(data?.access.role)
   const status = data?.tournament.status
   const refreshDelay = data ? getTournamentRefreshDelay({ status: data.tournament.status, phase: livePhase, organiser: organising, players: data.players.length }) : null
   useEffect(() => {
@@ -133,7 +134,7 @@ export function RapidTournamentPage({ tournamentId, view }: { tournamentId: stri
     try { return isFixed ? predictFixedRests({ ...input, teams: fixedTeamsFromPlayers(data.players) }) : predictMexicanoRests({ ...input, players: data.players }) }
     catch { return null }
   }, [data, isDynamic, isFixed])
-  const followUp = data && !data.traditional && runningSince && data.access.role === "creator" ? getRapidRoundFollowUp({ phase: livePhase, phaseRound: liveRound, rounds: Number(data.tournament.configuration.rounds), generatedRounds: isDynamic ? generatedRoundCount : data.rounds.length, dynamic: isDynamic, matches: data.matches }) : null
+  const followUp = data && !data.traditional && runningSince && isTournamentManager(data.access.role) ? getRapidRoundFollowUp({ phase: livePhase, phaseRound: liveRound, rounds: Number(data.tournament.configuration.rounds), generatedRounds: isDynamic ? generatedRoundCount : data.rounds.length, dynamic: isDynamic, matches: data.matches }) : null
   const promptKey = followUp ? `${tournamentId}:${runningSince}:${followUp.round}:${followUp.mode}` : ""
   const promptDismissed = Boolean(promptKey) && (dismissedPrompt === promptKey || dismissedRoundPrompts.has(promptKey))
   async function performAction(action: "draw" | "start" | "next-round" | "finish" | "restart" | "delete") {
@@ -157,7 +158,7 @@ export function RapidTournamentPage({ tournamentId, view }: { tournamentId: stri
   if (data.traditional) return <TraditionalTournamentPage key={tournamentId} data={data} state={data.traditional} view={view} onRefresh={refresh}/>
   if (isFixed && !fixedRanking) return <AppCard><p role="alert">{tx("Las parejas guardadas no son válidas. Revisa la configuración del torneo.")}</p></AppCard>
   const tournament = data.tournament
-  const canManage = data.access.role === "creator"
+  const canManage = isTournamentManager(data.access.role)
   const venue = [...new Set(tournament.courtNames.flatMap((courtName) => {
     const location = courtName.match(/^(.*) · Pista [1-4]$/)?.[1]?.trim()
     return location ? [location] : []
@@ -270,6 +271,7 @@ export function TournamentInviteFlow({ code }: { code: string }) {
   const [selectedPlayerId, setSelectedPlayerId] = useState("")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [linkedOnly, setLinkedOnly] = useState(false)
   const callbackUrl = `/tournament-invite/${encodeURIComponent(code)}`
   useEffect(() => {
     const controller = new AbortController()
@@ -287,10 +289,13 @@ export function TournamentInviteFlow({ code }: { code: string }) {
       const result = await response.json().catch(() => null)
       if (!response.ok || typeof result?.tournamentId !== "string") throw new Error("invite_not_available")
       requestTournamentListRefresh()
-      router.replace(`/tournaments/${result.tournamentId}/players`)
+      // A participant without a tournament role has no tournament screens to land on.
+      if (result.canView === false) setLinkedOnly(true)
+      else router.replace(`/tournaments/${result.tournamentId}/players`)
     } catch { setError(tx("No se ha podido aceptar la invitación. Puede que el jugador ya esté vinculado o que el enlace haya caducado.")) }
     finally { setBusy(false) }
   }
+  if (linkedOnly) return <main className="mx-auto flex min-h-[70vh] max-w-md items-center px-4 py-8"><AppCard className="w-full space-y-3"><p className="text-xs font-black uppercase tracking-wider text-neutral-500">{tx("Invitación a torneo")}</p><h1 className="text-xl font-black">{invite?.tournament.name}</h1><p role="status" className="text-sm font-semibold leading-5">{tx("Tu cuenta ya está vinculada a tu nombre en este torneo.")}</p><Link href="/leagues" className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-neutral-950 px-4 text-center font-black text-white">{tx("Mis Competiciones")}</Link></AppCard></main>
   return <main className="mx-auto flex min-h-[70vh] max-w-md items-center px-4 py-8"><AppCard className="w-full space-y-3"><p className="text-xs font-black uppercase tracking-wider text-neutral-500">{tx("Invitación a torneo")}</p>{invite ? <><h1 className="text-xl font-black">{invite.tournament.name}</h1><p className="text-sm leading-5 font-semibold">{tx("Elige tu nombre para vincularlo a tu cuenta. Solo selecciona el perfil que te corresponde.")}</p><p className="text-xs text-neutral-500">{new Intl.DateTimeFormat(locale === "eu" ? "eu-ES" : locale === "en" ? "en-GB" : "es-ES", { dateStyle: "medium", timeStyle: "short" }).format(new Date(invite.tournament.startsAt))}</p>{status === "loading" ? <p role="status" className="text-sm">{tx("Comprobando tu cuenta…")}</p> : session?.user ? <><div className="grid grid-cols-2 gap-2">{invite.players.map((player) => <button key={player.id} type="button" disabled={busy} onClick={() => setSelectedPlayerId(player.id)} className={`min-h-11 rounded-xl px-3 py-2 text-sm font-black ${selectedPlayerId === player.id ? "bg-neutral-950 text-white" : "border border-neutral-200 bg-white text-neutral-800"}`}>{player.name}</button>)}</div><button className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-neutral-950 px-4 text-center font-black text-white disabled:opacity-50" disabled={busy || !selectedPlayerId} onClick={() => void claim()}>{busy ? tx("Aceptando…") : tx("Vincular mi perfil")}</button></> : <button className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-neutral-950 px-4 text-center font-black text-white" onClick={() => void signIn("google", { callbackUrl })}>{tx("Entrar con Google para continuar")}</button>}</> : <p role={error ? "alert" : "status"} className="text-sm font-semibold">{error || tx("Cargando invitación…")}</p>}{error && invite ? <p role="alert" className="text-sm font-semibold text-red-700">{error}</p> : null}</AppCard></main>
 }
 export { RapidTournamentCreateForm }

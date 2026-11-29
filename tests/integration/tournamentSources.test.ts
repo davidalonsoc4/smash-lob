@@ -21,7 +21,7 @@ function fixture(superuser = false, errorTable?: string) {
     }
     return query
   })
-  mocks.auth.mockResolvedValue({ ok: true, actor: { supabase: { from }, user: { id: "organizer", isSuperuser: superuser } } })
+  mocks.auth.mockResolvedValue({ ok: true, actor: { supabase: { from }, user: { id: "organizer", isSuperuser: superuser, canCreateLeagues: !superuser } } })
   return { calls, data, from }
 }
 const request = () => new Request("http://localhost/api/tournaments/sources")
@@ -54,6 +54,14 @@ describe("tournament season sources", () => {
     const response = await GET(request())
     expect(response.status).toBe(500)
     expect(await response.json()).toEqual({ error: "tournament_source_lookup_failed" })
+  })
+  it("refuses accounts that cannot create tournaments before reading any league", async () => {
+    const { from } = fixture()
+    mocks.auth.mockResolvedValue({ ok: true, actor: { supabase: { from }, user: { id: "player", isSuperuser: false, canCreateLeagues: false } } })
+    const response = await GET(request())
+    expect(response.status).toBe(403)
+    expect(await response.json()).toEqual({ error: "tournament_creation_forbidden" })
+    expect(from).not.toHaveBeenCalled()
   })
   it("requires authentication", async () => {
     mocks.auth.mockResolvedValue({ ok: false, status: 401, error: "unauthenticated" })

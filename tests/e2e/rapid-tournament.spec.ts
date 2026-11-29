@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { mockTournamentAccess } from "./fixtures/tournament-access"
 import AxeBuilder from "@axe-core/playwright"
 import { buildRapidFixtures, buildRapidRounds } from "@/lib/rapidTournament"
 import { getEffectiveRapidRounds } from "@/lib/rapidTournamentTiming"
@@ -11,6 +12,7 @@ const start = "2026-10-17T07:00:00.000Z"
 const venue = "Localidad - Club de prueba"
 
 test.beforeEach(async ({ page }) => {
+  await mockTournamentAccess(page)
   await page.route("**/api/tournaments/sources", route => route.fulfill({ json: { sources: [] } }))
 })
 
@@ -35,6 +37,8 @@ test(`creates and completes the fixed 12-player tournament happy path (${theme})
   test.setTimeout(120_000)
   if (testInfo.project.name === "mobile-chromium") await page.setViewportSize({ width: 393, height: 852 })
   await page.clock.setFixedTime(new Date("2026-10-16T12:00:00Z"))
+  // This account also belongs to a league, so the general settings screen is reachable.
+  await mockTournamentAccess(page, true, { leagueId: "league-qa", email: "qa-tournament@example.test" })
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { user: { name: "QA Torneos", email: "qa-tournament@example.test", image: null }, expires: "2099-01-01T00:00:00Z" } }))
   await page.route("**/api/account/profile", (route) => route.fulfill({ json: { profile: { firstName: "QA", lastName: "Torneos", displayName: "QA Torneos", profileCompletedAt: "2026-08-03T00:00:00Z", availabilityCompletedAt: "2026-08-03T00:00:00Z", standardAvailabilityTimezone: "Europe/Madrid", standardAvailabilityWeeklySlots: {}, preferredSide: "reves", dominantHand: "right", isComplete: true, isSuperuser: false } } }))
   await page.route("**/api/onboarding/progress", (route) => route.fulfill({ json: { items: [], ok: true } }))

@@ -16,7 +16,6 @@ import { PUT as saveResult } from "@/app/api/tournaments/[id]/matches/[matchId]/
 import { POST as finishTournament } from "@/app/api/tournaments/[id]/finish/route"
 import { POST as finishEmptyTournament } from "@/app/api/tournaments/[id]/finish-empty/route"
 import { POST as generateNextRound } from "@/app/api/tournaments/[id]/next-round/route"
-import { requireRapidTournamentAccess } from "@/lib/serverRapidTournaments"
 
 const tournamentId = "47b0b645-4790-491f-8f15-b1fe8bf8be13"
 const matchId = "a2bd4f89-621c-4be5-9e4f-5e2decc003c9"
@@ -44,7 +43,7 @@ describe("rapid tournament creator routes", () => {
       from: vi.fn(() => query),
       rpc: mocks.rpc,
     }
-    mocks.auth.mockResolvedValue({ ok: true, actor: { supabase, user: { id: "creator-uuid", email: "creator@example.test" } } })
+    mocks.auth.mockResolvedValue({ ok: true, actor: { supabase, user: { id: "creator-uuid", email: "creator@example.test", canCreateLeagues: true, isSuperuser: false } } })
     mocks.maybeSingle.mockResolvedValue({ data: { id: tournamentId, created_by_user_id: "creator-uuid", player_count: 12, court_count: 2, round_count: 6, status: "draft", format: "balanced_americana" }, error: null })
     mocks.single.mockResolvedValue({ data: { format: "balanced_americana" }, error: null })
     mocks.generate.mockResolvedValue({ ok: true, round: 2 })
@@ -63,7 +62,7 @@ describe("rapid tournament creator routes", () => {
       }
       return query
     })
-    mocks.auth.mockResolvedValueOnce({ ok: true, actor: { supabase: { from }, user: { id: "creator-uuid" } } })
+    mocks.auth.mockResolvedValueOnce({ ok: true, actor: { supabase: { from }, user: { id: "creator-uuid", canCreateLeagues: true } } })
     const response = await listTournaments(request("/api/tournaments"))
     expect(response.status).toBe(200)
     expect((await response.json()).tournaments).toMatchObject([{ id: tournamentId, name: "Americana anterior", role: "creator" }])
@@ -79,17 +78,6 @@ describe("rapid tournament creator routes", () => {
     mocks.auth.mockResolvedValueOnce({ ok: false, status: 401, error: "unauthenticated" })
     const unauthenticated = await readTournament(request(`/api/tournaments/${tournamentId}`), params({ id: tournamentId }))
     expect(unauthenticated.status).toBe(401)
-  })
-
-  it("grants read access only to the creator or an account linked to a tournament player", async () => {
-    mocks.maybeSingle.mockResolvedValueOnce({ data: { id: tournamentId, created_by_user_id: "another-user" }, error: null })
-      .mockResolvedValueOnce({ data: { id: "player-link" }, error: null })
-    await expect(requireRapidTournamentAccess(tournamentId)).resolves.toMatchObject({ ok: true, role: "participant" })
-    mocks.maybeSingle.mockResolvedValueOnce({ data: { id: tournamentId, created_by_user_id: "another-user" }, error: null })
-      .mockResolvedValueOnce({ data: null, error: null })
-    await expect(requireRapidTournamentAccess(tournamentId)).resolves.toMatchObject({ ok: false, status: 404 })
-    mocks.maybeSingle.mockResolvedValueOnce({ data: { id: tournamentId, created_by_user_id: "creator-uuid" }, error: null })
-    await expect(requireRapidTournamentAccess(tournamentId)).resolves.toMatchObject({ ok: true, role: "creator" })
   })
 
   it("creates only complete, unique twelve-player tournaments through the atomic database RPC", async () => {
@@ -190,7 +178,7 @@ describe("rapid tournament creator routes", () => {
       select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: mocks.maybeSingle,
       then: (resolve: (value: unknown) => void) => Promise.resolve({ data: [{ user_id: userId, full_name: "Ana vinculada" }], error: null }).then(resolve),
     }
-    const actor = { supabase: { from: vi.fn(() => query), rpc: mocks.rpc }, user: { id: "creator-uuid" } }
+    const actor = { supabase: { from: vi.fn(() => query), rpc: mocks.rpc }, user: { id: "creator-uuid", canCreateLeagues: true } }
     mocks.auth.mockResolvedValue({ ok: true, actor })
     people.selectable.mockResolvedValue({ people: [{ userId, displayName: "Ana vinculada" }], error: null })
     mocks.rpc.mockResolvedValue({ data: tournamentId, error: null })
@@ -330,16 +318,16 @@ describe("rapid tournament creator routes", () => {
     const rows: Record<string, unknown[]> = { rapid_tournament_players: [{ id: "player-a", slot: "A", full_name: "Jugador A" }], rapid_tournament_matches: [], rapid_tournament_rounds: [1, 6].map((round_number) => ({ id: `round-${round_number}`, round_number, starts_at: stored.starts_at, ends_at: stored.starts_at })) }
     const from = vi.fn((table: string) => {
       let selectedColumns = ""
-      const query = { select: vi.fn((columns: string) => { selectedColumns = columns; return query }), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: { id: tournamentId }, error: null }), single: vi.fn().mockResolvedValue({ data: stored, error: null }), order: vi.fn().mockReturnThis(), then: (resolve: (value: unknown) => void) => Promise.resolve(table === "rapid_tournament_players" && selectedColumns.includes("user_id") ? { data: null, error: { code: "42703", message: "column rapid_tournament_players.user_id does not exist" } } : { data: rows[table] ?? [], error: null }).then(resolve) }
+      const query = { select: vi.fn((columns: string) => { selectedColumns = columns; return query }), eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: { id: tournamentId, created_by_user_id: "creator-uuid" }, error: null }), single: vi.fn().mockResolvedValue({ data: stored, error: null }), order: vi.fn().mockReturnThis(), then: (resolve: (value: unknown) => void) => Promise.resolve(table === "rapid_tournament_players" && selectedColumns.includes("user_id") ? { data: null, error: { code: "42703", message: "column rapid_tournament_players.user_id does not exist" } } : { data: rows[table] ?? [], error: null }).then(resolve) }
       return query
     })
-    mocks.auth.mockResolvedValue({ ok: true, actor: { supabase: { from }, user: { id: "creator-uuid" } } })
+    mocks.auth.mockResolvedValue({ ok: true, actor: { supabase: { from }, user: { id: "creator-uuid", canCreateLeagues: true } } })
     const response = await readTournament(request(`/api/tournaments/${tournamentId}`), params({ id: tournamentId }))
     const result = await response.json()
     expect(response.status).toBe(200)
     expect(result.tournament.startedAt).toBe(stored.started_at)
     expect(result.tournament.configuration).toMatchObject({ preparationMinutes: 2, safetyMarginMinutes: 7 })
-    expect(result.players).toEqual([{ id: "player-a", slot: "A", name: "Jugador A", hasAccount: false }])
+    expect(result.players).toEqual([{ id: "player-a", slot: "A", name: "Jugador A", userId: null }])
     expect(result.rounds).toEqual([{ id: "round-1", round: 1, startsAt: "2026-10-17T07:07:00.000Z", endsAt: "2026-10-17T07:23:00.000Z" }, { id: "round-6", round: 6, startsAt: "2026-10-17T08:42:00.000Z", endsAt: "2026-10-17T08:58:00.000Z" }])
     expect(Number.isFinite(Date.parse(result.serverNow))).toBe(true)
   })
@@ -353,7 +341,7 @@ describe("rapid tournament creator routes", () => {
       }
       return query
     })
-    mocks.auth.mockResolvedValue({ ok: true, actor: { supabase: { from, rpc: mocks.rpc }, user: { id: "creator-uuid" } } })
+    mocks.auth.mockResolvedValue({ ok: true, actor: { supabase: { from, rpc: mocks.rpc }, user: { id: "creator-uuid", canCreateLeagues: true } } })
     people.selectable.mockResolvedValueOnce({ people: [], error: null })
     mocks.rpc.mockResolvedValueOnce({ data: matchId, error: null })
     const response = await createTournament(request("/api/tournaments", { name: "Copia", startsAt: "2027-01-01T09:00:00Z", courtNames: ["Pista"], playerCount: 4, players: ["Nombre manipulado", "Dos", "Tres", "Cuatro"], playerUserIds: [accountId, null, null, null], reservationMinutes: 60, roundCount: 2, roundMinutes: 10, transitionMinutes: 2, duplicateOf: tournamentId }))
@@ -390,7 +378,7 @@ describe("rapid tournament creator routes", () => {
         order: vi.fn().mockResolvedValue({ data: roster, error: null }),
       }; return query
     })
-    mocks.auth.mockResolvedValue({ ok: true, actor: { supabase: { from, rpc: mocks.rpc }, user: { id: "creator-uuid" } } })
+    mocks.auth.mockResolvedValue({ ok: true, actor: { supabase: { from, rpc: mocks.rpc }, user: { id: "creator-uuid", canCreateLeagues: true } } })
     mocks.rpc.mockResolvedValueOnce({ data: true, error: null })
     expect((await drawTournament(request(`/api/tournaments/${tournamentId}/draw`), params({ id: tournamentId }))).status).toBe(200)
     expect(mocks.rpc.mock.calls[0][0]).toBe("redraw_configurable_rapid_tournament")

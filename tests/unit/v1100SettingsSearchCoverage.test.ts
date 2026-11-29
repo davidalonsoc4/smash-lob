@@ -50,11 +50,12 @@ describe("v1.10.0 settings search coverage", () => {
     expect(searchSettingsEntries(entries, "foto perfil", "es").some((entry) => entry.id === "account")).toBe(true)
   })
 
-  it("finds tournament organization from settings only for league admins", () => {
-    const adminEntries = buildSettingsSearchEntries("es", adminCapabilities)
+  it("finds tournament organization from settings only for league admins who can create tournaments", () => {
+    expect(buildSettingsSearchEntries("es", adminCapabilities).some((entry) => entry.id === "organizeTournament")).toBe(false)
+    const adminEntries = buildSettingsSearchEntries("es", { ...adminCapabilities, canCreateTournaments: true })
     const tournament = searchSettingsEntries(adminEntries, "organizar torneo", "es")[0]
     expect(tournament?.id).toBe("organizeTournament"); expect(tournament?.href).toBe("/admin#organize-tournament")
-    expect(buildSettingsSearchEntries("es", { ...adminCapabilities, canAccessAdmin: false }).some((entry) => entry.id === "organizeTournament")).toBe(false)
+    expect(buildSettingsSearchEntries("es", { ...adminCapabilities, canCreateTournaments: true, canAccessAdmin: false }).some((entry) => entry.id === "organizeTournament")).toBe(false)
   })
 
   it("finds superadmin competitive-player images directly", () => {

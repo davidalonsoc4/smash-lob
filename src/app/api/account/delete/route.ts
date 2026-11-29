@@ -18,6 +18,7 @@ export async function POST(request: Request) {
     supabase.from("push_subscriptions").delete().eq("user_id", user.id),
     supabase.from("notification_preferences").delete().eq("user_id", user.id),
     supabase.from("notification_reads").delete().eq("user_id", user.id),
+    supabase.from("rapid_tournament_admins").delete().eq("user_id", user.id),
   ])
   const anonymizedEmail = `deleted-${user.id}@invalid.smashandlob.local`
   const { error } = await supabase.from("app_users").update({

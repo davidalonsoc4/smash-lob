@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { requireAuthenticatedAppUser } from "@/lib/serverAuth"
 import { enforceRequestRateLimit } from "@/lib/serverRateLimit"
+import { canCreateTournaments } from "@/lib/tournamentPermissions"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -12,6 +13,7 @@ export async function GET(request: Request) {
   const headers = { "Cache-Control": "no-store" }
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status, headers })
   const { supabase, user } = auth.actor
+  if (!canCreateTournaments(user)) return NextResponse.json({ error: "tournament_creation_forbidden" }, { status: 403, headers })
   const memberships = user.isSuperuser ? { data: [], error: null } : await supabase.from("league_memberships")
     .select("league_id").eq("user_id", user.id).in("role", ["creator", "admin"])
   if (memberships.error) return NextResponse.json({ error: "tournament_source_lookup_failed" }, { status: 500, headers })

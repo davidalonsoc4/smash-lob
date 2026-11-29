@@ -37,6 +37,7 @@ import { CompetitionLaunchNotice } from "@/components/announcements/CompetitionL
 import { BottomNav } from "./BottomNav"
 import { TournamentShareButton } from "@/components/tournament/TournamentShareButton"
 import { TournamentNav } from "@/components/tournament/TournamentNav"
+import { useTournamentAccess } from "@/hooks/useTournamentAccess"
 
 type AppShellProps = {
   children: ReactNode
@@ -302,6 +303,7 @@ export function AppShell({ children }: AppShellProps) {
   const competitionReturnTo = searchParams.get("returnTo") ?? ""
   const shouldShowLeagueSearch =
     (pathname === "/leagues" || pathname === "/leagues/all") && !isPublicAccessRoute
+  const tournamentAccess = useTournamentAccess(shouldShowSettingsSearch)
   const settingsSearchEntries = shouldShowSettingsSearch
     ? buildSettingsSearchEntries(locale, {
         isSpectator: !isSuperuser && spectatorMode,
@@ -312,6 +314,8 @@ export function AppShell({ children }: AppShellProps) {
         qaEnabled: qaModeEnabled,
         isSuperuser,
         isAppAdmin,
+        tournamentsVisible: tournamentAccess.canView,
+        canCreateTournaments: tournamentAccess.canCreate,
         avatarLabEnabled: isAvatarLabEnabled() && (canAccessAdmin || settingsOpenedFromCompetition),
         availabilityRecommendationsEnabled:
           activeRoundSettings?.availabilityRecommendationsEnabled === true,
@@ -337,7 +341,7 @@ export function AppShell({ children }: AppShellProps) {
     !isPersonalMatchesRoute
   const shouldShowPersonalMatchesNav =
     (isPersonalMatchesRoute || isCompetitionOverview) && !isMatchChatRoute && !isPublicAccessRoute
-  const isTournamentSettingsRoute = Boolean(tournamentNavId) && pathname === `/tournaments/${tournamentNavId}/settings`
+  const isTournamentSettingsRoute = Boolean(tournamentNavId) && pathname.startsWith(`/tournaments/${tournamentNavId}/settings`)
   const shouldShowTournamentNav = Boolean(tournamentNavId) && !isMatchChatRoute && !isTournamentSettingsRoute
   const shouldShowSpectatorShareButton = shouldShowActionBar
   // Only the friendly's own detail screen offers the read-only "Compartir partido" link.

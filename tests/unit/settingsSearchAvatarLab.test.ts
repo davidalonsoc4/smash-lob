@@ -16,9 +16,16 @@ describe("Avatar Lab settings search isolation", () => {
   afterEach(() => vi.unstubAllEnvs())
   it("finds shared tournament audio preferences for players and spectators in all languages", () => {
     for (const locale of ["es", "en", "eu"] as const) for (const isSpectator of [true, false]) {
-      const entries = buildSettingsSearchEntries(locale, { ...baseCapabilities, isSpectator, avatarLabEnabled: false })
+      const entries = buildSettingsSearchEntries(locale, { ...baseCapabilities, isSpectator, tournamentsVisible: true, avatarLabEnabled: false })
       expect(entries.find((entry) => entry.id === "sounds")?.href).toBe("/settings/sounds")
       expect(searchSettingsEntries(entries, locale === "es" ? "sonido torneos" : locale === "en" ? "tournament sound" : "soinua", locale).some((entry) => entry.id === "sounds")).toBe(true)
+    }
+  })
+  it("never mentions tournaments to accounts without a tournament permission", () => {
+    for (const locale of ["es", "en", "eu"] as const) {
+      const entries = buildSettingsSearchEntries(locale, { ...baseCapabilities, canAccessAdmin: true, hasAdminRole: true, avatarLabEnabled: false })
+      expect(entries.some((entry) => entry.id === "sounds" || entry.id === "organizeTournament")).toBe(false)
+      expect(JSON.stringify(entries)).not.toMatch(/torneo|tournament|txapelket/i)
     }
   })
   it("omits Avatar Lab when the environment capability is disabled", () => {

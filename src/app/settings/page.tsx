@@ -28,6 +28,7 @@ import { isAvatarLabEnabled } from "@/lib/avatarLabAccess"
 import { formatMoney } from "@/lib/courtBooking"
 import { getPaymentLedgerPendingSummary } from "@/lib/paymentLedger"
 import { accountDeletionApiConfirmation, isAccountDeletionConfirmation } from "@/lib/accountDeletionConfirmation"
+import { useTournamentAccess } from "@/hooks/useTournamentAccess"
 const settingsVersionLabel = `Smash & Lob · ${APP_VERSION_LABEL}`
 type SettingsSectionProps = {
   title: string
@@ -310,6 +311,7 @@ function AccountDataSection() {
   )
 }
 function SpectatorSettingsPage() {
+  const { canView: showTournaments } = useTournamentAccess()
   const { tx } = useI18n()
 
   const { t } = useI18n()
@@ -360,7 +362,7 @@ function SpectatorSettingsPage() {
           <LanguageSwitcher />
         </SettingsStaticRow>
         <AppearanceSettingsLink />
-        {areTournamentsEnabled() ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={areTournamentsEnabled() ? tx("Personaliza y prueba los avisos de las rondas de tus torneos.") : ""} icon="notifications" /> : null}
+        {showTournaments ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={showTournaments ? tx("Personaliza y prueba los avisos de las rondas de tus torneos.") : ""} icon="notifications" /> : null}
       </SettingsSection>
       <SettingsSection
         title={tx("Mis Competiciones")}
@@ -457,6 +459,7 @@ export default function SettingsPage() {
   return <PlayerSettingsPage />
 }
 function CompetitionSettingsPage({ allowCreation }: { allowCreation: boolean }) {
+  const { canView: showTournaments, canCreate: canCreateTournament } = useTournamentAccess()
   const { tx, t } = useI18n()
   const { currentUser } = useCurrentUser()
   const { canCreateLeagues, isSuperuser, isAppAdmin } = useLeagueAccess()
@@ -471,16 +474,14 @@ function CompetitionSettingsPage({ allowCreation }: { allowCreation: boolean }) 
         <SettingsLinkRow href="/settings/profile" id="account" title={t.settings.myProfileTitle} description={t.settings.myProfileDescription} leading={<PlayerAvatar player={currentUser} size="md" />} />
         <SettingsStaticRow id="language" title={t.settings.language} description={t.settings.languageDescription} leading={<SettingsSectionIcon name="language" />}><LanguageSwitcher /></SettingsStaticRow>
         <AppearanceSettingsLink />
-        {areTournamentsEnabled() ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={areTournamentsEnabled() ? tx("Personaliza y prueba los avisos de las rondas de tus torneos.") : ""} icon="notifications" /> : null}
+        {showTournaments ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={showTournaments ? tx("Personaliza y prueba los avisos de las rondas de tus torneos.") : ""} icon="notifications" /> : null}
         <SettingsLinkRow href="/settings/notifications" id="notifications" title={tx("Notificaciones")} description={tx("Activa push y elige qué avisos quieres recibir en este dispositivo.")} icon="notifications" />
       </SettingsSection>
-      <SettingsSection title={tx("Competiciones")} description={areTournamentsEnabled() ? tx("Consulta tus ligas y torneos o entra en una liga mediante invitación.") : ""}>
-        <SettingsLinkRow href="/leagues" id="leagues" title={tx("Mis Competiciones")} description={areTournamentsEnabled() ? tx("Consulta tus ligas y torneos desde un único lugar.") : ""} icon="leagues" />
-        <SettingsLinkRow href="/invite" id="join-league" title={t.settings.joinNewExistingLeague} description={areTournamentsEnabled() ? tx("Usa un código o enlace de invitación para acceder a una liga o torneo.") : ""} icon="join" />
-        {allowCreation && canCreateLeagues ? <>
-          <SettingsLinkRow href="/league/new" id="create-league" title={t.settings.createNewLeague} description={tx("Configura una competición nueva desde cero.")} icon="create" />
-          {areTournamentsEnabled() ? <SettingsLinkRow href="/tournaments/new" id="create-tournament" title={tx("Crear nuevo torneo")} description={tx("Configura una competición nueva desde cero.")} icon="create" /> : null}
-        </> : null}
+      <SettingsSection title={tx("Competiciones")} description={showTournaments ? tx("Consulta tus ligas y torneos o entra en una liga mediante invitación.") : ""}>
+        <SettingsLinkRow href="/leagues" id="leagues" title={tx("Mis Competiciones")} description={showTournaments ? tx("Consulta tus ligas y torneos desde un único lugar.") : ""} icon="leagues" />
+        <SettingsLinkRow href="/invite" id="join-league" title={t.settings.joinNewExistingLeague} description={showTournaments ? tx("Usa un código o enlace de invitación para acceder a una liga o torneo.") : ""} icon="join" />
+        {allowCreation && canCreateLeagues ? <SettingsLinkRow href="/league/new" id="create-league" title={t.settings.createNewLeague} description={tx("Configura una competición nueva desde cero.")} icon="create" /> : null}
+        {allowCreation && canCreateTournament ? <SettingsLinkRow href="/tournaments/new" id="create-tournament" title={tx("Crear nuevo torneo")} description={tx("Configura una competición nueva desde cero.")} icon="create" /> : null}
       </SettingsSection>
       <SettingsSection title={tx("Ayuda e información")} description={tx("Documentación, novedades y versión instalada.")}>
         <SettingsLinkRow href="/settings/suggestions" id="suggestions" title={tx("Buzón de sugerencias")} description={tx("Propón mejoras y nuevas funciones para Smash & Lob.")} icon="suggestions" />
@@ -506,6 +507,7 @@ function TournamentManagementSettingsSection({ tournamentId }: { tournamentId: s
   )
 }
 function PlayerSettingsPage({ tournamentId }: { tournamentId?: string }) {
+  const { canView: showTournaments } = useTournamentAccess()
   const { tx } = useI18n()
   const { t } = useI18n()
   const { currentUser } = useCurrentUser()
@@ -607,7 +609,7 @@ function PlayerSettingsPage({ tournamentId }: { tournamentId?: string }) {
           <LanguageSwitcher />
         </SettingsStaticRow>
         <AppearanceSettingsLink />
-        {areTournamentsEnabled() ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={areTournamentsEnabled() ? tx("Personaliza y prueba los avisos de las rondas de tus torneos.") : ""} icon="notifications" /> : null}
+        {showTournaments ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={showTournaments ? tx("Personaliza y prueba los avisos de las rondas de tus torneos.") : ""} icon="notifications" /> : null}
         <SettingsLinkRow
           href="/settings/notifications"
           id="notifications"
@@ -624,8 +626,8 @@ function PlayerSettingsPage({ tournamentId }: { tournamentId?: string }) {
           icon="availability"
         />
       </SettingsSection>
-      {isTournamentContext ? <SettingsSection title={tx("Competiciones")} description={areTournamentsEnabled() ? tx("Vuelve a tus ligas y torneos.") : ""}>
-        <SettingsLinkRow href="/leagues" id="leagues" title={tx("Mis Competiciones")} description={areTournamentsEnabled() ? tx("Consulta tus ligas y torneos desde un único lugar.") : ""} icon="leagues" />
+      {isTournamentContext ? <SettingsSection title={tx("Competiciones")} description={showTournaments ? tx("Vuelve a tus ligas y torneos.") : ""}>
+        <SettingsLinkRow href="/leagues" id="leagues" title={tx("Mis Competiciones")} description={showTournaments ? tx("Consulta tus ligas y torneos desde un único lugar.") : ""} icon="leagues" />
       </SettingsSection> : <SettingsSection
         title={tx("Mis Competiciones")}
         description={tx("Cambia de competición, entra en otra liga o crea una nueva.")}
@@ -644,7 +646,7 @@ function PlayerSettingsPage({ tournamentId }: { tournamentId?: string }) {
           href="/invite"
           id="join-league"
           title={t.settings.joinNewExistingLeague}
-          description={areTournamentsEnabled() ? tx("Usa un código o enlace de invitación para acceder a una liga o torneo.") : ""}
+          description={showTournaments ? tx("Usa un código o enlace de invitación para acceder a una liga o torneo.") : ""}
           icon="join"
         />
         {canSelfUnlink ? (

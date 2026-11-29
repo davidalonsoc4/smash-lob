@@ -9,10 +9,12 @@ import { TournamentShareButton } from "@/components/tournament/TournamentShareBu
 import { useI18n } from "@/i18n/I18nProvider"
 import { requestTournamentListRefresh } from "@/lib/appRefreshEvents"
 import { disableRapidAudio } from "@/lib/rapidTournamentAudio"
+import { isTournamentManager } from "@/lib/tournamentPermissions"
 
 type TournamentSettingsData = {
   traditional?: { results: unknown[] } | null
-  access: { role: "creator" | "participant" }
+  access: { role: "creator" | "admin" }
+  canDuplicate?: boolean
   tournament: { id: string; name: string; status: "draft" | "in_progress" | "finished" }
   matches: Array<{ scoreA: number | null; scoreB: number | null }>
 }
@@ -96,6 +98,7 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
   }
 
   const isCreator = data.access.role === "creator"
+  const canManage = isTournamentManager(data.access.role)
   const canDelete = isCreator && data.tournament.status === "finished"
   const hasResults = Boolean(data.traditional?.results.length) || data.matches.some((match) => match.scoreA !== null || match.scoreB !== null)
   const canFinishEmpty = !data.traditional && isCreator && data.tournament.status !== "finished" && !hasResults
@@ -107,7 +110,12 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
         <h1 className="type-page-title mt-0.5 text-xl font-black tracking-tight">{tx("Ajustes del torneo")}</h1>
         <p className="mt-1 text-sm font-semibold text-neutral-600">{data.tournament.name} · {statusLabel}</p>
       </header>
-      {isCreator ? <AppCard accentStrip>
+      {canManage ? <AppCard accentStrip>
+        <p className="type-panel-title font-black">{tx("Personas y accesos")}</p>
+        <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">{tx("Consulta las cuentas vinculadas y decide quién puede ver y gestionar este torneo.")}</p>
+        <Link href={`/tournaments/${tournamentId}/settings/people`} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl border border-neutral-200 bg-white px-3 text-center text-sm font-black text-neutral-900 active:bg-neutral-100">{tx("Gestionar accesos")}</Link>
+      </AppCard> : null}
+      {canManage ? <AppCard accentStrip>
         <p className="type-panel-title font-black">{tx("Invitaciones")}</p>
         <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">{tx("Comparte el QR del torneo para que cada participante entre con su cuenta y elija su perfil.")}</p>
 <div className="mt-3"><TournamentShareButton tournamentId={tournamentId} inline /></div>
@@ -117,7 +125,7 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
         <Link href={`/settings/sounds?returnTo=${encodeURIComponent(`/tournaments/${tournamentId}/settings`)}`} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl border border-neutral-200 bg-white px-3 text-center text-sm font-black text-neutral-900 active:bg-neutral-100">{tx("Sonidos y avisos")}</Link>
       </AppCard> : null}
       {data.traditional ? <AppCard accentStrip><p className="type-panel-title font-black">{tx("Administrar torneo")}</p><div className="mt-3 grid grid-cols-2 gap-2"><Link className="inline-flex min-h-10 items-center justify-center rounded-xl border border-neutral-200 bg-white px-3 text-center text-sm font-black text-neutral-900" href={`/tournaments/${tournamentId}/calendar`}>{tx("Calendario completo")}</Link><Link className="inline-flex min-h-10 items-center justify-center rounded-xl border border-neutral-200 bg-white px-3 text-center text-sm font-black text-neutral-900" href={`/tournaments/${tournamentId}/standings`}>{tx("Clasificación")}</Link></div></AppCard> : null}
-      {isCreator ? <AppCard accentStrip>
+      {isCreator && data.canDuplicate !== false ? <AppCard accentStrip>
         <p className="type-panel-title font-black">{tx("Duplicar torneo")}</p>
         <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">{tx("Reutiliza los participantes y la configuración en un torneo independiente. Los resultados no se copian.")}</p>
         <Link href={`/tournaments/new?duplicateOf=${encodeURIComponent(tournamentId)}`} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl border border-neutral-200 bg-white px-3 text-center text-sm font-black text-neutral-900 active:bg-neutral-100">{tx("Duplicar torneo")}</Link>
@@ -129,7 +137,7 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
           {canFinishEmpty ? <button type="button" onClick={() => void finishEmptyTournament()} disabled={finishingEmpty} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl border border-red-300 bg-white px-3 text-center text-sm font-black text-red-800 active:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50">{finishingEmpty ? tx("Finalizando…") : tx("Finalizar sin resultados")}</button> : null}
           <button type="button" onClick={() => void deleteTournament()} disabled={!canDelete || deleting} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl bg-red-600 px-3 text-center text-sm font-black text-white active:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-200">{deleting ? tx("Eliminando…") : tx("Eliminar torneo")}</button>
           {error ? <p role="alert" className="mt-2 text-xs font-bold text-red-700">{error}</p> : null}
-        </> : <p className="mt-1 text-xs font-semibold leading-5 text-red-700">{tx("Solo el organizador puede gestionar este torneo.")}</p>}
+        </> : <p className="mt-1 text-xs font-semibold leading-5 text-red-700">{tx("Solo el organizador puede finalizar sin resultados o eliminar este torneo.")}</p>}
       </AppCard>
     </div>
   )

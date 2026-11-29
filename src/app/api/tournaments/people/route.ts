@@ -5,6 +5,7 @@ import { getRapidTournamentSelectablePeople } from "@/lib/serverRapidTournamentP
 import { getServerLeagueViewer } from "@/lib/serverLeagueAccess"
 import { getTournamentLeagueRoster } from "@/lib/serverTournamentLeagueRoster"
 import { validateUuid } from "@/lib/serverRequest"
+import { canCreateTournaments } from "@/lib/tournamentPermissions"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 const isMissingPlayerAccountColumn = (error: { code?: string; message?: string } | null) => Boolean(error && (error.code === "42703" || error.code === "PGRST204") && /user_id/i.test(error.message ?? ""))
@@ -13,6 +14,7 @@ export async function GET(request: Request) {
   if (limited) return limited
   const auth = await requireAuthenticatedAppUser()
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status, headers: { "Cache-Control": "no-store" } })
+  if (!canCreateTournaments(auth.actor.user)) return NextResponse.json({ error: "tournament_creation_forbidden" }, { status: 403, headers: { "Cache-Control": "no-store" } })
   const url = new URL(request.url)
   const leagueId = validateUuid(url.searchParams.get("leagueId"))
   const seasonId = validateUuid(url.searchParams.get("seasonId"))

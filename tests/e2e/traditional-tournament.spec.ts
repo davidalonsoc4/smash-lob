@@ -151,16 +151,15 @@ test("traditional result corrections cannot change already played opponents",asy
   expect(fixture.results().find(result=>result.matchId===first.id)?.scoreA).toBe(20)
 })
 
-test("linked participants can read all traditional views without management controls",async({page})=>{
-  const fixture=await installTraditionalFixture(page,"groups","dark","participant")
+test("tournament admins run a traditional tournament like its creator",async({page})=>{
+  const fixture=await installTraditionalFixture(page,"groups","dark","admin")
   fixture.begin();fixture.prepareSchedule()
   for(const view of ["","/calendar","/standings","/players","/live"]){
     await page.goto(`/tournaments/${id}${view}`)
     await expect(page.getByRole("navigation",{name:"Navegación del torneo"})).toBeVisible()
-    await expect(page.getByRole("button",{name:"Registrar resultado",exact:true})).toHaveCount(0)
-    await expect(page.getByRole("button",{name:"Iniciar torneo",exact:true})).toHaveCount(0)
-    await expect(page.getByText("Editar horarios y pistas",{exact:true})).toHaveCount(0)
   }
+  await page.goto(`/tournaments/${id}/calendar`)
+  await expect(page.getByRole("button",{name:"Registrar resultado",exact:true}).first()).toBeVisible()
 })
 
 test("manual groups stay balanced and draft seed changes must be applied before starting",async({page})=>{

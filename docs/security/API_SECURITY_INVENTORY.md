@@ -173,16 +173,18 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/tournaments` | POST | Protegido | getServerLeagueActor / getServerLeagueViewer |
 | `/api/tournaments/[id]` | GET | Protegido | requireRapidTournamentCreator (authenticated creator) |
 | `/api/tournaments/[id]` | DELETE | Protegido | requireRapidTournamentCreator (authenticated creator) |
-| `/api/tournaments/[id]/draw` | POST | Protegido | requireRapidTournamentCreator (authenticated creator) |
-| `/api/tournaments/[id]/finish` | POST | Protegido | requireRapidTournamentCreator (authenticated creator) |
+| `/api/tournaments/[id]/draw` | POST | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
+| `/api/tournaments/[id]/finish` | POST | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
 | `/api/tournaments/[id]/finish-empty` | POST | Protegido | requireRapidTournamentCreator (authenticated creator) |
-| `/api/tournaments/[id]/invite` | POST | Protegido | requireRapidTournamentCreator (authenticated creator) |
-| `/api/tournaments/[id]/invites/[playerId]` | POST | Protegido | requireRapidTournamentCreator (authenticated creator) |
-| `/api/tournaments/[id]/matches/[matchId]/result` | PUT | Protegido | requireRapidTournamentCreator (authenticated creator) |
-| `/api/tournaments/[id]/next-round` | POST | Protegido | requireRapidTournamentCreator (authenticated creator) |
-| `/api/tournaments/[id]/restart` | POST | Protegido | requireRapidTournamentCreator (authenticated creator) |
-| `/api/tournaments/[id]/start` | POST | Protegido | requireRapidTournamentCreator (authenticated creator) |
-| `/api/tournaments/[id]/traditional` | PATCH | Protegido | requireRapidTournamentCreator (authenticated creator) |
+| `/api/tournaments/[id]/invite` | POST | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
+| `/api/tournaments/[id]/invites/[playerId]` | POST | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
+| `/api/tournaments/[id]/matches/[matchId]/result` | PUT | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
+| `/api/tournaments/[id]/members` | GET | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
+| `/api/tournaments/[id]/members/[playerId]` | PATCH | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
+| `/api/tournaments/[id]/next-round` | POST | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
+| `/api/tournaments/[id]/restart` | POST | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
+| `/api/tournaments/[id]/start` | POST | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
+| `/api/tournaments/[id]/traditional` | PATCH | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
 | `/api/tournaments/people` | GET | Protegido | getServerLeagueActor / getServerLeagueViewer |
 | `/api/tournaments/sources` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/tutorials` | GET | Protegido | requireAuthenticatedAppUser |

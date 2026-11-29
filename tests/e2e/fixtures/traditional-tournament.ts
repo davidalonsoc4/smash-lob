@@ -1,4 +1,5 @@
 import {RAPID_TOURNAMENT_SLOTS} from "@/lib/rapidTournament"
+import { mockTournamentAccess } from "./tournament-access"
 import {expect,type Page} from "@playwright/test"
 import {buildTraditionalDraw,resolveTraditionalTournament,type TraditionalFormat,type TraditionalPlan,type TraditionalResult} from "@/lib/traditionalTournament"
 import {buildTraditionalSchedule,validateTraditionalSchedule,type TraditionalScheduleEntry} from "@/lib/traditionalTournamentSchedule"
@@ -8,6 +9,7 @@ export async function installTraditionalFixture(page:Page,format:TraditionalForm
   const id=traditionalFixtureId
   await page.clock.setFixedTime(new Date("2027-01-01T12:00:00Z"))
   await page.addInitScript(mode=>{localStorage.setItem("smash-lob-theme-mode",mode);localStorage.setItem("smash-lob-visual-style",mode==="dark"?"competition":"classic");localStorage.setItem("smash-lob:competition-launch-popup-v2:traditional@example.test","dismissed")},theme)
+  await mockTournamentAccess(page)
   await page.route("**/api/auth/session",route=>route.fulfill({json:{user:{name:"QA Traditional",email:"traditional@example.test",image:null},expires:"2099-01-01T00:00:00Z"}}))
   await page.route("**/api/account/profile",route=>route.fulfill({json:{profile:{firstName:"QA",lastName:"Traditional",displayName:"QA Traditional",profileCompletedAt:"2026-08-03T00:00:00Z",availabilityCompletedAt:"2026-08-03T00:00:00Z",standardAvailabilityTimezone:"Europe/Madrid",standardAvailabilityWeeklySlots:{},isComplete:true,isSuperuser:true}}}))
   await page.route("**/api/onboarding/progress",route=>route.fulfill({json:{items:[],ok:true}}))
@@ -32,7 +34,7 @@ export async function installTraditionalFixture(page:Page,format:TraditionalForm
   await page.route(`**/api/tournaments/${id}`,route=>route.fulfill({json:data()}))
   await page.route(`**/api/tournaments/${id}/traditional`,route=>{
     const body=route.request().postDataJSON()
-    if(role!=="creator")return route.fulfill({status:403,json:{error:"forbidden"}})
+    if(role!=="creator"&&role!=="admin")return route.fulfill({status:403,json:{error:"forbidden"}})
     if(body.revision!==revision)return route.fulfill({status:409,json:{error:"traditional_tournament_changed_refresh"}})
     try{
       if(body.action==="start")status="in_progress"

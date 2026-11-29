@@ -27,7 +27,7 @@ export async function readTraditionalTournament(actor: AuthenticatedAppUser, tou
 
 // Authentication/creator checks remain at the route; SQL rechecks actor,
 // suspension, state and the exact revision while locking the tournament.
-export async function executeTraditionalTournamentCommand(actor: AuthenticatedAppUser, tournamentId: string, body: TraditionalCommand) {
+export async function executeTraditionalTournamentCommand(actor: AuthenticatedAppUser, tournamentId: string, body: TraditionalCommand, ownerUserId = actor.user.id) {
   const tournament = await actor.supabase.from("rapid_tournaments").select("tournament_mode,starts_at,court_count,round_minutes,transition_minutes,status").eq("id", tournamentId).single()
   if (tournament.error || !tournament.data) return invalid("tournament_read_failed", 500)
   const config = tournament.data
@@ -69,7 +69,7 @@ export async function executeTraditionalTournamentCommand(actor: AuthenticatedAp
     }))return invalid("played_traditional_schedule_locked",409)
     if (action === "finish" && !resolveTraditionalTournament(draw, results, tieOrders).complete) return invalid("traditional_tournament_incomplete", 409)
     const saved = await actor.supabase.rpc("update_traditional_tournament", {
-      p_tournament_id: tournamentId, p_actor_user_id: actor.user.id, p_expected_revision: body.revision, p_action: action,
+      p_tournament_id: tournamentId, p_actor_user_id: ownerUserId, p_expected_revision: body.revision, p_action: action,
       p_draw: action === "draw" ? state.draw : null, p_results: action === "result" ? state.results : null,
       p_schedule: ["draw","schedule"].includes(action) ? state.schedule : null, p_tie_orders: ["draw","ties"].includes(action) ? state.tieOrders : null,
     })

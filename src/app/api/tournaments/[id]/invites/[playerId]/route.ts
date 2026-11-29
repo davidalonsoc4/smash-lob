@@ -3,7 +3,7 @@ import { NextResponse } from "next/server"
 import { getPublicAppBaseUrl } from "@/lib/appUrl"
 import { enforceRequestRateLimit } from "@/lib/serverRateLimit"
 import { validateUuid } from "@/lib/serverRequest"
-import { requireRapidTournamentCreator } from "@/lib/serverRapidTournaments"
+import { requireRapidTournamentManager } from "@/lib/serverRapidTournaments"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -12,7 +12,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const limited = await enforceRequestRateLimit({ request, scope: "rapid_tournament_invite_create", limit: 20, windowMs: 60_000 })
   if (limited) return limited
   const { id, playerId: rawPlayerId } = await params
-  const access = await requireRapidTournamentCreator(id)
+  const access = await requireRapidTournamentManager(id)
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status })
   const playerId = validateUuid(rawPlayerId)
   if (!playerId) return NextResponse.json({ error: "invalid_tournament_player" }, { status: 400 })
@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { data, error } = await access.actor.supabase.rpc("create_rapid_tournament_invite", {
     p_tournament_id: access.tournamentId,
     p_player_id: playerId,
-    p_creator_user_id: access.actor.user.id,
+    p_creator_user_id: access.ownerUserId,
     p_code_hash: codeHash,
     p_expires_at: expiresAt,
   })

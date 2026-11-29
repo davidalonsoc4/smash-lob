@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { mockTournamentAccess } from "./fixtures/tournament-access"
 import AxeBuilder from "@axe-core/playwright"
 import { buildRapidRounds, RAPID_TOURNAMENT_SLOTS } from "@/lib/rapidTournament"
 import { fixedTeamsFromPlayers, generateFixedAmericanaFixtures, generateFixedRapidRound } from "@/lib/fixedRapidTournament"
@@ -14,6 +15,7 @@ for (const format of ["balanced_americana","dynamic_mexicano"] as const) for (co
     if(testInfo.project.name==="mobile-chromium")await page.setViewportSize({width:393,height:852})
     await page.clock.setFixedTime(new Date("2027-01-01T12:00:00Z"))
     await page.addInitScript(mode => { localStorage.setItem("smash-lob-theme-mode",mode); localStorage.setItem("smash-lob:competition-launch-popup-v2:fixed@example.test","dismissed") }, theme)
+    await mockTournamentAccess(page)
     await page.route("**/api/auth/session",route=>route.fulfill({json:{user:{name:"QA Fijas",email:"fixed@example.test",image:null},expires:"2099-01-01T00:00:00Z"}}))
     await page.route("**/api/account/profile",route=>route.fulfill({json:{profile:{firstName:"QA",lastName:"Fijas",displayName:"QA Fijas",profileCompletedAt:"2026-08-03T00:00:00Z",availabilityCompletedAt:"2026-08-03T00:00:00Z",standardAvailabilityTimezone:"Europe/Madrid",standardAvailabilityWeeklySlots:{},isComplete:true,isSuperuser:false}}}))
     await page.route("**/api/onboarding/progress",route=>route.fulfill({json:{items:[],ok:true}}))
