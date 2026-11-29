@@ -148,14 +148,23 @@ test("twelve players fit in the ranking of a phone without scrolling", async ({ 
   await page.goto(`/tournaments/${id}/standings`)
   const main = page.getByRole("main")
   await expect(main.locator("tbody tr")).toHaveCount(12)
-  await expect(main.getByRole("heading", { level: 1, name: tournament.name })).toBeVisible()
-  await expect(main.locator("header.app-page-header")).toHaveCount(0)
+  const header = main.locator("header.app-page-header")
+  await expect(header.getByRole("heading", { level: 1, name: "Clasificación provisional" })).toBeVisible()
+  await expect(header).toContainText(tournament.name)
+  await expect(header).toContainText("Resultados registrados · 0/6")
   await expect(page.getByRole("link", { name: /Competiciones/ })).toBeVisible()
   const navTop = (await page.getByRole("navigation", { name: "Navegación del torneo" }).boundingBox())!.y
   const legend = (await main.getByText("Ya descansado").boundingBox())!
   expect(legend.y + legend.height).toBeLessThanOrEqual(navTop)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await page.screenshot({ path: testInfo.outputPath("ranking-twelve.png") })
+  for (const [path, title] of [["calendar", "Rondas y partidos"], ["players", "Jugador"]]) {
+    await page.goto(`/tournaments/${id}/${path}`)
+    await expect(header.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible()
+    await expect(header).toContainText(tournament.name)
+  }
+  await page.goto(`/tournaments/${id}`)
+  await expect(header.getByRole("heading", { level: 1, name: tournament.name })).toBeVisible()
 })
 
 test("a player sees its final position once the tournament ends", async ({ page }) => {
@@ -198,4 +207,9 @@ test("a player follows a traditional tournament from its own matches", async ({ 
   await page.screenshot({ path: testInfo.outputPath("player-traditional.png"), fullPage: true })
   await page.getByRole("link", { name: "Ver clasificación" }).click()
   await expect(page.locator('tr[aria-current="true"]')).toContainText("Tradicional 1")
+  const header = page.locator("main header.app-page-header")
+  await expect(header.getByRole("heading", { level: 1, name: "Clasificación", exact: true })).toBeVisible()
+  await expect(header.getByRole("button", { name: "Actualizar", exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath("traditional-ranking.png"), fullPage: true })
 })

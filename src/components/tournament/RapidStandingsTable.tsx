@@ -6,7 +6,7 @@ import styles from "./Tournament.module.css"
 const signed = (value: number) => value > 0 ? `+${value}` : String(value)
 
 // Everything a phone needs fits without sideways scrolling: the record goes under each name.
-export function RapidStandingsTable({ tournamentName, title, subtitle, rows, restsOf, openRound, dynamic, fixed, selfId }: { tournamentName: string; title: string; subtitle: string; rows: RankingRow[]; restsOf: (playerId: string) => RankingRests; openRound?: number; dynamic: boolean; fixed: boolean; selfId?: string }) {
+export function RapidStandingsTable({ title, rows, restsOf, openRound, dynamic, fixed, selfId }: { title: string; rows: RankingRow[]; restsOf: (playerId: string) => RankingRests; openRound?: number; dynamic: boolean; fixed: boolean; selfId?: string }) {
   const { tx, locale } = useI18n()
   const [won, drawn, lost] = tx("V/E/D").split("/")
   const decimal = new Intl.NumberFormat(locale === "eu" ? "eu-ES" : locale === "en" ? "en-GB" : "es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -15,8 +15,7 @@ export function RapidStandingsTable({ tournamentName, title, subtitle, rows, res
   const showRests = ranked.some(({ rests }) => rests.done || rests.now || rests.pending)
   const restingNow = `${tx("Descansa en la ronda")} ${openRound}`
   const dots = (count: number, kind: string) => Array.from({ length: count }, (_, index) => <span key={`${kind}-${index}`} className={`${styles.restDot} ${kind}`} />)
-  return <section className={styles.panel} aria-labelledby="tournament-standings">
-    <header className={styles.standingsHeader}><h1 className={styles.standingsTournament}>{tournamentName}</h1><h2 id="tournament-standings" className="type-panel-title font-black">{title}</h2><p className={styles.help}>{subtitle}</p></header>
+  return <section className={styles.panel} aria-label={title}>
     <table className={styles.standingsTable}>
       <thead><tr>
         <th className={styles.standingPosition}><span aria-hidden="true">#</span><span className="sr-only">{tx("Pos.")}</span></th>
