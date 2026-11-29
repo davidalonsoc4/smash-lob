@@ -139,6 +139,25 @@ for (const theme of ["light", "dark"]) {
   })
 }
 
+test("twelve players fit in the ranking of a phone without scrolling", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 412, height: 805 })
+  await signIn(page, { canCreate: true, tournaments: [{ ...tournament, role: "creator" }] })
+  const base = playedTournament("in_progress", "creator")
+  const players = Array.from({ length: 12 }, (_, index) => ({ id: `p${index + 1}`, slot: "ABCDEFGHIJKL"[index], name: `Jugador ${index + 1}`, hasAccount: false }))
+  await page.route(`**/api/tournaments/${id}`, route => route.fulfill({ json: { ...base, players, tournament: { ...base.tournament, configuration: { ...base.tournament.configuration, players: 12 } } } }))
+  await page.goto(`/tournaments/${id}/standings`)
+  const main = page.getByRole("main")
+  await expect(main.locator("tbody tr")).toHaveCount(12)
+  await expect(main.getByRole("heading", { level: 1, name: tournament.name })).toBeVisible()
+  await expect(main.locator("header.app-page-header")).toHaveCount(0)
+  await expect(page.getByRole("link", { name: /Competiciones/ })).toBeVisible()
+  const navTop = (await page.getByRole("navigation", { name: "Navegación del torneo" }).boundingBox())!.y
+  const legend = (await main.getByText("Ya descansado").boundingBox())!
+  expect(legend.y + legend.height).toBeLessThanOrEqual(navTop)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath("ranking-twelve.png") })
+})
+
 test("a player sees its final position once the tournament ends", async ({ page }) => {
   await signIn(page, { canCreate: false, tournaments: [{ ...tournament, status: "finished", role: "player" }], inLeague: true })
   await page.route(`**/api/tournaments/${id}`, route => route.fulfill({ json: playedTournament("finished", "player") }))

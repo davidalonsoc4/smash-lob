@@ -103,6 +103,7 @@
 @media (min-width: 1024px) { .roundMatches { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: no-preference) { .navItem, .field { transition: background-color .15s, border-color .15s; } }
 .standingsHeader { padding: .6rem .75rem; border-bottom: 1px solid var(--t-border); }
+.standingsTournament { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t-accent); font-size: .7rem; font-weight: 800; line-height: 1.4; }
 .standingsTable { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
 .standingsTable th { padding: .45rem .25rem; background: var(--t-raised); color: var(--t-muted); font-size: .62rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 .standingsTable td { padding: .25rem; border-top: 1px solid var(--t-border); vertical-align: middle; }
