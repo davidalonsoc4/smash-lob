@@ -47,7 +47,7 @@ function CardSkeleton({ rows = 3 }: { rows?: number }) {
 export function AppBootSkeleton() {
   return (
     <PageFrame>
-      <div role="status" aria-label="Cargando Smash & Lob" aria-busy="true" className="space-y-4">
+      <div role="status" aria-label="Cargando Smash & Lob" aria-busy="true" data-app-boot="true" className="space-y-4">
         <div className="flex items-center justify-between pt-3">
           <div>
             <Skeleton className="h-3 w-24" />
