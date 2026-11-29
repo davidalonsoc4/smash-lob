@@ -125,10 +125,13 @@
 .standingsLegend li { display: flex; align-items: center; gap: .35rem; }
 .resultsDialog { display: grid; gap: .75rem; min-width: 0; }
 .resultsMatch { display: grid; min-width: 0; padding: .45rem .65rem .65rem; border: 1px solid var(--t-border); border-radius: .75rem; background: var(--t-surface); }
-.resultsHeading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .35rem; color: var(--t-muted); font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.resultsHeading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .35rem; padding-right: .35rem; color: var(--t-muted); font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
 .resultsHeading span:last-child { width: 5.25rem; text-align: center; }
-.resultsTeam { display: grid; grid-template-columns: minmax(0, 1fr) 1.15rem 5.25rem; align-items: center; gap: .4rem; font-size: .9rem; font-weight: 800; }
-.resultsTeam + .resultsTeam { margin-top: .6rem; padding-top: .6rem; border-top: 2px solid var(--t-accent); }
+/* Same team colours as the match cards, on the left edge here. */
+.resultsTeam { display: grid; grid-template-columns: minmax(0, 1fr) 1.15rem 5.25rem; align-items: center; gap: .4rem; padding: .35rem .35rem .35rem .5rem; border-left: 3px solid var(--t-accent); border-radius: .75rem; background: var(--t-raised); font-size: .9rem; font-weight: 800; }
+.resultsTeam:last-child { border-left-color: #7499be; }
+.resultsTeam + .resultsTeam { margin-top: .5rem; }
+.resultsTeam .scoreField { background: var(--t-surface); }
 .resultsNames { display: grid; min-width: 0; }
 .resultsNames > span { padding-block: .35rem; line-height: 1.3; overflow-wrap: anywhere; }
 .resultsNames > span + span { border-top: 1px solid var(--t-border); }
