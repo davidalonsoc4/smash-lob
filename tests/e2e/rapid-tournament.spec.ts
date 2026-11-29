@@ -45,6 +45,8 @@ test(`creates and completes the fixed 12-player tournament happy path (${theme})
   await page.route("**/api/personal-matches?**", (route) => route.fulfill({ json: { items: [], upcoming: [], hasMore: false, nextOffset: null } }))
   await page.route("**/api/locations", (route) => route.fulfill({ json: { locations: [{ id: "fixture-venue", name: "Club de prueba", town: "Localidad" }] } }))
   await page.route("**/api/tournaments/people", (route) => route.fulfill({ json: { people: [{ userId: "account-1", displayName: playerNames[0] }], accountLinkingAvailable: true } }))
+  // Without recorded clips the device voice speaks, which is what this flow listens to.
+  await page.route("**/audio/tournament/voices/**", (route) => route.abort())
   await page.addInitScript((mode) => { localStorage.setItem("smash-lob-theme-mode", mode); localStorage.setItem("smash-lob-visual-style", "competition") }, theme)
   await page.addInitScript(() => {
     const probe = { speech: [] as string[], tones: 0, locks: 0, releases: 0, countdowns: 0, spoken: [] as Array<{lang: string; voice: string | undefined; volume: number}> }
@@ -313,7 +315,8 @@ test(`creates and completes the fixed 12-player tournament happy path (${theme})
   await page.getByRole("link", { name: "Abrir en Ajustes", exact: true }).click()
   await expect(page).toHaveURL(/\/settings\/sounds\?returnTo=/)
   await expect(page.getByRole("combobox", { name: "Sonido del aviso", exact: true })).toHaveValue("gong")
-  await expect(page.getByRole("combobox", { name: /Voz en/ })).toHaveCount(0)
+  await expect(page.getByRole("combobox", { name: "Voz en castellano", exact: true })).toHaveValue("theo")
+  await expect(page.getByRole("combobox", { name: "Voz en castellano", exact: true }).locator("option")).toHaveText(["Theo", "Mateo", "Olivia", "Marta", "Voz del dispositivo"])
   await expect(page.getByRole("combobox", { name: "Sonido del aviso", exact: true }).locator("option")).toHaveCount(8)
   await page.getByRole("combobox", { name: "Sonido del aviso", exact: true }).selectOption("horn")
   const settingsPreview = (await speech()).length
@@ -434,7 +437,8 @@ test(`creates and completes the fixed 12-player tournament happy path (${theme})
   // Complete the second synthetic run so deletion is exercised only after finishing.
   data.matches.forEach((match) => { match.scoreA = 10; match.scoreB = 15 })
   data.tournament.status = "finished"
-  await page.getByRole("link", { name: "Inicio", exact: true }).click()
+  // A full load: switching tabs may join a read that started before the change above.
+  await page.goto(`/tournaments/${id}`)
   page.once("dialog", (dialog) => dialog.dismiss())
   await page.getByRole("button", { name: "Eliminar torneo", exact: true }).click()
   expect(deleted).toBe(false)

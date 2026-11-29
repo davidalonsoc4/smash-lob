@@ -1,7 +1,9 @@
 import { loadRapidAudio, type RapidAudioSettings } from "./rapidAudioSettings"
+import { getRapidClips, RAPID_COUNTDOWN_CLIPS, rapidClipUrl, type RapidRecordedVoice } from "./rapidVoiceClips"
 export type RapidSpeech = Record<string, string>
 let context: AudioContext | null = null, enabledFor: string | null = null, generation = 0
 const timers = new Set<ReturnType<typeof setTimeout>>(), sources = new Set<AudioScheduledSourceNode>(), samples = new Map<string, AudioBuffer>()
+const clipRequests = new Map<string, Promise<AudioBuffer | null>>()
 let loading: Promise<void> | null = null
 export function rapidAudioEnabled(id: string) { return enabledFor === id }
 function later(callback: () => void, delay: number) { const timer = setTimeout(() => { timers.delete(timer); callback() }, delay); timers.add(timer) }
@@ -10,7 +12,7 @@ export async function enableRapidAudio(id: string) {
   try {
     const Constructor = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (!Constructor) return false
-    if (!context || context.state === "closed") { context = new Constructor(); samples.clear(); loading = null }
+    if (!context || context.state === "closed") { context = new Constructor(); samples.clear(); clipRequests.clear(); loading = null }
     await context.resume()
     if (context.state !== "running") return false
     enabledFor = id
@@ -50,21 +52,73 @@ function tone(settings: RapidAudioSettings, warning = false, countdown = false) 
   }
 }
 function languages(settings: RapidAudioSettings, locale: string) { return settings.language === "both" ? ["en", "es"] : [settings.language === "app" ? locale : settings.language] }
+function speechVolume(settings: RapidAudioSettings) { return settings.intensity === "soft" ? .5 : settings.intensity === "normal" ? .8 : 1 }
+/** Downloads and decodes one recorded clip once; a failure is forgotten so it can be retried. */
+function loadClip(voice: RapidRecordedVoice, clip: string) {
+  const decoder = context, key = `${voice}/${clip}`
+  if (!decoder) return Promise.resolve(null)
+  let request = clipRequests.get(key)
+  if (!request) {
+    request = (async () => {
+      const response = await fetch(rapidClipUrl(voice, clip))
+      if (!response.ok) throw new Error("clip_unavailable")
+      const buffer = await decoder.decodeAudioData(await response.arrayBuffer())
+      if (context === decoder) samples.set(key, buffer)
+      return buffer
+    })().catch(() => { clipRequests.delete(key); return null })
+    clipRequests.set(key, request)
+  }
+  return request
+}
+/** Fetches ahead of time the countdown and the given announcements in the chosen voice. */
+export async function prepareRapidVoice(settings: RapidAudioSettings, locale: string, texts: readonly RapidSpeech[] = []) {
+  const voice = settings.voice
+  if (voice === "device" || settings.mode === "tone" || !languages(settings, locale).includes("es")) return
+  const clips = new Set([...(settings.countdown ? Object.values(RAPID_COUNTDOWN_CLIPS) : []), ...texts.flatMap((text) => getRapidClips(text.es) ?? [])])
+  await Promise.all([...clips].map((clip) => loadClip(voice, clip)))
+}
+function playBuffer(buffer: AudioBuffer, volume: number, at: number, ended?: () => void) {
+  if (!context) return
+  const source = context.createBufferSource(), gain = context.createGain()
+  source.buffer = buffer; gain.gain.setValueAtTime(volume, context.currentTime); source.connect(gain); gain.connect(context.destination); track(source, gain)
+  if (ended) { const release = source.onended; source.onended = (event) => { release?.call(source, event); ended() } }
+  source.start(at)
+}
+/** Plays the recorded version of a Spanish text, or calls `fallback` when it cannot be heard in full. */
+function speakRecorded(id: string, voice: RapidRecordedVoice, clips: string[], settings: RapidAudioSettings, token: number, done: () => void, fallback: () => void) {
+  void Promise.all(clips.map((clip) => loadClip(voice, clip))).then((buffers) => {
+    if (token !== generation || !audible(id) || !context) return
+    if (buffers.some((buffer) => !buffer)) { fallback(); return }
+    try {
+      let at = context.currentTime
+      buffers.forEach((buffer, index) => {
+        playBuffer(buffer!, speechVolume(settings), at, index === buffers.length - 1 ? done : undefined)
+        at += (buffer!.duration || 0) + .25
+      })
+    } catch { fallback() }
+  })
+}
 function speak(id: string, text: RapidSpeech, locale: string, settings: RapidAudioSettings, token: number) {
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return
   const langs = languages(settings, locale)
   const next = (index: number) => {
     if (token !== generation || !audible(id) || index >= langs.length) return
-    const lang = langs[index], utterance = new SpeechSynthesisUtterance(text[lang] ?? text.es)
-    utterance.lang = lang === "eu" ? "eu-ES" : lang === "en" ? "en-GB" : "es-ES"
-    const voices = window.speechSynthesis.getVoices()
-    utterance.voice = voices.find((voice) => voice.lang.toLowerCase().startsWith(lang) && voice.localService) ?? voices.find((voice) => voice.lang.toLowerCase().startsWith(lang)) ?? null
-    if (utterance.voice) utterance.lang = utterance.voice.lang
-    utterance.volume = settings.intensity === "soft" ? .5 : settings.intensity === "normal" ? .8 : 1
+    const lang = langs[index]
     let advanced = false
     const done = () => { if (!advanced && token === generation) { advanced = true; if (index + 1 < langs.length) later(() => next(index + 1), 600) } }
-    utterance.onend = done; utterance.onerror = done
-    try { window.speechSynthesis.speak(utterance) } catch { done() }
+    const device = () => {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return
+      const utterance = new SpeechSynthesisUtterance(text[lang] ?? text.es)
+      utterance.lang = lang === "eu" ? "eu-ES" : lang === "en" ? "en-GB" : "es-ES"
+      const voices = window.speechSynthesis.getVoices()
+      utterance.voice = voices.find((voice) => voice.lang.toLowerCase().startsWith(lang) && voice.localService) ?? voices.find((voice) => voice.lang.toLowerCase().startsWith(lang)) ?? null
+      if (utterance.voice) utterance.lang = utterance.voice.lang
+      utterance.volume = speechVolume(settings)
+      utterance.onend = done; utterance.onerror = done
+      try { window.speechSynthesis.speak(utterance) } catch { done() }
+    }
+    const clips = lang === "es" && settings.voice !== "device" ? getRapidClips(text.es) : null
+    if (clips && settings.voice !== "device") speakRecorded(id, settings.voice, clips, settings, token, done, device)
+    else device()
   }
   next(0)
 }
@@ -80,10 +134,11 @@ export function playRapidCountdown(id: string, number: number, locale: string, s
   if (!audible(id) || !settings.countdown || !context) return
   cancelRapidPlayback()
   try {
-    const language = languages(settings, locale)[0], buffer = samples.get(`${language === "es" ? "es" : "en"}-${number}`)
+    const language = languages(settings, locale)[0]
+    const recorded = language === "es" && settings.voice !== "device" ? samples.get(`${settings.voice}/${RAPID_COUNTDOWN_CLIPS[number]}`) : undefined
+    const buffer = recorded ?? samples.get(`${language === "es" ? "es" : "en"}-${number}`)
     if (settings.mode === "tone" || !buffer) { tone({ ...settings, sound: "beep" }, false, true); return }
-    const source = context.createBufferSource(), gain = context.createGain()
-    source.buffer = buffer; gain.gain.setValueAtTime(level(settings), context.currentTime); source.connect(gain); gain.connect(context.destination); track(source, gain); source.start()
+    playBuffer(buffer, recorded ? speechVolume(settings) : level(settings), 0)
   } catch { /* Countdown is optional; the anchored clock keeps running. */ }
 }
 export function previewRapidAudio(id: string, text: RapidSpeech, locale: string, settings: RapidAudioSettings) {

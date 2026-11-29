@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useI18n } from "@/i18n/I18nProvider"
 import { buildRapidCues, getDueRapidCues, getRapidCueAnnouncement, getRapidLiveState, type RapidCue, type RapidRoundReleases } from "@/lib/rapidTournamentTiming"
-import { cancelRapidPlayback, disableRapidAudio, enableRapidAudio, playRapidAudio, playRapidCountdown, previewRapidAudio, rapidAudioEnabled, suspendRapidAudio, type RapidSpeech } from "@/lib/rapidTournamentAudio"
+import { cancelRapidPlayback, disableRapidAudio, enableRapidAudio, playRapidAudio, playRapidCountdown, prepareRapidVoice, previewRapidAudio, rapidAudioEnabled, suspendRapidAudio, type RapidSpeech } from "@/lib/rapidTournamentAudio"
 import { loadRapidAudio, loadRapidKeepAwake, saveRapidAudio, saveRapidKeepAwake } from "@/lib/rapidAudioSettings"
 import { translateLeagueText } from "@/i18n/leagueText"
 import { RapidAudioSettings } from "./RapidAudioSettings"
@@ -64,6 +64,14 @@ export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, roun
     }
     previous.current = now
   }, [now, cues, cueText, locale, tournamentId, settings])
+  // Recorded clips are downloaded before their moment, so announcements start on time.
+  useEffect(() => {
+    if (sound) void prepareRapidVoice(settings, locale, cues.filter((cue) => cue.kind !== "countdown").map(cueText))
+  }, [sound, settings, locale, cues, cueText])
+  async function preview() {
+    await prepareRapidVoice(settings, locale, [testMessage])
+    previewRapidAudio(tournamentId, testMessage, locale, settings)
+  }
   useEffect(() => {
     if (!keepAwake || !active) return
     let cancelled = false, lock: WakeLockSentinel | null = null, requesting = false
@@ -106,11 +114,11 @@ export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, roun
         <div className="flex items-center justify-between gap-2"><h2>{tx("Avisos y pantalla")}</h2><DialogCloseButton onClick={() => setPanelOpen(false)} /></div>
         <button className={`${sound ? styles.secondary : styles.primary} w-full`} aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? tx("Silenciar avisos") : tx("Activar avisos")}</button>
         {audioError ? <p className={styles.help} role="alert">{tx("No se ha podido activar el sonido. Pulsa Activar avisos para reintentarlo.")}</p> : null}
-        <RapidAudioSettings value={settings} previewDisabled={!sound} onPreview={() => previewRapidAudio(tournamentId, testMessage, locale, settings)} onChange={(value) => { cancelRapidPlayback(); setSettings(value); saveRapidAudio(value) }} />
+        <RapidAudioSettings value={settings} previewDisabled={!sound} onPreview={() => void preview()} onChange={(value) => { cancelRapidPlayback(); setSettings(value); saveRapidAudio(value) }} />
         <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold"><span>{tx("Mantener la pantalla encendida")}</span><input type="checkbox" checked={keepAwake} disabled={!active} onChange={(event) => { setKeepAwake(event.target.checked); saveRapidKeepAwake(event.target.checked); setWakeError("") }} /></label>
         {awake ? <p className={styles.help} role="status">{tx("Pantalla encendida mientras el Inicio del torneo esté visible.")}</p> : null}
         {wakeError && keepAwake ? <p className={styles.help} role="status">{wakeError}</p> : null}
-        <p className={styles.help}>{tx("Tono y voz según el dispositivo. Los avisos requieren la app visible; con la pantalla bloqueada no están garantizados.")}</p>
+        <p className={styles.help}>{tx("Los avisos requieren la app visible; con la pantalla bloqueada no están garantizados.")}</p>
         <Link className={styles.secondary} href={`/settings/sounds?returnTo=${encodeURIComponent(`/tournaments/${tournamentId}`)}`}>{tx("Abrir en Ajustes")}</Link>
       </div>
     </FloatingDialog> : null}
