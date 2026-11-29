@@ -8,6 +8,7 @@ export type TournamentListItem = {
   startsAt: string
   createdAt?: string
   status: "draft" | "in_progress" | "finished"
+  role?: "creator" | "admin" | "player"
 }
 
 export function createTournamentList(email: string) {

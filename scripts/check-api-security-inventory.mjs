@@ -35,6 +35,11 @@ const guardDetectors = [
     test: (source, route) => route.startsWith("/api/tournaments/") && source.includes('from "@/lib/serverRapidTournaments"') && source.includes("await requireRapidTournamentManager("),
   },
   {
+    level: "tournament-viewer",
+    evidence: "requireRapidTournamentViewer (authenticated creator, admin or enabled player)",
+    test: (source, route) => route.startsWith("/api/tournaments/") && source.includes('from "@/lib/serverRapidTournaments"') && source.includes("await requireRapidTournamentViewer("),
+  },
+  {
     level: "tutorial-admin",
     evidence: "requireTutorialAdmin (authenticated application superuser)",
     test: (source, route) => route.startsWith("/api/application-admin/tutorials") && source.includes('from "@/lib/serverTutorialAdmin"') && source.includes("await requireTutorialAdmin("),

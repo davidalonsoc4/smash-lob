@@ -5,6 +5,7 @@ import { cancelRapidPlayback, disableRapidAudio, enableRapidAudio, playRapidAudi
 import { loadRapidAudio, loadRapidKeepAwake, saveRapidAudio, saveRapidKeepAwake } from "@/lib/rapidAudioSettings"
 import { translateLeagueText } from "@/i18n/leagueText"
 import { RapidAudioSettings } from "./RapidAudioSettings"
+import { TournamentClockPanel } from "./TournamentClockPanel"
 import type { RapidTournamentConfig } from "@/lib/rapidTournament"
 import styles from "./Tournament.module.css"
 import Link from "next/link"
@@ -91,19 +92,9 @@ export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, roun
     if (ok) playRapidAudio(tournamentId, speechMessage("Avisos sonoros activados"), locale, false, settings)
   }
   if (!phase) return <p role="alert">{tx("No se ha podido recuperar la hora real de inicio.")}</p>
-  const label = phase.phase === "preparation" ? tx("Preparación") : phase.phase === "transition" ? tx(phase.generalBreak ? "Descanso general" : "Pausa") : phase.phase === "ended" ? tx("Tiempo de juego terminado") : phase.phase === "waiting" ? `${tx("Esperando la ronda")} ${phase.round}` : `${tx("Ronda")} ${phase.round}`
-  const remaining = `${String(Math.floor(phase.remaining / 60)).padStart(2, "0")}:${String(phase.remaining % 60).padStart(2, "0")}`
   const finishedRound = phase.phase === "transition" || phase.phase === "waiting" ? phase.round - 1 : phase.phase === "ended" ? config.rounds : 0
-  const time = (value: number) => new Intl.DateTimeFormat(locale === "eu" ? "eu-ES" : locale === "en" ? "en-GB" : "es-ES", { hour: "2-digit", minute: "2-digit" }).format(value)
   return <>
-    <section className={`${styles.panel} ${styles.liveClock}`} aria-label={tx("Temporizador del torneo")}>
-      <h2 className="type-panel-title font-black" aria-live="polite">{label}</h2>
-      <p className={styles.liveDigits} role="timer" aria-label={tx("Tiempo restante")}>{remaining}</p>
-      <p className={styles.help}>{phase.phase === "preparation" ? tx("Preparad las pistas. La primera ronda empezará automáticamente.") : phase.phase === "transition" ? `${tx("Próxima ronda")} ${phase.round} · ${time(phase.until)}` : phase.phase === "playing" ? `${tx("Termina")} ${time(phase.until)} · ${phase.round}/${config.rounds}` : phase.phase === "waiting" ? tx(canManage ? "Anota los resultados y genera la ronda: el reloj arrancará solo." : "La ronda empezará cuando el organizador la genere.") : tx(canManage ? "Puedes seguir registrando resultados y finalizar desde aquí." : "El organizador cerrará el torneo cuando estén todos los resultados.")}</p>
-      <progress className={`${styles.progress} mt-3`} max={phase.duration || 1} value={active ? Math.max(0, phase.duration - phase.remaining) : 1} aria-label={tx("Progreso de la fase")} />
-      <p className={`${styles.help} mt-3`}>{tx("Inicio real")} {time(Date.parse(startedAt))} · {tx("Fin previsto")} {time(phase.finish)}</p>
-      {phase.finish > plannedEnd ? <p className={`${styles.help} mt-2`}>{tx("El fin previsto supera la hora original de la reserva.")}</p> : null}
-    </section>
+    <TournamentClockPanel phase={phase} startedAt={startedAt} plannedEnd={plannedEnd} config={config} canManage={canManage} />
     {actions}
     {active ? <><h2 className="type-panel-title font-black">{phase.phase === "playing" ? tx("En juego") : tx("Próximos partidos")} · {tx("Ronda")} {phase.round}</h2>{rounds[phase.round]}</> : null}
     {finishedRound > 0 ? <><h2 className="type-panel-title font-black">{tx("Resultados")} · {tx("Ronda")} {finishedRound}</h2>{rounds[finishedRound]}</> : null}

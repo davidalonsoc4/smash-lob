@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
+import AxeBuilder from "@axe-core/playwright"
 import { mockTournamentAccess } from "./fixtures/tournament-access"
+import { installTraditionalFixture, traditionalFixtureId } from "./fixtures/traditional-tournament"
 
 const id = "47b0b645-4790-491f-8f15-b1fe8bf8be13"
 const tournament = { id, name: "Torneo de permisos", startsAt: "2027-01-01T09:00:00Z", status: "draft" }
@@ -79,3 +81,102 @@ for (const theme of ["light", "dark"]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 }
+
+/** Nine players on two courts: "Jugador 1" plays rounds 1 and 3 and rests the second one. */
+function playedTournament(status: "in_progress" | "finished", role: "creator" | "player") {
+  const players = Array.from({ length: 9 }, (_, index) => ({ id: `p${index + 1}`, slot: "ABCDEFGHI"[index], name: `Jugador ${index + 1}`, hasAccount: index === 0 }))
+  const lineups = [[[1, 2, 3, 4], [5, 6, 7, 8]], [[9, 2, 3, 5], [4, 6, 7, 8]], [[1, 3, 5, 7], [2, 4, 6, 9]]]
+  const name = (n: number) => players[n - 1].name
+  const matches = lineups.flatMap((courts, round) => courts.map(([a, b, c, d], court) => ({
+    id: `m${round}${court}`, round: round + 1, court: court + 1, courtName: `Pista ${court + 1}`,
+    teamA: [name(a), name(b)], teamB: [name(c), name(d)], teamAIds: [`p${a}`, `p${b}`], teamBIds: [`p${c}`, `p${d}`],
+    scoreA: status === "finished" ? 21 : null, scoreB: status === "finished" ? 15 : null,
+  })))
+  const rounds = ["10:02", "10:21", "10:40"].map((start, index) => ({ id: `r${index}`, round: index + 1, startsAt: `2027-01-01T${start}:00Z`, endsAt: `2027-01-01T${["10:18", "10:37", "10:56"][index]}:00Z` }))
+  return {
+    access: role === "player" ? { role, playerId: "p1" } : { role },
+    ...(role === "creator" ? { playersCanView: false } : {}),
+    serverNow: "2027-01-01T10:07:00Z",
+    tournament: { id, name: tournament.name, description: "", startsAt: "2027-01-01T10:00:00Z", startedAt: "2027-01-01T10:00:00Z", status, finishedAt: status === "finished" ? "2027-01-01T11:00:00Z" : null, courtNames: ["Pista 1", "Pista 2"], configuration: { format: "balanced_americana", pairing: "rotating", players: 9, courts: 2, reservationMinutes: 120, rounds: 3, roundMinutes: 16, transitionMinutes: 3, preparationMinutes: 2, breakMinutes: 0, breakEveryRounds: 0 } },
+    players, rounds, matches,
+  }
+}
+
+for (const theme of ["light", "dark"]) {
+  test(`a player follows an open tournament without anything to change (${theme})`, async ({ page }, testInfo) => {
+    await page.clock.setFixedTime(new Date("2027-01-01T10:07:00Z"))
+    await signIn(page, { canCreate: false, tournaments: [{ ...tournament, status: "in_progress", role: "player" }], theme, inLeague: true })
+    await page.route(`**/api/tournaments/${id}`, route => route.fulfill({ json: playedTournament("in_progress", "player") }))
+    await page.goto("/leagues")
+    await page.locator('[data-tour="competitions-tournaments"]').getByText(tournament.name).click()
+    const main = page.getByRole("main")
+    await expect(page.getByRole("timer")).toHaveText("11:00")
+    const current = page.getByRole("region", { name: "Tu partido · Ronda 1" })
+    await expect(current).toContainText("Pista 1")
+    await expect(current).toContainText("Tu compañero: Jugador 2")
+    await expect(current).toContainText("Rivales: Jugador 3 / Jugador 4")
+    await expect(page.getByRole("region", { name: "Descansas · Ronda 2" })).toBeVisible()
+    await expect(page.getByRole("region", { name: "Tu siguiente partido · Ronda 3" })).toContainText("Tu compañero: Jugador 3")
+    await expect(main.getByRole("button", { name: /resultado|Avisos|Iniciar|Finalizar|Generar|Reiniciar|Eliminar/i })).toHaveCount(0)
+    const nav = page.getByRole("navigation", { name: "Navegación del torneo" })
+    await expect(nav.getByRole("link")).toHaveCount(2)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    expect((await new AxeBuilder({ page }).include("main").analyze()).violations.filter(v => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([])
+    await page.screenshot({ path: testInfo.outputPath(`player-home-${theme}.png`), fullPage: true })
+    await nav.getByRole("link", { name: "Clasificación" }).click()
+    await expect(main.locator('tr[aria-current="true"]')).toContainText("Jugador 1")
+    await expect(main.locator('tr[aria-current="true"]')).toHaveCount(1)
+    expect((await new AxeBuilder({ page }).include("main").analyze()).violations.filter(v => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([])
+    await page.screenshot({ path: testInfo.outputPath(`player-ranking-${theme}.png`), fullPage: true })
+    for (const hiddenPath of ["calendar", "players", "settings"]) {
+      await page.goto(`/tournaments/${id}/${hiddenPath}`)
+      await expect(page).toHaveURL(new RegExp(`/tournaments/${id}$`))
+    }
+    await page.goto(`/settings?returnTo=%2Ftournaments%2F${id}`)
+    await expect(page.locator("#language")).toBeVisible()
+    await expect(page.locator("#sounds, #manage-tournament")).toHaveCount(0)
+    await expect(main.getByRole("heading", { name: "Invitaciones" })).toHaveCount(0)
+  })
+}
+
+test("a player sees its final position once the tournament ends", async ({ page }) => {
+  await signIn(page, { canCreate: false, tournaments: [{ ...tournament, status: "finished", role: "player" }], inLeague: true })
+  await page.route(`**/api/tournaments/${id}`, route => route.fulfill({ json: playedTournament("finished", "player") }))
+  await page.goto(`/tournaments/${id}`)
+  await expect(page.getByText("Torneo finalizado")).toBeVisible()
+  await expect(page.getByText(/Tu posición: \d+\.º/)).toBeVisible()
+  await expect(page.getByRole("button", { name: /Eliminar|Reiniciar/ })).toHaveCount(0)
+})
+
+test("the creator opens a tournament to its players from its settings", async ({ page }, testInfo) => {
+  await signIn(page, { canCreate: true, tournaments: [{ ...tournament, role: "creator" }] })
+  await page.route(`**/api/tournaments/${id}`, route => route.fulfill({ json: playedTournament("in_progress", "creator") }))
+  const changes: unknown[] = []
+  await page.route(`**/api/tournaments/${id}/visibility`, route => { changes.push(route.request().postDataJSON()); return route.fulfill({ json: { ok: true } }) })
+  await page.goto(`/tournaments/${id}/settings`)
+  const toggle = page.getByRole("switch", { name: "Los jugadores pueden verlo" })
+  await expect(toggle).toHaveAttribute("aria-checked", "false")
+  await expect(page.getByText("Apagado: solo lo ven quien lo ha creado y sus admins.")).toBeVisible()
+  await toggle.click()
+  await expect(toggle).toHaveAttribute("aria-checked", "true")
+  await expect(page.getByText("Encendido: sus jugadores ya lo tienen en Mis torneos.")).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath("player-view-switch.png"), fullPage: true })
+  await toggle.click()
+  await expect(toggle).toHaveAttribute("aria-checked", "false")
+  expect(changes).toEqual([{ playersCanView: true }, { playersCanView: false }])
+})
+
+test("a player follows a traditional tournament from its own matches", async ({ page }, testInfo) => {
+  const fixture = await installTraditionalFixture(page, "groups", "light", "player")
+  fixture.prepareSchedule()
+  fixture.begin()
+  await page.goto(`/tournaments/${traditionalFixtureId}`)
+  await expect(page.getByRole("heading", { name: "Mi partido" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Tu siguiente partido" })).toBeVisible()
+  await expect(page.locator("[data-traditional-match]").first()).toContainText("Tradicional 1")
+  await expect(page.getByRole("button", { name: /resultado|Iniciar|Finalizar|sortear/i })).toHaveCount(0)
+  await expect(page.getByRole("navigation", { name: "Navegación del torneo" }).getByRole("link")).toHaveCount(2)
+  await page.screenshot({ path: testInfo.outputPath("player-traditional.png"), fullPage: true })
+  await page.getByRole("link", { name: "Ver clasificación" }).click()
+  await expect(page.locator('tr[aria-current="true"]')).toContainText("Tradicional 1")
+})

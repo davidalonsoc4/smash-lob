@@ -1,8 +1,10 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect } from "react"
+import { useSession } from "next-auth/react"
+import { useEffect, useSyncExternalStore } from "react"
 import { useI18n } from "@/i18n/I18nProvider"
 import { FitText } from "@/components/ui/FitText"
+import { readTournamentRole, subscribeTournamentRole } from "@/lib/tournamentClientData"
 import styles from "./Tournament.module.css"
 
 const items = [
@@ -10,6 +12,11 @@ const items = [
   { path: "/calendar", label: "Rondas", shortLabel: "Rondas", icon: "calendar" },
   { path: "/standings", label: "Clasificación", shortLabel: "Ranking", icon: "ranking" },
   { path: "/players", label: "Mis partidos", shortLabel: "Jugador", icon: "players" },
+] as const
+// Participants who only follow the tournament have their matches and the ranking.
+const playerItems = [
+  { path: "", label: "Mi partido", shortLabel: "Mi partido", icon: "home" },
+  { path: "/standings", label: "Clasificación", shortLabel: "Ranking", icon: "ranking" },
 ] as const
 
 function Icon({ name }: { name: (typeof items)[number]["icon"] }) {
@@ -24,14 +31,19 @@ export function TournamentNav({ tournamentId }: { tournamentId: string }) {
   const { tx } = useI18n()
   const pathname = usePathname()
   const root = `/tournaments/${tournamentId}`
+  const account = useSession().data?.user?.email
+  const role = useSyncExternalStore(subscribeTournamentRole, () => readTournamentRole(account, tournamentId), () => null)
   useEffect(() => {
     document.documentElement.dataset.bottomNavVisible = "true"
     return () => { delete document.documentElement.dataset.bottomNavVisible }
   }, [])
+  // The tabs depend on the role, so they wait for the first read instead of changing under a finger.
+  if (role === null) return null
+  const tabs = role === "player" ? playerItems : items
 
   return <nav aria-label={tx("Navegación del torneo")} data-bottom-nav-visible="true" className={`${styles.theme} ${styles.bottomNav} personal-matches-bottom-nav fixed bottom-0 left-1/2 z-50 -translate-x-1/2 shadow-[0_-6px_18px_rgba(0,0,0,0.06)] backdrop-blur`}>
-    <div className={`app-bottom-nav-grid ${styles.navGrid}`}>
-      {items.map((item) => {
+    <div className={`app-bottom-nav-grid ${styles.navGrid}`} style={role === "player" ? { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } : undefined}>
+      {tabs.map((item) => {
         const href = `${root}${item.path}`
         const active = pathname === href
         // These screens are empty shells, so they are fetched ahead: changing tab does not wait for the server.

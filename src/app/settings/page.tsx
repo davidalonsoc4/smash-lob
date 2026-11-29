@@ -311,7 +311,7 @@ function AccountDataSection() {
   )
 }
 function SpectatorSettingsPage() {
-  const { canView: showTournaments } = useTournamentAccess()
+  const { canManage: showTournamentSounds } = useTournamentAccess()
   const { tx } = useI18n()
 
   const { t } = useI18n()
@@ -362,7 +362,7 @@ function SpectatorSettingsPage() {
           <LanguageSwitcher />
         </SettingsStaticRow>
         <AppearanceSettingsLink />
-        {showTournaments ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={showTournaments ? tx("Personaliza y prueba los avisos de las rondas de tus torneos.") : ""} icon="notifications" /> : null}
+        {showTournamentSounds ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={tx("Personaliza y prueba los avisos de las rondas de tus torneos.")} icon="notifications" /> : null}
       </SettingsSection>
       <SettingsSection
         title={tx("Mis Competiciones")}
@@ -459,7 +459,7 @@ export default function SettingsPage() {
   return <PlayerSettingsPage />
 }
 function CompetitionSettingsPage({ allowCreation }: { allowCreation: boolean }) {
-  const { canView: showTournaments, canCreate: canCreateTournament } = useTournamentAccess()
+  const { canView: showTournaments, canManage: showTournamentSounds, canCreate: canCreateTournament } = useTournamentAccess()
   const { tx, t } = useI18n()
   const { currentUser } = useCurrentUser()
   const { canCreateLeagues, isSuperuser, isAppAdmin } = useLeagueAccess()
@@ -474,7 +474,7 @@ function CompetitionSettingsPage({ allowCreation }: { allowCreation: boolean }) 
         <SettingsLinkRow href="/settings/profile" id="account" title={t.settings.myProfileTitle} description={t.settings.myProfileDescription} leading={<PlayerAvatar player={currentUser} size="md" />} />
         <SettingsStaticRow id="language" title={t.settings.language} description={t.settings.languageDescription} leading={<SettingsSectionIcon name="language" />}><LanguageSwitcher /></SettingsStaticRow>
         <AppearanceSettingsLink />
-        {showTournaments ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={showTournaments ? tx("Personaliza y prueba los avisos de las rondas de tus torneos.") : ""} icon="notifications" /> : null}
+        {showTournamentSounds ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={tx("Personaliza y prueba los avisos de las rondas de tus torneos.")} icon="notifications" /> : null}
         <SettingsLinkRow href="/settings/notifications" id="notifications" title={tx("Notificaciones")} description={tx("Activa push y elige qué avisos quieres recibir en este dispositivo.")} icon="notifications" />
       </SettingsSection>
       <SettingsSection title={tx("Competiciones")} description={showTournaments ? tx("Consulta tus ligas y torneos o entra en una liga mediante invitación.") : ""}>
@@ -507,7 +507,7 @@ function TournamentManagementSettingsSection({ tournamentId }: { tournamentId: s
   )
 }
 function PlayerSettingsPage({ tournamentId }: { tournamentId?: string }) {
-  const { canView: showTournaments } = useTournamentAccess()
+  const { canView: showTournaments, canManage: showTournamentSounds, isPlayerOf, isListResolved } = useTournamentAccess()
   const { tx } = useI18n()
   const { t } = useI18n()
   const { currentUser } = useCurrentUser()
@@ -525,6 +525,8 @@ function PlayerSettingsPage({ tournamentId }: { tournamentId?: string }) {
   } = useLeagueAccess()
   const router = useRouter()
   const isTournamentContext = Boolean(tournamentId)
+  // Invitations and management are not offered to whoever only follows the tournament.
+  const managesTournament = Boolean(tournamentId) && isListResolved && !isPlayerOf(tournamentId!)
   const activeMembership = getMembershipForLeague(activeLeague.id)
   const hasAdminRole = hasLeagueAdminRole(activeLeague.id)
   const experienceMode = getLeagueExperienceMode(activeLeague.id)
@@ -609,7 +611,7 @@ function PlayerSettingsPage({ tournamentId }: { tournamentId?: string }) {
           <LanguageSwitcher />
         </SettingsStaticRow>
         <AppearanceSettingsLink />
-        {showTournaments ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={showTournaments ? tx("Personaliza y prueba los avisos de las rondas de tus torneos.") : ""} icon="notifications" /> : null}
+        {showTournamentSounds ? <SettingsLinkRow href="/settings/sounds" id="sounds" title={tx("Sonidos y avisos")} description={tx("Personaliza y prueba los avisos de las rondas de tus torneos.")} icon="notifications" /> : null}
         <SettingsLinkRow
           href="/settings/notifications"
           id="notifications"
@@ -706,8 +708,8 @@ function PlayerSettingsPage({ tournamentId }: { tournamentId?: string }) {
           icon="activity"
         />
       </SettingsSection> : null}
-      {isTournamentContext && tournamentId ? <SettingsSection title={tx("Invitaciones")}><div className="p-3"><TournamentShareButton tournamentId={tournamentId} inline /></div></SettingsSection> : null}
-      {isTournamentContext && tournamentId ? <TournamentManagementSettingsSection tournamentId={tournamentId} /> : hasAdminRole || isSuperuser || isAppAdmin ? (
+      {managesTournament && tournamentId ? <SettingsSection title={tx("Invitaciones")}><div className="p-3"><TournamentShareButton tournamentId={tournamentId} inline /></div></SettingsSection> : null}
+      {isTournamentContext && tournamentId ? managesTournament ? <TournamentManagementSettingsSection tournamentId={tournamentId} /> : null : hasAdminRole || isSuperuser || isAppAdmin ? (
         <SettingsSection
           title={tx("Administración")}
           description={tx("Herramientas que dependen de tus permisos actuales.")}

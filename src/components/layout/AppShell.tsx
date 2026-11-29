@@ -316,6 +316,7 @@ export function AppShell({ children }: AppShellProps) {
         isAppAdmin,
         tournamentsVisible: tournamentAccess.canView,
         canCreateTournaments: tournamentAccess.canCreate,
+        tournamentsPlayerOnly: tournamentAccess.canView && !tournamentAccess.canManage,
         avatarLabEnabled: isAvatarLabEnabled() && (canAccessAdmin || settingsOpenedFromCompetition),
         availabilityRecommendationsEnabled:
           activeRoundSettings?.availabilityRecommendationsEnabled === true,

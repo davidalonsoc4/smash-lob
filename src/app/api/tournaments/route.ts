@@ -11,7 +11,7 @@ import { getServerLeagueViewer } from "@/lib/serverLeagueAccess"
 import { getTournamentLeagueRoster } from "@/lib/serverTournamentLeagueRoster"
 import { getRecommendedRapidRounds, planRapidTournament } from "@/lib/tournamentConfiguration"
 import { requireRapidTournamentCreator } from "@/lib/serverRapidTournaments"
-import { readAdministeredTournamentIds } from "@/lib/serverTournamentAdmins"
+import { readAdministeredTournamentIds, readPlayerVisibleTournamentIds } from "@/lib/serverTournamentAdmins"
 import { canCreateTournaments } from "@/lib/tournamentPermissions"
 import { normalizeStoredImageUrl } from "@/lib/serverImageValidation"
 import { fixedTeamsFromPlayers, generateFixedAmericanaFixtures } from "@/lib/fixedRapidTournament"
@@ -36,17 +36,21 @@ export async function GET(request: Request) {
     .select("tournament_id").eq("user_id", auth.actor.user.id)
   if (participantError && !isMissingAccountLinkSchema(participantError)) return NextResponse.json({ error: "tournaments_read_failed" }, { status: 500, headers: { "Cache-Control": "no-store" } })
   const participantIds = [...new Set((participantRows ?? []).map((row) => row.tournament_id))]
-  const administered = await readAdministeredTournamentIds(auth.actor.supabase, auth.actor.user.id, participantIds)
-  if (administered.error) return NextResponse.json({ error: "tournaments_read_failed" }, { status: 500, headers: { "Cache-Control": "no-store" } })
+  const [administered, open] = await Promise.all([
+    readAdministeredTournamentIds(auth.actor.supabase, auth.actor.user.id, participantIds),
+    readPlayerVisibleTournamentIds(auth.actor.supabase, participantIds),
+  ])
+  if (administered.error || open.error) return NextResponse.json({ error: "tournaments_read_failed" }, { status: 500, headers: { "Cache-Control": "no-store" } })
+  const sharedIds = [...new Set([...administered.ids, ...open.ids])]
   let query = auth.actor.supabase
     .from("rapid_tournaments")
     .select("id,name,description,starts_at,status,created_at,finished_at,created_by_user_id,source_league_id,source_season_id")
-  query = administered.ids.length
-    ? query.or(`created_by_user_id.eq.${auth.actor.user.id},id.in.(${administered.ids.join(",")})`)
+  query = sharedIds.length
+    ? query.or(`created_by_user_id.eq.${auth.actor.user.id},id.in.(${sharedIds.join(",")})`)
     : query.eq("created_by_user_id", auth.actor.user.id)
   const { data, error } = await query.order("starts_at", { ascending: false }).limit(50)
   if (error) return NextResponse.json({ error: "tournaments_read_failed" }, { status: 500, headers: { "Cache-Control": "no-store" } })
-  return NextResponse.json({ tournaments: (data ?? []).map((item) => ({ id: item.id, name: item.name, description: item.description, startsAt: item.starts_at, status: item.status, createdAt: item.created_at, finishedAt: item.finished_at, sourceLeagueId: item.source_league_id, sourceSeasonId: item.source_season_id, role: item.created_by_user_id === auth.actor.user.id ? "creator" : "admin" })) }, { headers: { "Cache-Control": "no-store" } })
+  return NextResponse.json({ tournaments: (data ?? []).map((item) => ({ id: item.id, name: item.name, description: item.description, startsAt: item.starts_at, status: item.status, createdAt: item.created_at, finishedAt: item.finished_at, sourceLeagueId: item.source_league_id, sourceSeasonId: item.source_season_id, role: item.created_by_user_id === auth.actor.user.id ? "creator" : administered.ids.includes(item.id) ? "admin" : "player" })) }, { headers: { "Cache-Control": "no-store" } })
 }
 export async function POST(request: Request) {
   const rateLimited = await enforceRequestRateLimit({ request, scope: "rapid_tournaments_create", limit: 10, windowMs: 60 * 60_000 })

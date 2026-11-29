@@ -6,7 +6,7 @@ import styles from "./Tournament.module.css"
 const signed = (value: number) => value > 0 ? `+${value}` : String(value)
 
 // Everything a phone needs fits without sideways scrolling: the record goes under each name.
-export function RapidStandingsTable({ title, subtitle, rows, restsOf, openRound, dynamic, fixed }: { title: string; subtitle: string; rows: RankingRow[]; restsOf: (playerId: string) => RankingRests; openRound?: number; dynamic: boolean; fixed: boolean }) {
+export function RapidStandingsTable({ title, subtitle, rows, restsOf, openRound, dynamic, fixed, selfId }: { title: string; subtitle: string; rows: RankingRow[]; restsOf: (playerId: string) => RankingRests; openRound?: number; dynamic: boolean; fixed: boolean; selfId?: string }) {
   const { tx, locale } = useI18n()
   const [won, drawn, lost] = tx("V/E/D").split("/")
   const decimal = new Intl.NumberFormat(locale === "eu" ? "eu-ES" : locale === "en" ? "en-GB" : "es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -24,7 +24,7 @@ export function RapidStandingsTable({ title, subtitle, rows, restsOf, openRound,
         {showRests ? <th className={styles.standingRests}>{tx("Descansos")}</th> : null}
         <th className={styles.standingScore}>{dynamic ? <><span aria-hidden="true">{tx("Rend.")}</span><span className="sr-only">{tx("Rendimiento")}</span></> : tx("% medio")}</th>
       </tr></thead>
-      <tbody>{ranked.map(({ row, rests }) => { const total = rests.done + Number(rests.now) + rests.pending; return <tr key={row.id} className={row.position === 1 ? styles.standingLeader : undefined}>
+      <tbody>{ranked.map(({ row, rests }) => { const total = rests.done + Number(rests.now) + rests.pending, own = Boolean(selfId && row.playerIds.includes(selfId)); return <tr key={row.id} className={[row.position === 1 ? styles.standingLeader : "", own ? styles.standingSelf : ""].filter(Boolean).join(" ") || undefined} aria-current={own || undefined}>
         <td className={styles.standingPosition}>{row.position}</td>
         <td>
           {row.names.map((name, index) => <span key={index} className={styles.standingName}>{name}</span>)}

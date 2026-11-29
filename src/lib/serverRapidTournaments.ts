@@ -21,31 +21,45 @@ export async function requireRapidTournamentCreator(tournamentId: unknown) {
   if (!data) return { ok: false as const, status: 404, error: "tournament_not_found" }
   return { ok: true as const, actor: auth.actor, tournamentId: id }
 }
+const hidden = { ok: false as const, status: 404, error: "tournament_not_found" }
+const lookupFailed = { ok: false as const, status: 500, error: "tournament_lookup_failed" }
+
 /**
- * Seeing and running a tournament: whoever created it, plus the linked participants who
- * administer it. Everyone else gets the same answer as for a tournament that does not exist.
- * Writes pass `ownerUserId` to the database, whose functions check tournament ownership.
+ * Following a tournament: whoever created it, the linked participants who administer it
+ * and, once it is opened to them, the rest of its linked participants. Everyone else gets
+ * the same answer as for a tournament that does not exist.
  */
-export async function requireRapidTournamentManager(tournamentId: unknown) {
+export async function requireRapidTournamentViewer(tournamentId: unknown) {
   const id = validateUuid(tournamentId)
-  if (!id) return { ok: false as const, status: 404, error: "tournament_not_found" }
+  if (!id) return hidden
   const auth = await requireAuthenticatedAppUser()
   if (!auth.ok) return auth
-  const { data, error } = await auth.actor.supabase.from("rapid_tournaments")
-    .select("id,created_by_user_id,source_league_id").eq("id", id).maybeSingle()
-  if (error) return { ok: false as const, status: 500, error: "tournament_lookup_failed" }
-  if (!data) return { ok: false as const, status: 404, error: "tournament_not_found" }
-  const found = { ok: true as const, actor: auth.actor, tournamentId: id, ownerUserId: data.created_by_user_id as string, sourceLeagueId: (data.source_league_id ?? null) as string | null }
-  if (data.created_by_user_id === auth.actor.user.id) return { ...found, role: "creator" as const }
+  // Every column, so the read also works before the player visibility one is installed.
+  const { data, error } = await auth.actor.supabase.from("rapid_tournaments").select("*").eq("id", id).maybeSingle()
+  if (error) return lookupFailed
+  if (!data) return hidden
+  const found = { ok: true as const, actor: auth.actor, tournamentId: id, ownerUserId: data.created_by_user_id as string, sourceLeagueId: (data.source_league_id ?? null) as string | null, playersCanView: data.players_can_view === true }
+  if (data.created_by_user_id === auth.actor.user.id) return { ...found, role: "creator" as const, playerId: null }
   const participant = await auth.actor.supabase.from("rapid_tournament_players").select("id")
     .eq("tournament_id", id).eq("user_id", auth.actor.user.id).maybeSingle()
-  if (participant.error && isMissingPlayerAccountColumn(participant.error)) return { ok: false as const, status: 404, error: "tournament_not_found" }
-  if (participant.error) return { ok: false as const, status: 500, error: "tournament_lookup_failed" }
-  if (!participant.data) return { ok: false as const, status: 404, error: "tournament_not_found" }
+  if (participant.error && isMissingPlayerAccountColumn(participant.error)) return hidden
+  if (participant.error) return lookupFailed
+  if (!participant.data) return hidden
+  const playerId = participant.data.id as string
   const admins = await readTournamentAdmins(auth.actor.supabase, { id, sourceLeagueId: found.sourceLeagueId }, [auth.actor.user.id])
-  if (admins.error) return { ok: false as const, status: 500, error: "tournament_lookup_failed" }
-  if (!admins.manual.has(auth.actor.user.id) && !admins.inherited.has(auth.actor.user.id)) return { ok: false as const, status: 404, error: "tournament_not_found" }
-  return { ...found, role: "admin" as const }
+  if (admins.error) return lookupFailed
+  if (admins.manual.has(auth.actor.user.id) || admins.inherited.has(auth.actor.user.id)) return { ...found, role: "admin" as const, playerId }
+  return found.playersCanView ? { ...found, role: "player" as const, playerId } : hidden
+}
+
+/**
+ * Running a tournament: only its creator and admins. Writes pass `ownerUserId` to the
+ * database, whose functions check tournament ownership.
+ */
+export async function requireRapidTournamentManager(tournamentId: unknown) {
+  const access = await requireRapidTournamentViewer(tournamentId)
+  if (!access.ok) return access
+  return access.role === "player" ? hidden : { ...access, role: access.role }
 }
 export function mapTournamentData(
   actor: AuthenticatedAppUser,
@@ -89,7 +103,7 @@ export function mapTournamentData(
           startsAt: tournamentResult.data.starts_at,
           courtNames: [tournamentResult.data.court_one_name, tournamentResult.data.court_two_name, tournamentResult.data.court_three_name, tournamentResult.data.court_four_name].slice(0, tournamentResult.data.court_count),
           status: tournamentResult.data.status,
-          createdByUserId: tournamentResult.data.created_by_user_id,
+          ...(canManage ? { createdByUserId: tournamentResult.data.created_by_user_id } : {}),
           createdAt: tournamentResult.data.created_at,
           startedAt: tournamentResult.data.started_at,
           finishedAt: tournamentResult.data.finished_at,

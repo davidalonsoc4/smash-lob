@@ -9,7 +9,8 @@ import { GET as listMembers } from "@/app/api/tournaments/[id]/members/route"
 import { PATCH as changeMember } from "@/app/api/tournaments/[id]/members/[playerId]/route"
 import { GET as listTournaments, POST as createTournament } from "@/app/api/tournaments/route"
 import { GET as listPeople } from "@/app/api/tournaments/people/route"
-import { requireRapidTournamentManager } from "@/lib/serverRapidTournaments"
+import { PATCH as changeVisibility } from "@/app/api/tournaments/[id]/visibility/route"
+import { requireRapidTournamentManager, requireRapidTournamentViewer } from "@/lib/serverRapidTournaments"
 import { canCreateTournaments } from "@/lib/tournamentPermissions"
 
 const tournamentId = "47b0b645-4790-491f-8f15-b1fe8bf8be13"
@@ -18,20 +19,26 @@ const playerId = (n: number) => `a2bd4f89-621c-4be5-9e4f-00000000000${n}`
 type Row = Record<string, unknown>
 let tables: Record<string, Row[]>
 let missingTables: string[]
+let missingColumns: string[]
 
 /** Just enough of the query builder, over in-memory rows, to exercise the real permission queries. */
 function query(table: string) {
   const filters: Array<(row: Row) => boolean> = []
   let removing = false
+  let changes: Row | null = null
+  let missingColumn = ""
   const result = () => {
     if (missingTables.includes(table)) return { data: null, error: { code: "PGRST205", message: `Could not find the table 'public.${table}'` } }
+    if (missingColumn) return { data: null, error: { code: "42703", message: `column ${table}.${missingColumn} does not exist` } }
     const matched = (tables[table] ?? []).filter((row) => filters.every((filter) => filter(row)))
     if (removing) tables[table] = tables[table].filter((row) => !matched.includes(row))
+    if (changes) for (const row of matched) Object.assign(row, changes)
     return { data: matched, error: null }
   }
   const builder = {
     select: () => builder, order: () => builder, limit: () => builder,
-    eq: (column: string, value: unknown) => { filters.push((row) => row[column] === value); return builder },
+    eq: (column: string, value: unknown) => { if (missingColumns.includes(column)) missingColumn = column; filters.push((row) => row[column] === value); return builder },
+    update: (values: Row) => { const absent = Object.keys(values).find((column) => missingColumns.includes(column)); if (absent) missingColumn = absent; else changes = values; return builder },
     in: (column: string, values: unknown[]) => { filters.push((row) => values.includes(row[column])); return builder },
     or: (expression: string) => {
       const owner = /created_by_user_id\.eq\.([^,]+)/.exec(expression)?.[1]
@@ -61,6 +68,7 @@ const visibleTo = async (id: string) => { signIn(id); return ((await (await list
 beforeEach(() => {
   vi.clearAllMocks()
   missingTables = []
+  missingColumns = []
   tables = {
     rapid_tournaments: [
       { id: tournamentId, created_by_user_id: "owner", source_league_id: "league", name: "Torneo", starts_at: "2027-01-01T09:00:00Z" },
@@ -165,6 +173,52 @@ describe("tournament permissions", () => {
     expect(await visibleTo("manual")).toEqual([])
     signIn("owner")
     expect((await change(1, "admin")).status).toBe(503)
+  })
+
+  const setVisibility = (playersCanView: unknown) => changeVisibility(new Request("http://localhost", { method: "PATCH", body: JSON.stringify({ playersCanView }), headers: { "Content-Type": "application/json" } }), params)
+
+  it("opens a tournament to its linked participants, read only, until it is closed again", async () => {
+    signIn("owner")
+    expect((await setVisibility(true)).status).toBe(200)
+    expect(await visibleTo("player")).toEqual([[tournamentId, "player"]])
+    await expect(requireRapidTournamentViewer(tournamentId)).resolves.toMatchObject({ ok: true, role: "player", playerId: playerId(1) })
+    await expect(requireRapidTournamentManager(tournamentId)).resolves.toMatchObject({ ok: false, status: 404 })
+    expect((await listMembers(new Request("http://localhost"), params)).status).toBe(404)
+    expect((await change(1, "admin")).status).toBe(404)
+    expect((await setVisibility(false)).status).toBe(404)
+    for (const outsider of ["stranger", "outside-admin"]) {
+      expect(await visibleTo(outsider)).toEqual([])
+      await expect(requireRapidTournamentViewer(tournamentId)).resolves.toMatchObject({ ok: false, status: 404 })
+    }
+    expect(await visibleTo("manual")).toEqual([[tournamentId, "admin"]])
+    expect((await setVisibility(false)).status).toBe(200)
+    expect(await visibleTo("player")).toEqual([])
+    await expect(requireRapidTournamentViewer(tournamentId)).resolves.toMatchObject({ ok: false, status: 404 })
+  })
+
+  it("keeps players out while a tournament has not been opened", async () => {
+    signIn("player")
+    await expect(requireRapidTournamentViewer(tournamentId)).resolves.toMatchObject({ ok: false, status: 404 })
+  })
+
+  it("rejects anything but a yes or a no for player visibility", async () => {
+    signIn("owner")
+    expect((await setVisibility("yes")).status).toBe(400)
+    expect((await setVisibility(undefined)).status).toBe(400)
+  })
+
+  it("keeps managers working while the visibility column is not installed", async () => {
+    missingColumns = ["players_can_view"]
+    expect(await visibleTo("player")).toEqual([])
+    expect(await visibleTo("manual")).toEqual([[tournamentId, "admin"]])
+    signIn("owner")
+    expect((await setVisibility(true)).status).toBe(503)
+  })
+
+  it("adds player visibility closed by default, without opening the table", () => {
+    const sql = readFileSync("supabase/migrations/20261129190000_tournament_player_view.sql", "utf8").toLowerCase().replace(/^--.*$/gm, "")
+    expect(sql).toContain("add column if not exists players_can_view boolean not null default false")
+    expect(sql).not.toMatch(/grant|create policy|disable row level security/)
   })
 
   it("keeps the admins table closed to everything but the backend", () => {

@@ -15,6 +15,8 @@ export type SettingsSearchCapabilities = {
   /** The account organises or administers some tournament; without it they are never mentioned. */
   tournamentsVisible?: boolean
   canCreateTournaments?: boolean
+  /** Only follows tournaments run by others, so their sounds are not offered. */
+  tournamentsPlayerOnly?: boolean
   /** Settings opened from Mis Competiciones: no league is selected, so only personal and global tools apply. */
   competitionContext?: boolean
 }
@@ -844,7 +846,7 @@ export function buildSettingsSearchEntries(
       ]
 
   const showTournaments = areTournamentsEnabled() && Boolean(capabilities.tournamentsVisible || capabilities.canCreateTournaments)
-  return Array.from(new Set(ids)).filter(id => id === "sounds" ? showTournaments : id !== "organizeTournament" || showTournaments && Boolean(capabilities.canCreateTournaments)).map((id) => {
+  return Array.from(new Set(ids)).filter(id => id === "sounds" ? showTournaments && !capabilities.tournamentsPlayerOnly : id !== "organizeTournament" || showTournaments && Boolean(capabilities.canCreateTournaments)).map((id) => {
     const item = source[id]
 
     return {

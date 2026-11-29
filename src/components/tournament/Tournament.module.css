@@ -139,3 +139,7 @@
 .page:has(.soundFab) { padding-bottom: 4rem; }
 .soundPanel { display: grid; gap: .75rem; min-width: 0; }
 .soundPanel .audioHeading h2 { font-size: .875rem; letter-spacing: 0; }
+/* The reader's own row, marked beyond colour with a bar on its first cell. */
+.standingSelf { background: color-mix(in srgb, var(--t-accent) 22%, var(--t-surface)); }
+.standingSelf td:first-child { box-shadow: inset .25rem 0 0 var(--t-accent); }
+.standingSelf .standingRecord { color: var(--t-text); }

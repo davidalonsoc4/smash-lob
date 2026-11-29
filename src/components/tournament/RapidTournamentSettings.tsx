@@ -6,15 +6,17 @@ import { useRouter } from "next/navigation"
 import { BackButton } from "@/components/ui/BackButton"
 import { AppCard } from "@/components/ui/AppCard"
 import { TournamentShareButton } from "@/components/tournament/TournamentShareButton"
+import { TournamentPlayerViewCard } from "@/components/tournament/TournamentPlayerViewCard"
 import { useI18n } from "@/i18n/I18nProvider"
 import { requestTournamentListRefresh } from "@/lib/appRefreshEvents"
 import { disableRapidAudio } from "@/lib/rapidTournamentAudio"
-import { isTournamentManager } from "@/lib/tournamentPermissions"
+import { isTournamentManager, type TournamentViewerRole } from "@/lib/tournamentPermissions"
 
 type TournamentSettingsData = {
   traditional?: { results: unknown[] } | null
-  access: { role: "creator" | "admin" }
+  access: { role: TournamentViewerRole }
   canDuplicate?: boolean
+  playersCanView?: boolean
   tournament: { id: string; name: string; status: "draft" | "in_progress" | "finished" }
   matches: Array<{ scoreA: number | null; scoreB: number | null }>
 }
@@ -39,6 +41,9 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
       .catch(() => { if (!controller.signal.aborted) setLoadingError(true) })
     return () => controller.abort()
   }, [tournamentId])
+
+  const isPlayer = data?.access.role === "player"
+  useEffect(() => { if (isPlayer) router.replace(`/tournaments/${encodeURIComponent(tournamentId)}`) }, [isPlayer, router, tournamentId])
 
   async function deleteTournament() {
     if (!data || data.tournament.status !== "finished" || deleting) return
@@ -82,7 +87,7 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
   }
 
   const fallbackHref = `/tournaments/${encodeURIComponent(tournamentId)}`
-  if (!data) {
+  if (!data || isPlayer) {
     return (
       <div className="compact-page space-y-3">
         <BackButton fallbackHref={fallbackHref} returnToParam="returnTo" label={tx("Competiciones")} />
@@ -110,9 +115,10 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
         <h1 className="type-page-title mt-0.5 text-xl font-black tracking-tight">{tx("Ajustes del torneo")}</h1>
         <p className="mt-1 text-sm font-semibold text-neutral-600">{data.tournament.name} · {statusLabel}</p>
       </header>
+      {canManage ? <TournamentPlayerViewCard tournamentId={tournamentId} initial={data.playersCanView === true} /> : null}
       {canManage ? <AppCard accentStrip>
         <p className="type-panel-title font-black">{tx("Personas y accesos")}</p>
-        <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">{tx("Consulta las cuentas vinculadas y decide quién puede ver y gestionar este torneo.")}</p>
+        <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">{tx("Consulta las cuentas vinculadas y decide quién puede gestionar este torneo.")}</p>
         <Link href={`/tournaments/${tournamentId}/settings/people`} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl border border-neutral-200 bg-white px-3 text-center text-sm font-black text-neutral-900 active:bg-neutral-100">{tx("Gestionar accesos")}</Link>
       </AppCard> : null}
       {canManage ? <AppCard accentStrip>

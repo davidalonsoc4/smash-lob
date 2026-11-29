@@ -3,6 +3,9 @@
 const snapshots = new Map<string, unknown>()
 const pending = new Map<string, Promise<TournamentRead>>()
 const MAX_SNAPSHOTS = 8
+// The role outlives forgotten snapshots, so the tabs do not blink while a change is read.
+const roles = new Map<string, string>()
+const roleListeners = new Set<() => void>()
 
 export type TournamentRead = { ok: true; data: unknown } | { ok: false; status: number }
 
@@ -12,9 +15,21 @@ export function readTournamentSnapshot<T>(account: string | null | undefined, to
   return account ? (snapshots.get(keyFor(account, tournamentId)) as T | undefined) ?? null : null
 }
 
+export function subscribeTournamentRole(listener: () => void) {
+  roleListeners.add(listener)
+  return () => { roleListeners.delete(listener) }
+}
+
+/** This account's role in a tournament already read, or null before the first read. */
+export function readTournamentRole(account: string | null | undefined, tournamentId: string) {
+  return roles.get(keyFor(account, tournamentId)) ?? null
+}
+
 export function rememberTournamentSnapshot(account: string | null | undefined, tournamentId: string, data: unknown) {
-  if (!account) return
   const key = keyFor(account, tournamentId)
+  const role = (data as { access?: { role?: string } } | null)?.access?.role ?? ""
+  if (roles.get(key) !== role) { roles.set(key, role); roleListeners.forEach((listener) => listener()) }
+  if (!account) return
   snapshots.delete(key)
   snapshots.set(key, data)
   if (snapshots.size > MAX_SNAPSHOTS) snapshots.delete(snapshots.keys().next().value!)

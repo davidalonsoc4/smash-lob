@@ -185,6 +185,7 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/tournaments/[id]/restart` | POST | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
 | `/api/tournaments/[id]/start` | POST | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
 | `/api/tournaments/[id]/traditional` | PATCH | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
+| `/api/tournaments/[id]/visibility` | PATCH | Protegido | requireRapidTournamentManager (authenticated creator or tournament admin) |
 | `/api/tournaments/people` | GET | Protegido | getServerLeagueActor / getServerLeagueViewer |
 | `/api/tournaments/sources` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/tutorials` | GET | Protegido | requireAuthenticatedAppUser |

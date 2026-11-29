@@ -1,5 +1,7 @@
 /** "creator" is whoever created the tournament; "admin" is a linked participant with that role. */
 export type TournamentRole = "creator" | "admin"
+/** "player" is any other linked participant, only while the tournament is open to its players. */
+export type TournamentViewerRole = TournamentRole | "player"
 
 export function canCreateTournaments(user: { isSuperuser?: boolean; canCreateLeagues?: boolean }) {
   return Boolean(user.isSuperuser || user.canCreateLeagues)

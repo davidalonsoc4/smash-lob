@@ -7,6 +7,10 @@ const LEAGUE_ADMIN_ROLES = ["creator", "admin"]
 export const isMissingTournamentAdminsTable = (error: { code?: string; message?: string } | null) =>
   Boolean(error && (error.code === "42P01" || error.code === "PGRST205") && /rapid_tournament_admins/i.test(error.message ?? ""))
 
+/** Before the column exists no tournament is open to its players. */
+export const isMissingPlayerViewColumn = (error: { code?: string; message?: string } | null) =>
+  Boolean(error && (error.code === "42703" || error.code === "PGRST204") && /players_can_view/i.test(error.message ?? ""))
+
 /**
  * Which of these linked participants administer a tournament: by hand, or because they
  * administer the league it was created from. Callers must only pass participant accounts.
@@ -42,4 +46,12 @@ export async function readAdministeredTournamentIds(supabase: Supabase, userId: 
     : { data: [], error: null }
   if (inherited.error) return { ids: [] as string[], error: true as const }
   return { ids: [...new Set<string>([...(manual.data ?? []).map((row) => row.tournament_id), ...(inherited.data ?? []).map((row) => row.id)])], error: false as const }
+}
+
+/** The tournaments, among those one account plays in, that are open to their players. */
+export async function readPlayerVisibleTournamentIds(supabase: Supabase, participantIds: string[]) {
+  if (!participantIds.length) return { ids: [] as string[], error: false as const }
+  const open = await supabase.from("rapid_tournaments").select("id").in("id", participantIds).eq("players_can_view", true)
+  if (open.error && !isMissingPlayerViewColumn(open.error)) return { ids: [] as string[], error: true as const }
+  return { ids: (open.data ?? []).map((row) => row.id as string), error: false as const }
 }

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server"
 import { requireAuthenticatedAppUser } from "@/lib/serverAuth"
 import { enforceRequestRateLimit } from "@/lib/serverRateLimit"
 import { parseJsonBody, validateUuid } from "@/lib/serverRequest"
-import { requireRapidTournamentManager } from "@/lib/serverRapidTournaments"
+import { requireRapidTournamentViewer } from "@/lib/serverRapidTournaments"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 export async function POST(request: Request, { params }: { params: Promise<{ code: string }> }) {
@@ -18,6 +18,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
   if (legacy?.error) return NextResponse.json({ error: "invite_claim_failed" }, { status: 500 })
   const tournamentId = shared.data ?? legacy?.data
   if (typeof tournamentId !== "string") return NextResponse.json({ error: "invite_not_available" }, { status: 409 })
-  const access = await requireRapidTournamentManager(tournamentId)
-  return NextResponse.json({ tournamentId, canView: access.ok }, { headers: { "Cache-Control": "no-store" } })
+  const access = await requireRapidTournamentViewer(tournamentId)
+  return NextResponse.json({ tournamentId, canView: access.ok, ...(access.ok ? { role: access.role } : {}) }, { headers: { "Cache-Control": "no-store" } })
 }
