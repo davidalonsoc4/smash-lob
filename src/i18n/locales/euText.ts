@@ -1257,7 +1257,7 @@ const EXACT_OVERRIDES = {
   "Pareja": "Bikotea",
   "Pareja 1": "1. bikotea",
   "Pareja 2": "2. bikotea",
-  "Pareja ganadora": "Bikote irabazlea",
+  "Rend.": "Errend.", "Puntos": "Puntuak", "Descansos cumplidos": "Egindako atsedenak", "Descansos pendientes": "Falta diren atsedenak", "Descansa en la ronda": "Atsedena txanda honetan:", "Ya descansado": "Atsedena eginda", "Pareja ganadora": "Bikote irabazlea",
   "Participaciones puntuales registradas durante la temporada.": "Denboraldian erregistratutako parte-hartze puntualak.",
   "Partido del cartel": "Kartelaren partida",
   "Partido finalizado · Puedes seguir escribiendo hasta": "Partida amaituta · Idazten jarrai dezakezu honaino",

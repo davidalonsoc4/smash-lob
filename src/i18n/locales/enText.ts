@@ -1260,7 +1260,7 @@ const EXACT_OVERRIDES = {
   "Pareja": "Pair",
   "Pareja 1": "Pair 1",
   "Pareja 2": "Pair 2",
-  "Pareja ganadora": "Winning pair",
+  "Rend.": "Rating", "Puntos": "Points", "Descansos cumplidos": "Rests taken", "Descansos pendientes": "Rests remaining", "Descansa en la ronda": "Rests in round", "Ya descansado": "Already rested", "Pareja ganadora": "Winning pair",
   "Participaciones puntuales registradas durante la temporada.": "One-off appearances recorded during the season.",
   "Partido del cartel": "Poster match",
   "Partido finalizado · Puedes seguir escribiendo hasta": "Match finished · You can keep writing until",

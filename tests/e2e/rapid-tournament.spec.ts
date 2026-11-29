@@ -531,7 +531,7 @@ test("configures 32 players with custom round times and refuses an overbooked re
   expect(submitted).toMatchObject({ playerCount: 32, courtNames: ["Pista 1", "Pista 2"], reservationMinutes: 90, preparationMinutes: 4, roundCount: 6, roundMinutes: 10, transitionMinutes: 2, accentColor: "#38bdf8", logoUrl: expect.stringMatching(/^data:image\/(webp|png);base64,/), source: { leagueId, seasonId } })
 })
 
-test("creates a dynamic Mexicano and generates only the next completed round", async ({ page }) => {
+test("creates a dynamic Mexicano and generates only the next completed round", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 393, height: 852 })
   await page.clock.setFixedTime(new Date("2026-10-16T12:00:00Z"))
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: { user: { name: "QA Mexicano", email: "qa-mexicano@example.test", image: null }, expires: "2099-01-01T00:00:00Z" } }))
@@ -609,6 +609,20 @@ test("creates a dynamic Mexicano and generates only the next completed round", a
   await expect(page.getByRole("columnheader", { name: "Rendimiento" })).toBeVisible()
   await expect(page.getByRole("columnheader", { name: "Descansos" })).toBeVisible()
   await expect(page.getByRole("row")).toHaveCount(13)
+  // Round 1 has all its results, so its rests are taken and the next ones are announced.
+  await expect(page.getByRole("img", { name: /Descansos cumplidos: 1 · Descansos pendientes: 1/ })).not.toHaveCount(0)
+  await expect(page.getByRole("img", { name: /Descansa en la ronda 2/ })).toHaveCount(4)
+  await expect(page.getByRole("listitem").filter({ hasText: "Descansa en la ronda 2" })).toBeVisible()
+  // The whole ranking fits the narrowest phone without scrolling sideways.
+  const phone = page.viewportSize()!
+  for (const width of [320, 393]) {
+    await page.setViewportSize({ width, height: 852 })
+    expect(await page.getByRole("table").evaluate((table) => table.getBoundingClientRect().right <= document.documentElement.clientWidth && table.scrollWidth <= table.parentElement!.clientWidth + 1)).toBe(true)
+    await page.screenshot({ path: testInfo.outputPath(`ranking-${width}.png`), scale: "css" })
+  }
+  const rankingAccessibility = await new AxeBuilder({ page }).include("main table").analyze()
+  expect(rankingAccessibility.violations.filter((item) => item.impact === "serious" || item.impact === "critical")).toEqual([])
+  await page.setViewportSize(phone)
   await page.getByRole("link", { name: "Rondas", exact: true }).click()
   await page.getByRole("button", { name: "Generar siguiente ronda", exact: true }).click()
   await expect(page.getByText("2/6 rondas", { exact: true })).toBeVisible()
@@ -630,6 +644,12 @@ test("creates a dynamic Mexicano and generates only the next completed round", a
   await expect(scores[1]).toBeFocused()
   for (const input of scores) await input.fill("14")
   await expect(prompt(2).getByRole("button", { name: "Guardar y generar ronda 3", exact: true })).toBeFocused()
+  // The winning pair is marked as soon as both scores are typed.
+  await expect(prompt(2).getByRole("img", { name: "Pareja ganadora" })).toHaveCount(0)
+  await scores[0].fill("23")
+  await expect(prompt(2).getByRole("img", { name: "Pareja ganadora" })).toHaveCount(1)
+  await page.screenshot({ path: testInfo.outputPath("round-prompt-winner.png"), scale: "css" })
+  await scores[0].fill("14")
   await page.screenshot({ path: test.info().outputPath("round-prompt-generate.png"), scale: "css" })
   await prompt(2).getByRole("button", { name: "Guardar y generar ronda 3", exact: true }).click()
   await expect.poll(() => apiMatches.length).toBe(6)

@@ -1,3 +1,9 @@
+## MC177 — Torneos rápidos, resultados y ranking en móvil
+- Estado: en validación para PRE (1.22.15-pre.3, 29/11/2026).
+- Alcance: ventana de resultados con cada pareja en dos líneas y copa para la ganadora; ranking sin desplazamiento lateral, sin partidos jugados y con descansos cumplidos, en curso y pendientes.
+- Gates: pruebas unitarias del ranking, Playwright móvil de torneos, lint, tipos, i18n, presupuestos y validate.
+- Fuera de alcance: tarjetas de partido de Inicio y Rondas, torneos tradicionales y fase 3.
+
 ## MC176 — Torneos rápidos, fase 2
 - Estado: en validación para PRE (29/11/2026).
 - Alcance: Inicio y En vivo en una sola pantalla, botón flotante de avisos y pantalla, pantalla encendida por defecto, refresco automático para los demás jugadores y anotación de resultados más rápida.

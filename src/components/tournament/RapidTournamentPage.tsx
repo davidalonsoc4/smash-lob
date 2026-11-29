@@ -17,6 +17,8 @@ import { tournamentAccentStyle } from "@/lib/tournamentStyles"
 import { calculateMexicanoStandings, predictMexicanoRests } from "@/lib/dynamicMexicano"
 import { calculateFixedRapidStandings, fixedTeamsFromPlayers, predictFixedRests } from "@/lib/fixedRapidTournament"
 import { TournamentMatchResult as MatchResult } from "./TournamentMatchResult"
+import { RapidStandingsTable } from "./RapidStandingsTable"
+import { buildRankingRows, getRankingRests } from "@/lib/tournamentRanking"
 import styles from "./Tournament.module.css"
 import { RapidTournamentLive } from "./RapidTournamentLive"
 import { disableRapidAudio, enableRapidAudio } from "@/lib/rapidTournamentAudio"
@@ -174,6 +176,10 @@ export function RapidTournamentPage({ tournamentId, view }: { tournamentId: stri
     const resting = restingIn(roundNumber)
     return <div className="space-y-2">{isDynamic && roundNumber > generatedRoundCount ? <p className={styles.help}>{tx("Partidos pendientes de generar")}</p> : matchCards(matchesByRound(roundNumber))}{resting?.length ? restBlock(resting, styles.panel) : null}</div>
   }
+  const rankingRests = getRankingRests(data.rounds.map((round) => {
+    const matches = matchesByRound(round.round)
+    return { round: round.round, restingIds: restingIn(round.round)?.map((player) => player.id) ?? [], scored: matches.length > 0 && matches.every((match) => match.scoreA !== null && match.scoreB !== null) }
+  }), tournament.status === "in_progress")
   const closePrompt = () => { dismissedRoundPrompts.add(promptKey); setDismissedPrompt(promptKey) }
   const finishPrompt = (mode: RapidRoundFollowUp["mode"]) => {
     if (mode === "finish") requestTournamentListRefresh()
@@ -233,8 +239,7 @@ export function RapidTournamentPage({ tournamentId, view }: { tournamentId: stri
       {canManage && canGenerateNextRound ? <button className={`${primaryClass} w-full`} disabled={busyAction !== ""} onClick={() => void performAction("next-round")}>{busyAction === "next-round" ? tx("Generando…") : tx("Generar siguiente ronda")}</button> : null}
     </> : null}
     {view === "standings" ? <>
-      <AppCard><p className="text-sm font-black">{complete ? tx("Clasificación final") : tx("Clasificación provisional")}</p><p className="mt-1 text-xs font-semibold text-neutral-500">{tx("Resultados registrados")} · {scoredMatches}/{isDynamic ? expectedMatchCount : configMatches}</p></AppCard>
-      <div className={`${styles.standingsTable} overflow-x-auto`}><table className="w-full min-w-[520px] border-collapse text-left text-xs"><thead><tr>{(isDynamic ? [tx("Pos."), tx(isFixed ? "Pareja" : "Jugador"), tx("PJ"), tx("Descansos"), tx("V/E/D"), tx("A favor"), tx("En contra"), tx("Dif."), tx("Rendimiento")] : [tx("Pos."), tx(isFixed ? "Pareja" : "Jugador"), tx("PJ"), tx("Victorias"), tx("A favor"), tx("En contra"), tx("% medio")]).map((label) => <th key={label} className="px-2 py-3 font-black">{label}</th>)}</tr></thead><tbody>{isDynamic ? mexicanoStandings.map((item) => <tr key={item.id} className={`${styles.standingRow} ${item.position === 1 ? styles.standingLeader : ""} font-semibold`}><td className="px-2 py-2.5">{item.position}</td><td className="px-2 py-2.5">{item.name}</td><td className="px-2 py-2.5">{item.played}</td><td className="px-2 py-2.5">{item.rests}</td><td className="px-2 py-2.5">{item.wins}/{item.draws}/{item.losses}</td><td className="px-2 py-2.5">{item.pointsFor}</td><td className="px-2 py-2.5">{item.pointsAgainst}</td><td className="px-2 py-2.5">{item.difference}</td><td className="px-2 py-2.5 tabular-nums">{item.rating.toFixed(2)}</td></tr>) : standings.map((item: RapidStanding) => <tr key={item.player} className={`${styles.standingRow} ${item.position === 1 ? styles.standingLeader : ""} font-semibold`}><td className="px-2 py-2.5">{item.position}</td><td className="px-2 py-2.5">{item.player}</td><td className="px-2 py-2.5">{item.played}/{data.players.length ? Math.ceil(configMatches * 4 / data.players.length) : 0}</td><td className="px-2 py-2.5">{item.wins}</td><td className="px-2 py-2.5">{item.pointsFor}</td><td className="px-2 py-2.5">{item.pointsAgainst}</td><td className="px-2 py-2.5 tabular-nums">{item.averagePercent.toFixed(2)}%</td></tr>)}</tbody></table></div>
+      <RapidStandingsTable title={complete ? tx("Clasificación final") : tx("Clasificación provisional")} subtitle={`${tx("Resultados registrados")} · ${scoredMatches}/${isDynamic ? expectedMatchCount : configMatches}`} rows={buildRankingRows({ players: data.players, matches: data.matches, dynamic: isDynamic, fixed: isFixed })} restsOf={rankingRests.of} openRound={rankingRests.openRound} dynamic={isDynamic} fixed={isFixed} />
       {champions.length ? <AppCard className="border-amber-300 bg-amber-50"><p className="text-xs font-black uppercase text-amber-900">{champions.length > 1 ? tx("Campeones") : tx("Campeón")}</p><p className="mt-1 text-lg font-black">{championNames.join(" · ")}</p></AppCard> : null}
     </> : null}
     {view === "players" ? <>

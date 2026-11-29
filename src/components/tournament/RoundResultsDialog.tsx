@@ -49,11 +49,17 @@ export function RoundResultsDialog({ tournamentId, followUp, matches, onClose, o
       <div className="flex items-center justify-between gap-2"><h2>{title}</h2><DialogCloseButton onClick={onClose} disabled={busy} /></div>
       <p className={styles.help}>{tx(mode === "generate" ? "Anota los resultados para generar la siguiente ronda. Después ya no podrás corregirlos." : mode === "finish" ? "Anota los resultados para cerrar el torneo. Después ya no podrás corregirlos." : "Anota los resultados de la ronda.")}</p>
       {matches.map((match) => {
-        const score = scoreOf(match), teams = [match.teamA.join(" / "), match.teamB.join(" / ")]
-        return <fieldset key={match.id} className={styles.resultsMatch}>
-          <legend className="type-caption font-black">{tx("Pista")} {match.court}</legend>
-          {teams.map((team, side) => <label key={side} className={styles.resultsTeam}><span>{team}</span><input aria-label={`${tx("Puntos de")} ${team}`} {...scoreFieldProps((value) => { setTyped((current) => { const next: Score = [...(current[match.id] ?? score)]; next[side] = value; return { ...current, [match.id]: next } }); setError("") })} disabled={busy} value={score[side]} /></label>)}
-        </fieldset>
+        const score = scoreOf(match), pairs = [match.teamA, match.teamB]
+        const typedScore = score[0].trim() && score[1].trim() ? parseTournamentPoints(Number(score[0]), Number(score[1])) : null
+        const winner = !typedScore || typedScore.a === typedScore.b ? -1 : typedScore.a > typedScore.b ? 0 : 1
+        return <div key={match.id} role="group" aria-labelledby={`results-court-${match.id}`} className={styles.resultsMatch}>
+          <div className={styles.resultsHeading}><span id={`results-court-${match.id}`}>{tx("Pista")} {match.court}</span><span aria-hidden="true">{tx("Puntos")}</span></div>
+          {pairs.map((names, side) => <label key={side} className={styles.resultsTeam}>
+            <span className={styles.resultsNames}>{names.map((name, index) => <span key={index}>{name}</span>)}</span>
+            <span className={styles.resultsTrophy}>{winner === side ? <svg role="img" aria-label={tx("Pareja ganadora")} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 3h8v6a4 4 0 0 1-8 0V3Zm0 2H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4M12 13v5m-4 3h8m-7-3h6v3H9z" /></svg> : null}</span>
+            <input aria-label={`${tx("Puntos de")} ${names.join(" / ")}`} {...scoreFieldProps((value) => { setTyped((current) => { const next: Score = [...(current[match.id] ?? score)]; next[side] = value; return { ...current, [match.id]: next } }); setError("") })} disabled={busy} value={score[side]} />
+          </label>)}
+        </div>
       })}
       {error ? <p role="alert" className="text-sm font-semibold text-red-700">{error}</p> : null}
       <button type="submit" data-score-submit className={`${styles.primary} w-full`} disabled={busy}>{busy ? tx("Guardando…") : action}</button>
