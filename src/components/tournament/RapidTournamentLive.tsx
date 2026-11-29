@@ -2,21 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useI18n } from "@/i18n/I18nProvider"
 import { buildRapidCues, getDueRapidCues, getRapidCueAnnouncement, getRapidLiveState, type RapidCue, type RapidRoundReleases } from "@/lib/rapidTournamentTiming"
 import { cancelRapidPlayback, disableRapidAudio, enableRapidAudio, playRapidAudio, playRapidCountdown, previewRapidAudio, rapidAudioEnabled, suspendRapidAudio, type RapidSpeech } from "@/lib/rapidTournamentAudio"
-import { loadRapidAudio, saveRapidAudio } from "@/lib/rapidAudioSettings"
+import { loadRapidAudio, loadRapidKeepAwake, saveRapidAudio, saveRapidKeepAwake } from "@/lib/rapidAudioSettings"
 import { translateLeagueText } from "@/i18n/leagueText"
 import { RapidAudioSettings } from "./RapidAudioSettings"
 import type { RapidTournamentConfig } from "@/lib/rapidTournament"
 import styles from "./Tournament.module.css"
 import Link from "next/link"
+import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialog"
 const speechMessage = (source: string, round?: number): RapidSpeech => Object.fromEntries((["es", "en", "eu"] as const).map((lang) => [lang, `${translateLeagueText(lang, source)}${round ? ` ${round}` : ""}`]))
 const testMessage = speechMessage("Prueba de sonido. Quedan dos minutos.")
-export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, rounds, plannedEnd, config, releases, generatedRounds, canManage }: { tournamentId: string; startedAt: string; clockOffset: number; rounds: Record<number, ReactNode>; plannedEnd: number; config: RapidTournamentConfig; releases?: RapidRoundReleases; generatedRounds: number; canManage: boolean }) {
+export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, rounds, plannedEnd, config, releases, canManage, actions }: { tournamentId: string; startedAt: string; clockOffset: number; rounds: Record<number, ReactNode>; plannedEnd: number; config: RapidTournamentConfig; releases?: RapidRoundReleases; canManage: boolean; actions?: ReactNode }) {
   const { tx, locale } = useI18n()
   const clock = useCallback(() => Date.now() + clockOffset, [clockOffset])
   const [now, setNow] = useState(clock)
   const [sound, setSound] = useState(() => rapidAudioEnabled(tournamentId))
   const [audioError, setAudioError] = useState(false)
-  const [keepAwake, setKeepAwake] = useState(false)
+  const [keepAwake, setKeepAwake] = useState(loadRapidKeepAwake)
+  const [panelOpen, setPanelOpen] = useState(false)
   const [awake, setAwake] = useState(false)
   const [wakeError, setWakeError] = useState("")
   const [settings, setSettings] = useState(loadRapidAudio)
@@ -77,8 +79,10 @@ export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, roun
       finally { requesting = false }
     }
     const visibility = () => { if (document.hidden) void lock?.release().catch(() => {}); else void acquire() }
-    void acquire(); document.addEventListener("visibilitychange", visibility)
-    return () => { cancelled = true; document.removeEventListener("visibilitychange", visibility); void lock?.release().catch(() => {}); setAwake(false) }
+    // Some browsers only grant the lock after a touch, so any tap retries a missing one.
+    const retry = () => { void acquire() }
+    void acquire(); document.addEventListener("visibilitychange", visibility); document.addEventListener("pointerdown", retry)
+    return () => { cancelled = true; document.removeEventListener("visibilitychange", visibility); document.removeEventListener("pointerdown", retry); void lock?.release().catch(() => {}); setAwake(false) }
   }, [keepAwake, active, tx])
   async function toggleSound() {
     if (sound) { disableRapidAudio(); setSound(false); return }
@@ -90,27 +94,34 @@ export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, roun
   const label = phase.phase === "preparation" ? tx("Preparación") : phase.phase === "transition" ? tx(phase.generalBreak ? "Descanso general" : "Pausa") : phase.phase === "ended" ? tx("Tiempo de juego terminado") : phase.phase === "waiting" ? `${tx("Esperando la ronda")} ${phase.round}` : `${tx("Ronda")} ${phase.round}`
   const remaining = `${String(Math.floor(phase.remaining / 60)).padStart(2, "0")}:${String(phase.remaining % 60).padStart(2, "0")}`
   const finishedRound = phase.phase === "transition" || phase.phase === "waiting" ? phase.round - 1 : phase.phase === "ended" ? config.rounds : 0
-  const showNext = active && phase.phase !== "waiting" && phase.round <= generatedRounds
   const time = (value: number) => new Intl.DateTimeFormat(locale === "eu" ? "eu-ES" : locale === "en" ? "en-GB" : "es-ES", { hour: "2-digit", minute: "2-digit" }).format(value)
   return <>
     <section className={`${styles.panel} ${styles.liveClock}`} aria-label={tx("Temporizador del torneo")}>
       <h2 className="type-panel-title font-black" aria-live="polite">{label}</h2>
       <p className={styles.liveDigits} role="timer" aria-label={tx("Tiempo restante")}>{remaining}</p>
-      <p className={styles.help}>{phase.phase === "preparation" ? tx("Preparad las pistas. La primera ronda empezará automáticamente.") : phase.phase === "transition" ? `${tx("Próxima ronda")} ${phase.round} · ${time(phase.until)}` : phase.phase === "playing" ? `${tx("Termina")} ${time(phase.until)} · ${phase.round}/${config.rounds}` : phase.phase === "waiting" ? tx(canManage ? "Anota los resultados y genera la ronda: el reloj arrancará solo." : "La ronda empezará cuando el organizador la genere.") : tx("Puedes seguir registrando resultados y finalizar desde Resumen.")}</p>
+      <p className={styles.help}>{phase.phase === "preparation" ? tx("Preparad las pistas. La primera ronda empezará automáticamente.") : phase.phase === "transition" ? `${tx("Próxima ronda")} ${phase.round} · ${time(phase.until)}` : phase.phase === "playing" ? `${tx("Termina")} ${time(phase.until)} · ${phase.round}/${config.rounds}` : phase.phase === "waiting" ? tx(canManage ? "Anota los resultados y genera la ronda: el reloj arrancará solo." : "La ronda empezará cuando el organizador la genere.") : tx(canManage ? "Puedes seguir registrando resultados y finalizar desde aquí." : "El organizador cerrará el torneo cuando estén todos los resultados.")}</p>
       <progress className={`${styles.progress} mt-3`} max={phase.duration || 1} value={active ? Math.max(0, phase.duration - phase.remaining) : 1} aria-label={tx("Progreso de la fase")} />
       <p className={`${styles.help} mt-3`}>{tx("Inicio real")} {time(Date.parse(startedAt))} · {tx("Fin previsto")} {time(phase.finish)}</p>
       {phase.finish > plannedEnd ? <p className={`${styles.help} mt-2`}>{tx("El fin previsto supera la hora original de la reserva.")}</p> : null}
     </section>
-    <section className={`${styles.panel} p-3 space-y-3`} aria-label={tx("Controles de seguimiento")}>
-      <div className="grid grid-cols-2 gap-2"><button className={styles.secondary} aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? tx("Silenciar avisos") : tx("Activar avisos")}</button><Link className={styles.secondary} href={`/settings/sounds?returnTo=${encodeURIComponent(`/tournaments/${tournamentId}/live`)}`}>{tx("Abrir en Ajustes")}</Link></div>
-      <RapidAudioSettings value={settings} previewDisabled={!sound} onPreview={() => previewRapidAudio(tournamentId, testMessage, locale, settings)} onChange={(value) => { cancelRapidPlayback(); setSettings(value); saveRapidAudio(value) }} />
-      <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold"><span>{tx("Evitar bloqueo durante Seguimiento")}</span><input type="checkbox" checked={keepAwake} disabled={!active} onChange={(event) => setKeepAwake(event.target.checked)} /></label>
-      {awake ? <p className={styles.help} role="status">{tx("Pantalla encendida mientras Seguimiento esté visible.")}</p> : null}
-      {wakeError ? <p className={styles.help} role="status">{wakeError}</p> : null}
-      {audioError ? <p className={styles.help} role="alert">{tx("No se ha podido activar el sonido. Pulsa Activar avisos para reintentarlo.")}</p> : null}
-      <p className={styles.help}>{tx("Tono y voz según el dispositivo. Los avisos requieren la app visible; con la pantalla bloqueada no están garantizados.")}</p>
-    </section>
+    {actions}
+    {active ? <><h2 className="type-panel-title font-black">{phase.phase === "playing" ? tx("En juego") : tx("Próximos partidos")} · {tx("Ronda")} {phase.round}</h2>{rounds[phase.round]}</> : null}
     {finishedRound > 0 ? <><h2 className="type-panel-title font-black">{tx("Resultados")} · {tx("Ronda")} {finishedRound}</h2>{rounds[finishedRound]}</> : null}
-    {showNext ? <><h2 className="type-panel-title font-black">{phase.phase === "playing" ? tx("En juego") : tx("Próximos partidos")} · {tx("Ronda")} {phase.round}</h2>{rounds[phase.round]}</> : null}
+    <button type="button" className={`${styles.soundFab} app-floating-control grid h-11 w-11 place-items-center rounded-full border border-neutral-200 bg-white/95 text-neutral-600 shadow-lg backdrop-blur transition active:scale-95`} aria-label={`${tx("Avisos y pantalla")} · ${tx(sound ? "Sonido activado" : "Sonido desactivado")}`} title={tx("Avisos y pantalla")} onClick={() => setPanelOpen(true)}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19Z" />{sound ? <path d="M15 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /> : <path d="m15.500 9.500 5 5m0-5-5 5" />}</svg>
+    </button>
+    {panelOpen ? <FloatingDialog open onClose={() => setPanelOpen(false)} title={tx("Avisos y pantalla")}>
+      <div className={`${styles.theme} ${styles.soundPanel}`}>
+        <div className="flex items-center justify-between gap-2"><h2>{tx("Avisos y pantalla")}</h2><DialogCloseButton onClick={() => setPanelOpen(false)} /></div>
+        <button className={`${sound ? styles.secondary : styles.primary} w-full`} aria-pressed={sound} onClick={() => void toggleSound()}>{sound ? tx("Silenciar avisos") : tx("Activar avisos")}</button>
+        {audioError ? <p className={styles.help} role="alert">{tx("No se ha podido activar el sonido. Pulsa Activar avisos para reintentarlo.")}</p> : null}
+        <RapidAudioSettings value={settings} previewDisabled={!sound} onPreview={() => previewRapidAudio(tournamentId, testMessage, locale, settings)} onChange={(value) => { cancelRapidPlayback(); setSettings(value); saveRapidAudio(value) }} />
+        <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold"><span>{tx("Mantener la pantalla encendida")}</span><input type="checkbox" checked={keepAwake} disabled={!active} onChange={(event) => { setKeepAwake(event.target.checked); saveRapidKeepAwake(event.target.checked); setWakeError("") }} /></label>
+        {awake ? <p className={styles.help} role="status">{tx("Pantalla encendida mientras el Inicio del torneo esté visible.")}</p> : null}
+        {wakeError && keepAwake ? <p className={styles.help} role="status">{wakeError}</p> : null}
+        <p className={styles.help}>{tx("Tono y voz según el dispositivo. Los avisos requieren la app visible; con la pantalla bloqueada no están garantizados.")}</p>
+        <Link className={styles.secondary} href={`/settings/sounds?returnTo=${encodeURIComponent(`/tournaments/${tournamentId}`)}`}>{tx("Abrir en Ajustes")}</Link>
+      </div>
+    </FloatingDialog> : null}
   </>
 }

@@ -31,7 +31,7 @@ for(const format of ["knockout","groups","groups_knockout"] as TraditionalFormat
     await page.getByRole("button",{name:"Volver a sortear",exact:true}).click()
     await expect.poll(()=>fixture.draws()).toBe(1)
     await page.getByRole("button",{name:"Iniciar torneo",exact:true}).click()
-    await expect(page).toHaveURL(new RegExp(`/tournaments/${id}/live$`))
+    await expect(page).toHaveURL(new RegExp(`/tournaments/${id}$`))
     await expect(page.getByRole("button",{name:"Volver a sortear",exact:true})).toHaveCount(0)
     for(let iteration=0;iteration<10&&!fixture.state().complete;iteration++){
       const ready=fixture.state().matches.filter(match=>match.state==="ready")
@@ -106,7 +106,7 @@ test("explicit group tie decisions unlock the final without changing sporting ra
   test.setTimeout(120000)
   const fixture=await installTraditionalFixture(page,"groups_knockout","dark")
   fixture.begin();fixture.prepareSchedule()
-  await page.goto(`/tournaments/${id}/live`)
+  await page.goto(`/tournaments/${id}`)
   for(const match of fixture.state().matches.filter(match=>match.stage==="group")){
     const card=page.locator(`[data-traditional-match="${match.id}"]`)
     await card.getByRole("button",{name:"Registrar resultado",exact:true}).click()

@@ -3,6 +3,7 @@ import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialo
 import { useI18n } from "@/i18n/I18nProvider"
 import type { RapidRoundFollowUp } from "@/lib/rapidRoundFollowUp"
 import { parseTournamentPoints } from "@/lib/tournamentResult"
+import { scoreFieldProps } from "./TournamentMatchResult"
 import styles from "./Tournament.module.css"
 
 type DialogMatch = { id: string; courtName: string; court: number; teamA: readonly string[]; teamB: readonly string[]; scoreA: number | null; scoreB: number | null }
@@ -44,18 +45,18 @@ export function RoundResultsDialog({ tournamentId, followUp, matches, onClose, o
     finally { setBusy(false) }
   }
   return <FloatingDialog open onClose={onClose} title={title} busy={busy}>
-    <form className={`${styles.theme} ${styles.resultsDialog}`} data-round-results={round} onSubmit={(event) => { event.preventDefault(); void submit() }}>
+    <form className={`${styles.theme} ${styles.resultsDialog}`} data-round-results={round} data-score-scope onSubmit={(event) => { event.preventDefault(); void submit() }}>
       <div className="flex items-center justify-between gap-2"><h2>{title}</h2><DialogCloseButton onClick={onClose} disabled={busy} /></div>
       <p className={styles.help}>{tx(mode === "generate" ? "Anota los resultados para generar la siguiente ronda. Después ya no podrás corregirlos." : mode === "finish" ? "Anota los resultados para cerrar el torneo. Después ya no podrás corregirlos." : "Anota los resultados de la ronda.")}</p>
       {matches.map((match) => {
         const score = scoreOf(match), teams = [match.teamA.join(" / "), match.teamB.join(" / ")]
         return <fieldset key={match.id} className={styles.resultsMatch}>
           <legend className="type-caption font-black">{tx("Pista")} {match.court}</legend>
-          {teams.map((team, side) => <label key={side} className={styles.resultsTeam}><span>{team}</span><input aria-label={`${tx("Puntos de")} ${team}`} className={`${styles.field} text-center text-xl font-black tabular-nums`} type="number" min="0" max="2147483647" step="1" inputMode="numeric" disabled={busy} value={score[side]} onChange={(event) => { const next: Score = [score[0], score[1]]; next[side] = event.target.value; setTyped((current) => ({ ...current, [match.id]: next })); setError("") }} /></label>)}
+          {teams.map((team, side) => <label key={side} className={styles.resultsTeam}><span>{team}</span><input aria-label={`${tx("Puntos de")} ${team}`} {...scoreFieldProps((value) => { setTyped((current) => { const next: Score = [...(current[match.id] ?? score)]; next[side] = value; return { ...current, [match.id]: next } }); setError("") })} disabled={busy} value={score[side]} /></label>)}
         </fieldset>
       })}
       {error ? <p role="alert" className="text-sm font-semibold text-red-700">{error}</p> : null}
-      <button type="submit" className={`${styles.primary} w-full`} disabled={busy}>{busy ? tx("Guardando…") : action}</button>
+      <button type="submit" data-score-submit className={`${styles.primary} w-full`} disabled={busy}>{busy ? tx("Guardando…") : action}</button>
       <button type="button" className={`${styles.secondary} w-full`} disabled={busy} onClick={onClose}>{tx("Ahora no")}</button>
     </form>
   </FloatingDialog>

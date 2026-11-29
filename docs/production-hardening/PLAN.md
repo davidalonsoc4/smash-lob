@@ -1,5 +1,11 @@
-## MC175 — Torneos rápidos, fase 1
+## MC176 — Torneos rápidos, fase 2
 - Estado: en validación para PRE (29/11/2026).
+- Alcance: Inicio y En vivo en una sola pantalla, botón flotante de avisos y pantalla, pantalla encendida por defecto, refresco automático para los demás jugadores y anotación de resultados más rápida.
+- Gates: pruebas unitarias de torneo, Playwright móvil de torneos, lint, tipos, i18n, presupuestos y validate.
+- Fuera de alcance: fase 3 (sonido en segundo plano y voces).
+
+## MC175 — Torneos rápidos, fase 1
+- Estado: en PRE (1.22.15-pre.1, 29/11/2026); pendiente de prueba del usuario.
 - Alcance: cambio de pantalla sin esperas, resultados en la pausa, reloj que espera a la ronda generada, descansos conocidos desde el principio y apartado Rondas.
 - Gates: pruebas unitarias de torneo, Playwright móvil de torneos, lint, tipos, i18n, presupuestos y validate.
 - Fuera de alcance: fase 2 (unir Inicio y En vivo) y fase 3 (sonido en segundo plano y voces).

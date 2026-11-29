@@ -3,7 +3,8 @@ import { generateDynamicMexicanoRound, predictMexicanoRests, type MexicanoMatch 
 import { generateFixedRapidRound, predictFixedRests, type FixedTournamentTeam } from "@/lib/fixedRapidTournament"
 import { getRapidRoundFollowUp } from "@/lib/rapidRoundFollowUp"
 import { buildRapidCues, getEffectiveRapidRounds, getRapidLiveState, getRapidReleases, RAPID_RELEASE_LEAD_MS, type RapidTournamentTimingConfig } from "@/lib/rapidTournamentTiming"
-import { fetchTournament, forgetTournamentSnapshot, readTournamentSnapshot, rememberTournamentSnapshot } from "@/lib/tournamentClientData"
+import { fetchTournament, forgetTournamentSnapshot, getTournamentRefreshDelay, readTournamentSnapshot, rememberTournamentSnapshot } from "@/lib/tournamentClientData"
+import { loadRapidKeepAwake, saveRapidKeepAwake } from "@/lib/rapidAudioSettings"
 
 const config: RapidTournamentTimingConfig = { rounds: 3, roundMinutes: 10, transitionMinutes: 3, preparationMinutes: 2 }
 const startedAt = "2026-09-01T10:00:00.000Z"
@@ -129,5 +130,50 @@ describe("tournament reads shared between screens", () => {
   it("reports the status of a refused read", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 403 })))
     await expect(fetchTournament("t3")).resolves.toEqual({ ok: false, status: 403 })
+  })
+})
+
+describe("refreshing other devices", () => {
+  const delay = (status: string, phase: string, organiser: boolean, players = 8) => getTournamentRefreshDelay({ status, phase, organiser, players })
+
+  it("lets players see the start, the results and the next round by themselves", () => {
+    expect(delay("draft", "", false)).toBe(20_000)
+    expect(delay("in_progress", "playing", false)).toBe(30_000)
+    expect(delay("in_progress", "transition", false)).toBe(15_000)
+    expect(delay("in_progress", "waiting", false)).toBe(8_000)
+    expect(delay("finished", "", false)).toBeNull()
+  })
+
+  it("only reads between rounds for the organiser", () => {
+    expect(delay("draft", "", true)).toBeNull()
+    expect(delay("in_progress", "playing", true)).toBeNull()
+    expect(delay("in_progress", "waiting", true)).toBe(15_000)
+  })
+
+  it("keeps a full tournament on one network under the read limit", () => {
+    for (const players of [8, 12, 24, 32]) {
+      const every = delay("in_progress", "waiting", false, players)!
+      expect(players * (60_000 / every)).toBeLessThanOrEqual(120)
+    }
+  })
+})
+
+describe("keeping the screen on", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("is on until this device turns it off", () => {
+    const saved = new Map<string, string>()
+    vi.stubGlobal("localStorage", { getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: string) => { saved.set(key, value) } })
+    expect(loadRapidKeepAwake()).toBe(true)
+    saveRapidKeepAwake(false)
+    expect(loadRapidKeepAwake()).toBe(false)
+    saveRapidKeepAwake(true)
+    expect(loadRapidKeepAwake()).toBe(true)
+  })
+
+  it("stays on when the device refuses storage", () => {
+    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("blocked") }, setItem: () => { throw new Error("blocked") } })
+    expect(() => saveRapidKeepAwake(false)).not.toThrow()
+    expect(loadRapidKeepAwake()).toBe(true)
   })
 })

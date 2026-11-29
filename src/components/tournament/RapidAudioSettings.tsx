@@ -43,6 +43,6 @@ export function RapidAudioSettingsScreen() {
     <header className="app-page-header"><BackButton fallbackHref="/settings" returnToParam="returnTo" label={t.common.back} /><h1 className="type-page-title mt-0.5 font-black">{tx("Sonidos y avisos")}</h1><p className={styles.help}>{tx("Avisos de las rondas de tus torneos. Independientes de las notificaciones push.")}</p></header>
     <RapidAudioSettings value={settings} expanded onPreview={() => void preview()} onChange={(value) => { cancelRapidPlayback(); setSettings(value); saveRapidAudio(value) }} />
     {error ? <p role="alert" className={styles.help}>{tx("No se ha podido reproducir el sonido. Vuelve a pulsar Probar sonido.")}</p> : null}
-    <p className={styles.help}>{tx("Los avisos requieren Seguimiento visible. Si usas Bluetooth, revisa el apagado automático del altavoz.")}</p>
+    <p className={styles.help}>{tx("Los avisos requieren el Inicio del torneo visible. Si usas Bluetooth, revisa el apagado automático del altavoz.")}</p>
   </div>
 }

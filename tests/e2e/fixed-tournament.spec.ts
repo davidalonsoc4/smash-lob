@@ -80,7 +80,7 @@ for (const format of ["balanced_americana","dynamic_mexicano"] as const) for (co
       await expect.poll(()=>draws).toBe(1)
     }
     await page.getByRole("button",{name:"Iniciar torneo",exact:true}).click()
-    await expect(page).toHaveURL(new RegExp(`/tournaments/${id}/live$`))
+    await expect(page).toHaveURL(new RegExp(`/tournaments/${id}$`))
     await page.getByRole("link",{name:"Rondas",exact:true}).click()
     for(let round=1;round<=rounds;round++){
       const section=page.locator(`section[aria-labelledby="round-${round}"]`)
@@ -112,8 +112,6 @@ for (const format of ["balanced_americana","dynamic_mexicano"] as const) for (co
       if(round===2){
         await page.clock.setFixedTime(new Date("2027-01-01T12:24:00Z"))
         await page.getByRole("link",{name:"Inicio",exact:true}).click()
-        await expect(page.getByText(/Ronda actual 3/)).toBeVisible()
-        await page.getByRole("navigation",{name:"Navegación del torneo",exact:true}).getByRole("link",{name:"Seguimiento",exact:true}).click()
         await expect(page.getByRole("heading",{name:"Descanso general",exact:true})).toBeVisible()
         await expect(page.getByRole("timer")).toHaveText("07:00")
         await page.getByRole("link",{name:"Rondas",exact:true}).click()

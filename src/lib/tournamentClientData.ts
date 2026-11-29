@@ -37,3 +37,14 @@ export function fetchTournament(tournamentId: string, share = false): Promise<To
   pending.set(tournamentId, request)
   return request
 }
+
+// How often a screen reads again to see what other devices changed. The read limit is
+// shared by everyone on the same network, so bigger tournaments read less often.
+export function getTournamentRefreshDelay({ status, phase, organiser, players }: { status: string; phase: string; organiser: boolean; players: number }) {
+  if (status === "finished") return null
+  const betweenRounds = phase === "transition" || phase === "waiting" || phase === "ended"
+  // The organiser makes the changes, so it only needs to read between rounds.
+  if (organiser && !(status === "in_progress" && betweenRounds)) return null
+  const base = status === "draft" ? 20_000 : phase === "waiting" && !organiser ? 8_000 : betweenRounds ? 15_000 : 30_000
+  return Math.max(base, players * 750)
+}

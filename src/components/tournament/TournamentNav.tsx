@@ -10,7 +10,6 @@ const items = [
   { path: "/calendar", label: "Rondas", shortLabel: "Rondas", icon: "calendar" },
   { path: "/standings", label: "Clasificación", shortLabel: "Ranking", icon: "ranking" },
   { path: "/players", label: "Mis partidos", shortLabel: "Jugador", icon: "players" },
-  { path: "/live", label: "Seguimiento", shortLabel: "En vivo", icon: "live" },
 ] as const
 
 function Icon({ name }: { name: (typeof items)[number]["icon"] }) {
@@ -18,7 +17,6 @@ function Icon({ name }: { name: (typeof items)[number]["icon"] }) {
   if (name === "calendar") return <svg {...props}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h7" /></svg>
   if (name === "ranking") return <svg {...props}><path d="M5 20V11M12 20V4M19 20v-7" /></svg>
   if (name === "players") return <svg {...props}><circle cx="9" cy="8" r="3" /><path d="M3 20c.5-3.7 2.5-5.5 6-5.5s5.5 1.8 6 5.5M17 5.5a3 3 0 0 1 0 5.8M17 15c2.4.5 3.7 2.2 4 5" /></svg>
-  if (name === "live") return <svg {...props}><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.5 2" /></svg>
   return <svg {...props}><path d="M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9.5 21v-6h5v6" /></svg>
 }
 
