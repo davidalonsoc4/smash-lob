@@ -8,10 +8,12 @@ const checks = [
   {
     name: "Rate limiting distribuido",
     ready: Boolean(
-      process.env.UPSTASH_REDIS_REST_URL?.trim() &&
-        process.env.UPSTASH_REDIS_REST_TOKEN?.trim(),
+      (process.env.UPSTASH_REDIS_REST_URL?.trim() &&
+        process.env.UPSTASH_REDIS_REST_TOKEN?.trim()) ||
+        (process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
+          process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()),
     ),
-    missing: "UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN",
+    missing: "Supabase con la migración 20261130100000, o UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN",
   },
   {
     name: "Observabilidad centralizada",

@@ -1,8 +1,9 @@
 import "server-only"
 
-import { createHash } from "node:crypto"
+import { createHash, createHmac } from "node:crypto"
 import { NextResponse } from "next/server"
 import { createRequestId, logServerEvent } from "@/lib/serverLog"
+import { createSupabaseServiceClient } from "@/lib/supabaseServer"
 
 type RateLimitBucket = {
   count: number
@@ -15,8 +16,17 @@ type RateLimitResult = {
   allowed: boolean
   remaining: number
   retryAfter: number
-  backend: "memory" | "redis"
+  backend: "memory" | "redis" | "database"
 }
+
+const DATABASE_TIMEOUT_MS = 1_500
+const DATABASE_MISSING_RETRY_MS = 5 * 60_000
+const DATABASE_ERROR_RETRY_MS = 10_000
+// PostgREST and PostgreSQL codes for a function that has not been migrated yet.
+const MISSING_FUNCTION_CODES = new Set(["PGRST202", "42883"])
+
+let databaseRetryAt = 0
+let databaseProbe: { checkedAt: number; available: boolean } | null = null
 
 const globalRateLimit = globalThis as typeof globalThis & {
   __smashLobRateLimits?: RateLimitStore
@@ -90,9 +100,80 @@ function getClientKey(request: Request, scope: string) {
     request.headers.get("x-real-ip")?.trim() ||
     "unknown"
 
-  return createHash("sha256")
+  // Keyed with a server secret so a stored key cannot be traced back to an address.
+  return createHmac(
+    "sha256",
+    process.env.AUTH_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "",
+  )
     .update(`${scope}:${clientAddress}`)
     .digest("hex")
+}
+
+function markDatabaseUnavailable(errorCode: string) {
+  databaseRetryAt =
+    Date.now() +
+    (MISSING_FUNCTION_CODES.has(errorCode)
+      ? DATABASE_MISSING_RETRY_MS
+      : DATABASE_ERROR_RETRY_MS)
+  logServerEvent("warn", "distributed_rate_limit_unavailable", {
+    operation: "rate_limit_backend",
+    outcome: "memory_fallback",
+    errorCode: errorCode.slice(0, 80),
+  })
+  return null
+}
+
+async function consumeDatabaseRateLimit({
+  key,
+  limit,
+  windowMs,
+}: {
+  key: string
+  limit: number
+  windowMs: number
+}): Promise<RateLimitResult | null> {
+  if (Date.now() < databaseRetryAt) return null
+  const supabase = createSupabaseServiceClient()
+  if (!supabase) return null
+
+  try {
+    const { data, error } = await supabase
+      .rpc("server_consume_rate_limit", { p_key: key, p_window_ms: windowMs })
+      .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS))
+    const row = (Array.isArray(data) ? data[0] : data) as
+      | { hit_count?: unknown; ttl_ms?: unknown }
+      | null
+      | undefined
+    const count = Number(row?.hit_count)
+    const ttlMs = Number(row?.ttl_ms)
+    if (error || !Number.isFinite(count) || !Number.isFinite(ttlMs)) {
+      return markDatabaseUnavailable(error?.code || "database_invalid_response")
+    }
+
+    return {
+      allowed: count <= limit,
+      remaining: Math.max(0, limit - count),
+      retryAfter: count <= limit ? 0 : Math.max(1, Math.ceil(ttlMs / 1000)),
+      backend: "database",
+    }
+  } catch (error) {
+    return markDatabaseUnavailable(
+      error instanceof Error ? error.message : "unknown_error",
+    )
+  }
+}
+
+export async function isDistributedRateLimitAvailable(now = Date.now()) {
+  if (isDistributedRateLimitConfigured()) return true
+  if (!databaseProbe || now - databaseProbe.checkedAt >= 60_000) {
+    const result = await consumeDatabaseRateLimit({
+      key: createHash("sha256").update("rate-limit-health").digest("hex"),
+      limit: 1,
+      windowMs: 1_000,
+    })
+    databaseProbe = { checkedAt: now, available: result !== null }
+  }
+  return databaseProbe.available
 }
 
 async function consumeConfiguredRateLimit({
@@ -108,7 +189,13 @@ async function consumeConfiguredRateLimit({
   const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
 
   if (!redisUrl || !redisToken) {
-    return { ...consumeRateLimit({ key, limit, windowMs }), backend: "memory" }
+    const local = {
+      ...consumeRateLimit({ key, limit, windowMs }),
+      backend: "memory" as const,
+    }
+    // A client already over the limit on this instance is refused without a round trip.
+    if (!local.allowed) return local
+    return (await consumeDatabaseRateLimit({ key, limit, windowMs })) ?? local
   }
 
   const controller = new AbortController()

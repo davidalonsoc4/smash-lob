@@ -1118,7 +1118,7 @@ export function MatchDataProvider({ children }: MatchDataProviderProps) {
               seasonId: updatedMatch.seasonId,
             });
 
-            hydrateSeasonSnapshot(seasonSnapshot);
+            hydrateSeasonSnapshot(seasonSnapshot, true);
           } catch (seasonError) {
             recordSupabaseError("auto-finish-season", seasonError);
           }
@@ -1457,7 +1457,7 @@ export function MatchDataProvider({ children }: MatchDataProviderProps) {
               leagueId: match.leagueId,
               seasonId: match.seasonId,
             });
-            hydrateSeasonSnapshot(seasonSnapshot);
+            hydrateSeasonSnapshot(seasonSnapshot, true);
           } catch (seasonError) {
             recordSupabaseError(
               "auto-finish-season-after-confirmation",

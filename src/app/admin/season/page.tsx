@@ -1249,7 +1249,7 @@ function FinishSeasonPanel({
           });
         }
 
-        hydrateSeasonSnapshot(seasonSnapshot);
+        hydrateSeasonSnapshot(seasonSnapshot, true);
       } catch (supabaseError) {
         recordSupabaseError("finish-active-season", supabaseError);
         setError(
@@ -1373,7 +1373,7 @@ function StartSeasonPanel({
           seasonId: activeSeasonId,
         });
 
-        hydrateSeasonSnapshot(result.snapshot);
+        hydrateSeasonSnapshot(result.snapshot, true);
         if (result.matches.length > 0) {
           replaceSeasonMatches(activeSeasonId, result.matches);
         }
@@ -1486,7 +1486,7 @@ function ReopenSeasonPanel({
           seasonId: activeSeasonId,
         });
 
-        hydrateSeasonSnapshot(result.snapshot);
+        hydrateSeasonSnapshot(result.snapshot, true);
         if (result.matches.length > 0) {
           replaceSeasonMatches(activeSeasonId, result.matches);
         }

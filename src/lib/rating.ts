@@ -108,7 +108,19 @@ export function pairLevelGap(ratings: ReadonlyMap<string, number>, pairA: readon
   return Math.abs(level(pairA) - level(pairB))
 }
 
-export type RatingSummary = { rating: number; matches: number; wins: number; provisional: boolean; gamesFor: number; gamesAgainst: number; friendlyMatches: number; avgExpected: number }
+export type RatingSummary = { rating: number; matches: number; wins: number; provisional: boolean; gamesFor: number; gamesAgainst: number; friendlyMatches: number; avgExpected: number; streak: number }
+
+/** Victorias o derrotas seguidas a partir de las cuales se considera racha. */
+export const STREAK_MIN_MATCHES = 3
+
+/** Victorias (positivo) o derrotas (negativo) seguidas hasta el último partido jugado, sea de liga o amistoso. */
+export function currentStreak(events: readonly Pick<RatingEvent, "won">[]) {
+  const last = events[events.length - 1]
+  if (!last) return 0
+  let count = 0
+  while (count < events.length && events[events.length - 1 - count].won === last.won) count += 1
+  return last.won ? count : -count
+}
 
 /** Lo que alimenta el cálculo de una persona, resumido (no revela partidos concretos). */
 export function summarizeRating(player: PlayerRating): RatingSummary {
@@ -129,5 +141,5 @@ export function summarizeRating(player: PlayerRating): RatingSummary {
     if (event.kind === "friendly") friendlyMatches += 1
   }
   const matches = player.events.length
-  return { rating: player.rating, matches: player.matches, wins: player.wins, provisional: player.provisional, gamesFor, gamesAgainst, friendlyMatches, avgExpected: matches ? expectedTotal / matches : 0.5 }
+  return { rating: player.rating, matches: player.matches, wins: player.wins, provisional: player.provisional, gamesFor, gamesAgainst, friendlyMatches, avgExpected: matches ? expectedTotal / matches : 0.5, streak: currentStreak(player.events) }
 }

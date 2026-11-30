@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { SeasonContextLineSelector, SeasonContextLine } from "@/components/layout/SeasonContextLine"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
-import { PlayerProfileIdentityCard } from "@/components/player/PlayerProfileIdentityCard"
+import { LeaguePlayerRatingChip, PersonalRatingChip, PlayerProfileIdentityCard } from "@/components/player/PlayerProfileIdentityCard"
 import { PlayerSeasonScopeSelector } from "@/components/player/PlayerSeasonScopeSelector"
 import { PlayerStatsPanel } from "@/components/player/PlayerStatsPanel"
 import { PersonalProfileStatistics } from "@/components/personal/PersonalProfileStatistics"
@@ -221,7 +221,7 @@ export function PlayerProfileScreen({ playerIdOrSlug, mode }: PlayerProfileScree
       <header className="app-page-header">
         <BackButton fallbackHref={isSelf ? "/league/home" : "/ranking"} label={t.common.back} />
         {isSelf ? (
-          <PlayerProfileIdentityCard player={{ displayName: player.displayName, avatarUrl: player.avatarUrl ?? null }} positionLabel={playerPositionLabel} context="league" leagueName={activeLeague.name} contextDetails={<SeasonContextLineSelector leagueId={activeLeague.id} season={activeSeason} seasons={seasons} onChange={setSelectedScopeId} />} />
+          <PlayerProfileIdentityCard player={{ displayName: player.displayName, avatarUrl: player.avatarUrl ?? null }} positionLabel={playerPositionLabel} context="league" leagueName={activeLeague.name} contextDetails={<SeasonContextLineSelector leagueId={activeLeague.id} season={activeSeason} seasons={seasons} onChange={setSelectedScopeId} />} trailing={<PersonalRatingChip />} />
         ) : (
           <div className="flex items-start gap-3">
             <PlayerAvatar player={player} size="md" previewable />
@@ -233,6 +233,7 @@ export function PlayerProfileScreen({ playerIdOrSlug, mode }: PlayerProfileScree
               <SeasonContextLine seasonName={latestSeason.name} statusLabel={seasonStatusLabel} className="mt-0.5" />
               {playerPositionLabel ? <p className="mt-0.5 type-caption font-bold text-neutral-500">{tx("Posición preferida ·")} {playerPositionLabel}</p> : null}
             </div>
+            <div className="shrink-0 self-start"><LeaguePlayerRatingChip leagueId={activeLeague.id} playerId={player.id} /></div>
           </div>
         )}
       </header>

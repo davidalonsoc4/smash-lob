@@ -6,6 +6,7 @@ import { showActionFeedback } from "@/lib/actionFeedback"
 import type { CoinToss } from "@/lib/matchCoinToss"
 import { rememberCoinToss } from "@/lib/matchCoinTossClient"
 import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialog"
+import { StreakArrows } from "@/components/player/StreakArrows"
 import { bestBalanced, pairId, pairingGap, shouldSwapBySide, shufflePairs, winChance } from "@/lib/pairingBalance"
 import { PersonalMatchPlayerPicker, type PickedPlayer } from "@/components/personal/PersonalMatchPlayerPicker"
 import { sortPersonalMatchParticipants, type PersonalMatchItem, type PersonalMatchParticipant, type PersonalMatchPerson } from "@/lib/personalMatches"
@@ -23,7 +24,7 @@ function toChip(participant: PersonalMatchParticipant, index: number): Chip {
     side: participant.preferredSide ?? null,
   }
 }
-type Stat = { personKey: string; elo: number | null; matches: number; provisional: boolean }
+type Stat = { personKey: string; elo: number | null; matches: number; provisional: boolean; streak?: number }
 
 // Court seen from above, drawn wider than the real 10 x 20 m so the cards have room for the names, with the net across the middle.
 // Pair A plays at the top, pair B at the bottom. The backhand player stands closer to the net, the drive player further back, one on each side.
@@ -74,11 +75,11 @@ function dotColor(elo: number, mean: number) {
   return `hsl(${Math.round(hue)} 82% 48%)`
 }
 
-// Elo of the player: a colour dot (how far above or below the average of the match) and the number.
-function EloPill({ elo, mean, label }: { elo: number | null; mean: number; label: string }) {
+// Elo of the player: a colour dot (how far above or below the average of the match), the number and any streak.
+function EloPill({ elo, mean, label, streak }: { elo: number | null; mean: number; label: string; streak?: number }) {
   return (
     <span className="-mt-0.5 flex items-center justify-center gap-1.5 type-caption font-bold leading-none text-neutral-500" title={elo === null ? label : undefined}>
-      {elo === null ? "–" : (<><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dotColor(elo, mean) }} />{elo} Elo</>)}
+      {elo === null ? "–" : (<><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dotColor(elo, mean) }} /><span className="flex items-center gap-1">{elo}<StreakArrows streak={streak} className="h-3 w-3" /> Elo</span></>)}
     </span>
   )
 }
@@ -207,7 +208,7 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
 
   const players = useMemo(() => order.map((chip) => {
     const stat = stats.find((item) => item.personKey === chip.personKey)
-    return { ...chip, elo: stat?.elo ?? null, provisional: stat?.provisional ?? false }
+    return { ...chip, elo: stat?.elo ?? null, provisional: stat?.provisional ?? false, streak: stat?.streak ?? 0 }
   }), [order, stats])
   const pairPlayers = players.map((player) => ({ key: player.id, elo: player.elo }))
   const hasRates = players.some((player) => player.elo !== null)
@@ -363,7 +364,7 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
                     {chip.avatarUrl ? <img src={chip.avatarUrl} alt="" draggable={false} className="h-full w-full object-cover" /> : initials(chip.name)}
                   </span>
                   <span className="block w-full truncate text-sm font-black leading-tight text-neutral-950">{chip.name}</span>
-                  <EloPill elo={player.elo} mean={meanElo} label={tx("sin datos")} />
+                  <EloPill elo={player.elo} streak={player.streak} mean={meanElo} label={tx("sin datos")} />
                 </button>
               )
             })}

@@ -1188,7 +1188,7 @@ export function NewSeasonForm({
               : null,
         });
 
-        hydrateSeasonSnapshot(result.seasonSnapshot);
+        hydrateSeasonSnapshot(result.seasonSnapshot, true);
         hydrateMatches(result.matches);
 
         if (result.linkedMembership) {

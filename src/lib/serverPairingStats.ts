@@ -1,7 +1,8 @@
 import type { AuthenticatedAppUser } from "@/lib/serverAuth"
 import { loadRatingsOverview } from "@/lib/serverRatings"
+import { currentStreak } from "@/lib/rating"
 
-export type PairingStat = { personKey: string; elo: number | null; matches: number; provisional: boolean }
+export type PairingStat = { personKey: string; elo: number | null; matches: number; provisional: boolean; streak: number }
 
 type ParticipantRow = { user_id: string | null; source_player_id: string | null; display_name: string }
 
@@ -9,7 +10,7 @@ function uniq(values: Array<string | null | undefined>) {
   return [...new Set(values.filter((value): value is string => typeof value === "string" && value.length > 0))]
 }
 
-// Only the Elo (and how many matches back it) of each linked player is returned, never the matches themselves, and only to someone who manages the friendly.
+// Only the Elo (how many matches back it and the current streak) of each linked player is returned, never the matches themselves, and only to someone who manages the friendly.
 export async function loadPairingStats(actor: AuthenticatedAppUser, matchId: string): Promise<PairingStat[]> {
   const db = actor.supabase
   const participantsResult = await db.from("personal_match_participants").select("user_id,source_player_id,display_name").eq("match_id", matchId)
@@ -42,6 +43,6 @@ export async function loadPairingStats(actor: AuthenticatedAppUser, matchId: str
   return people.flatMap((person) => {
     if (!person.personKey) return []
     const rated = person.userId ? ratings.get(person.userId) : undefined
-    return [{ personKey: person.personKey, matches: rated?.matches ?? 0, elo: rated ? Math.round(rated.rating) : null, provisional: rated?.provisional ?? true }]
+    return [{ personKey: person.personKey, matches: rated?.matches ?? 0, elo: rated ? Math.round(rated.rating) : null, provisional: rated?.provisional ?? true, streak: rated ? currentStreak(rated.events) : 0 }]
   })
 }

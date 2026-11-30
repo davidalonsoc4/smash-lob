@@ -708,7 +708,7 @@ export default function Home() {
           seasonId: activeSeason.id,
         });
 
-        hydrateSeasonSnapshot(result.snapshot);
+        hydrateSeasonSnapshot(result.snapshot, true);
         if (result.matches.length > 0) {
           replaceSeasonMatches(activeSeason.id, result.matches);
         }

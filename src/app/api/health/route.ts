@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { APP_VERSION } from "@/lib/appVersion"
 import { isObservabilityWebhookConfigured } from "@/lib/serverObservability"
-import { isDistributedRateLimitConfigured } from "@/lib/serverRateLimit"
+import { isDistributedRateLimitAvailable } from "@/lib/serverRateLimit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -15,7 +15,7 @@ function getEnvironment(request: Request) {
   return "unknown"
 }
 
-export function GET(request: Request) {
+export async function GET(request: Request) {
   const environment = getEnvironment(request)
 
   return NextResponse.json(
@@ -25,7 +25,7 @@ export function GET(request: Request) {
       environment,
       checkedAt: new Date().toISOString(),
       capabilities: {
-        distributedRateLimit: isDistributedRateLimitConfigured(),
+        distributedRateLimit: await isDistributedRateLimitAvailable(),
         observabilityWebhook: isObservabilityWebhookConfigured(),
       },
     },

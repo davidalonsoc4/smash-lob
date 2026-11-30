@@ -50,7 +50,7 @@ export async function loadRatingsOverview(supabase: Supabase): Promise<RatingsOv
     if (row.ranking_counts === false) { excluded += 1; continue }
     matches.push({
       id: String(row.id),
-      at: String(row.result_recorded_at ?? row.scheduled_at ?? ""),
+      at: String(row.scheduled_at ?? row.result_recorded_at ?? ""),
       kind: "league",
       teamA: ((row.team_a ?? []) as string[]).map(String).map(keyForPlayer),
       teamB: ((row.team_b ?? []) as string[]).map(String).map(keyForPlayer),
@@ -76,7 +76,7 @@ export async function loadRatingsOverview(supabase: Supabase): Promise<RatingsOv
     }
     matches.push({
       id: String(row.id),
-      at: String(row.result_recorded_at ?? row.played_at ?? ""),
+      at: String(row.played_at ?? row.result_recorded_at ?? ""),
       kind: "friendly",
       teamA: people.filter((participant) => participant.team === 1).map(keyFor),
       teamB: people.filter((participant) => participant.team === 2).map(keyFor),

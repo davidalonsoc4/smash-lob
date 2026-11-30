@@ -40,7 +40,7 @@ export function SeasonDangerZone({ activeLeagueId, activeSeasonId, totalRounds }
     if (isSaving || !window.confirm(tx("¿Eliminar la temporada completa? Se borrarán sus jornadas, partidos y resultados."))) return
     setIsSaving(true); setError(null)
     if (isSupabaseBackedId(activeSeasonId)) {
-      try { hydrateSeasonSnapshot(await deleteSupabaseSeason({ leagueId: activeLeagueId, seasonId: activeSeasonId })) }
+      try { hydrateSeasonSnapshot(await deleteSupabaseSeason({ leagueId: activeLeagueId, seasonId: activeSeasonId }), true) }
       catch (caught) { recordSupabaseError("delete-season", caught); setError("No se ha podido eliminar la temporada en Supabase. Revisa smash-lob-last-supabase-error."); setIsSaving(false); return }
     }
     deleteSeason(activeLeagueId, activeSeasonId); deleteSeasonMatches(activeSeasonId); setIsSaving(false); router.push(userLeagues.length > 0 ? "/leagues" : "/")

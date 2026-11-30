@@ -3,9 +3,10 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialog"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
+import { StreakArrows } from "@/components/player/StreakArrows"
 import { useI18n } from "@/i18n/I18nProvider"
 import { getIntlLocale } from "@/i18n/localeFormatting"
-import type { PlayerRating, RatingSummary } from "@/lib/rating"
+import { STREAK_MIN_MATCHES, type PlayerRating, type RatingSummary } from "@/lib/rating"
 
 type PlayerProfileIdentityCardProps = {
   player: { displayName: string; avatarUrl: string | null }
@@ -71,7 +72,7 @@ export function EloChip({ elo, differenceToViewer = null, children }: { elo: Elo
   return (
     <div className="flex flex-col items-end gap-0.5">
       <button type="button" onClick={() => setOpen(true)} aria-label={tx("Ver el nivel")} className="inline-flex items-baseline gap-1 rounded-2xl bg-neutral-100 px-3 py-1 text-sm font-black text-neutral-900">
-        {Math.round(elo.rating)}<span className="type-caption font-bold text-neutral-500">Elo</span>
+        {Math.round(elo.rating)}<StreakArrows streak={elo.streak} /><span className="type-caption font-bold text-neutral-500">Elo</span>
       </button>
       {elo.provisional ? <span className="type-micro font-semibold text-neutral-500">{tx("provisional")}</span> : null}
       <FloatingDialog open={open} onClose={() => setOpen(false)} title={tx("Nivel")} variant="content">
@@ -84,6 +85,12 @@ export function EloChip({ elo, differenceToViewer = null, children }: { elo: Elo
             <p className="text-5xl font-black leading-none">{Math.round(elo.rating)}</p>
             <p className="mt-1 type-caption font-black uppercase tracking-[0.2em] text-neutral-500">Elo</p>
             {elo.provisional ? <p className="mx-auto mt-2 w-fit rounded-full border border-amber-500/50 px-2.5 py-0.5 type-caption font-black text-amber-600">{tx("provisional")}</p> : null}
+            {Math.abs(elo.streak) >= STREAK_MIN_MATCHES ? (
+              <p className="mt-2 flex items-center justify-center gap-1.5 type-caption font-black text-neutral-700">
+                <StreakArrows streak={elo.streak} />
+                {elo.streak > 0 ? tx(`${elo.streak} victorias seguidas en todos los partidos`) : tx(`${-elo.streak} derrotas seguidas en todos los partidos`)}
+              </p>
+            ) : null}
           </div>
           {difference !== null && difference !== 0 ? (
             <p className={`rounded-xl px-3 py-2 text-center text-sm font-black ${difference > 0 ? "bg-emerald-500/15 text-emerald-500" : "bg-red-500/15 text-red-500"}`}>
@@ -146,4 +153,28 @@ export function PersonalRatingChip() {
     return () => { active = false }
   }, [])
   return mine?.rating ? <EloChip elo={mine.rating} /> : null
+}
+
+type LeagueRatingPayload = { rating: EloSummary | null; differenceToViewer: number | null; detail: { rating: PlayerRating; labels: Record<string, string> } | null }
+
+// Elo of a league player, shown like in the global profile. It is the same level in every league.
+export function LeaguePlayerRatingChip({ leagueId, playerId }: { leagueId: string; playerId: string }) {
+  const path = `/api/leagues/${encodeURIComponent(leagueId)}/players/${encodeURIComponent(playerId)}/rating`
+  const [loaded, setLoaded] = useState<{ path: string; payload: LeagueRatingPayload } | null>(null)
+  useEffect(() => {
+    let active = true
+    void fetch(path, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload: LeagueRatingPayload | null) => { if (active && payload) setLoaded({ path, payload }) })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [path])
+  // Never show the level of the previous player while the next one loads.
+  const payload = loaded?.path === path ? loaded.payload : null
+  if (!payload?.rating) return null
+  return (
+    <EloChip elo={payload.rating} differenceToViewer={payload.differenceToViewer}>
+      {payload.detail ? <PlayerRatingEvents rating={payload.detail.rating} labels={payload.detail.labels} /> : null}
+    </EloChip>
+  )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { computeRatings, expectedScore, pairLevelGap, ratingToLevel, type RatingMatch } from "@/lib/rating"
+import { computeRatings, currentStreak, summarizeRating, expectedScore, pairLevelGap, ratingToLevel, type RatingMatch } from "@/lib/rating"
 
 const sets = (...items: Array<[number, number]>) => items.map(([a, b]) => ({ a, b }))
 let counter = 0
@@ -19,6 +19,24 @@ const history: RatingMatch[] = [
   friendly(["DA", "UG"], ["AR", "JG"], sets([1, 6], [6, 2], [6, 3])), friendly(["DA", "AR"], ["RI", "AF"], sets([4, 6], [6, 3], [4, 6])),
   friendly(["DA", "AR"], ["RI", "AF"], sets([6, 4], [4, 6], [3, 6])), friendly(["DA", "AR"], ["RI", "AF"], sets([6, 7], [3, 6])),
 ]
+
+describe("player streak", () => {
+  const results = (value: string) => [...value].map((letter) => ({ won: letter === "W" }))
+
+  it("counts the wins or losses in a row up to the latest match", () => {
+    expect(currentStreak([])).toBe(0)
+    expect(currentStreak(results("LLWWW"))).toBe(3)
+    expect(currentStreak(results("WWWL"))).toBe(-1)
+    expect(currentStreak(results("WLLLL"))).toBe(-4)
+  })
+
+  it("mixes league and friendly matches in the order they were played", () => {
+    const early = league(["x", "y"], ["z", "w"], sets([1, 6], [1, 6]))
+    const later = [league(["x", "y"], ["z", "w"], sets([6, 1], [6, 1])), friendly(["x", "z"], ["y", "w"], sets([6, 2], [6, 2])), league(["x", "w"], ["y", "z"], sets([6, 3], [6, 3]))]
+    const ratings = computeRatings([...later, early])
+    expect(summarizeRating(ratings.get("x")!).streak).toBe(3)
+  })
+})
 
 describe("player rating", () => {
   it("maps ratings to a 0-100 level centred on 50", () => {
