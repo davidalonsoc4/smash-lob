@@ -38,7 +38,8 @@ export function RapidAudioSettingsScreen() {
   const [settings, setSettings] = useState(loadRapidAudio)
   const [error, setError] = useState(false)
   useEffect(() => {
-    const hide = () => { if (document.hidden) suspendRapidAudio() }
+    // A followed tournament goes on sounding out of sight; a preview does not.
+    const hide = () => { if (document.hidden && rapidAudioEnabled(PREVIEW)) suspendRapidAudio() }
     document.addEventListener("visibilitychange", hide)
     // A followed tournament keeps its alerts; only a preview of this screen is switched off.
     return () => { document.removeEventListener("visibilitychange", hide); if (rapidAudioEnabled(PREVIEW)) disableRapidAudio(); else cancelRapidPlayback() }
@@ -56,7 +57,7 @@ export function RapidAudioSettingsScreen() {
     <header className="app-page-header"><BackButton fallbackHref="/settings" returnToParam="returnTo" label={t.common.back} /><h1 className="type-page-title mt-0.5 font-black">{tx("Sonidos y avisos")}</h1><p className={styles.help}>{tx("Avisos de las rondas de tus torneos. Independientes de las notificaciones push.")}</p></header>
     <RapidAudioSettings value={settings} expanded onPreview={() => void preview()} onChange={(value) => { setSettings(value); setRapidSettings(value) }} />
     {error ? <p role="alert" className={styles.help}>{tx("No se ha podido reproducir el sonido. Vuelve a pulsar Probar sonido.")}</p> : null}
-    <p className={styles.help}>{tx("Los avisos suenan en cualquier pantalla mientras la app esté visible. Si usas Bluetooth, revisa el apagado automático del altavoz.")}</p>
+    <p className={styles.help}>{tx("Los avisos suenan en cualquier pantalla y, en los móviles que lo permiten, también al salir de la app. Si usas Bluetooth, revisa el apagado automático del altavoz.")}</p>
     {isPreOnlyLabEnabled() ? <Link className={`${styles.secondary} w-full`} href="/experimental/timer-lab">{tx("Prueba en segundo plano")}</Link> : null}
   </div>
 }

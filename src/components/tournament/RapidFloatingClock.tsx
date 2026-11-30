@@ -5,7 +5,7 @@ import { useRapidLive } from "@/hooks/useRapidLive"
 import { switchRapidAlerts } from "@/lib/rapidAnnouncements"
 import { unfollowRapidTournament, type FollowedTournament } from "@/lib/rapidLiveSession"
 import { tournamentAccentStyle } from "@/lib/tournamentStyles"
-import { formatRemaining, getTournamentPhaseLabel, type TournamentPhase } from "./TournamentClockPanel"
+import { formatRemaining, getTournamentPhaseLabel, type TournamentPhase } from "@/lib/rapidPhaseText"
 import styles from "./Tournament.module.css"
 
 type Point = { x: number; y: number }

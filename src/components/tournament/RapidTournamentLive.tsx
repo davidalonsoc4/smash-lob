@@ -49,7 +49,7 @@ export function RapidTournamentLive({ tournamentId, startedAt, clockOffset, roun
         <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold"><span>{tx("Mantener la pantalla encendida")}</span><input type="checkbox" checked={keepAwake} disabled={!active} onChange={(event) => setRapidKeepAwake(event.target.checked)} /></label>
         {session.awake ? <p className={styles.help} role="status">{tx("Pantalla encendida mientras sigues el torneo.")}</p> : null}
         {session.wakeError && keepAwake ? <p className={styles.help} role="status">{session.wakeError === "released" ? tx("El dispositivo ha liberado la pantalla. Vuelve a activar esta opción si lo necesitas.") : tx("No se ha podido mantener la pantalla encendida. Revisa el ahorro de batería del dispositivo.")}</p> : null}
-        <p className={styles.help}>{tx("Los avisos requieren la app visible; con la pantalla bloqueada no están garantizados.")}</p>
+        <p className={styles.help}>{tx("Fuera de la app suenan los tonos y las voces en castellano, no la voz del dispositivo. No cierres la app: algunos móviles pueden cortarlos.")}</p>
         <Link className={styles.secondary} href={`/settings/sounds?returnTo=${encodeURIComponent(`/tournaments/${tournamentId}`)}`}>{tx("Abrir en Ajustes")}</Link>
       </div>
     </FloatingDialog> : null}

@@ -5,7 +5,7 @@ import { translateLeagueText } from "@/i18n/leagueText"
 import { useRapidClock, useRapidLive } from "@/hooks/useRapidLive"
 import { toFollowedTournament } from "@/lib/rapidLiveData"
 import { followRapidTournament, readRapidLive, readStoredRapidFollow, reportRapidWake, resumeRapidSound, unfollowRapidTournament, updateRapidTournament, type FollowedTournament } from "@/lib/rapidLiveSession"
-import { playRapidAudio, playRapidCountdown, prepareRapidVoice, suspendRapidAudio, type RapidSpeech } from "@/lib/rapidTournamentAudio"
+import { bookRapidAudio, cancelRapidBooking, playRapidAudio, playRapidCountdown, prepareRapidVoice, suspendRapidAudio, type RapidSpeech } from "@/lib/rapidTournamentAudio"
 import { buildRapidCues, getDueRapidCues, getRapidCueAnnouncement, getRapidLiveState, type RapidCue } from "@/lib/rapidTournamentTiming"
 import { fetchTournament, getTournamentRefreshDelay, rememberTournamentSnapshot } from "@/lib/tournamentClientData"
 import { RapidFloatingClock } from "./RapidFloatingClock"
@@ -55,10 +55,9 @@ function FollowedRun({ tournament, account, signedOut }: { tournament: FollowedT
   }, [config])
   useEffect(() => {
     const visibility = () => {
-      // What fell due while hidden is not announced late.
+      // What fell due while hidden was booked ahead, or missed: it is not announced again.
       previous.current = Date.now() + clockOffset
-      if (document.hidden) suspendRapidAudio()
-      else void resumeRapidSound()
+      if (!document.hidden) void resumeRapidSound()
     }
     if (!document.hidden) void resumeRapidSound()
     document.addEventListener("visibilitychange", visibility)
@@ -70,6 +69,18 @@ function FollowedRun({ tournament, account, signedOut }: { tournament: FollowedT
     }
     previous.current = now
   }, [now, cues, cueText, locale, id, settings])
+  // Page timers stop out of sight, so what is still to come is booked on the audio clock.
+  useEffect(() => {
+    if (!sound) return
+    const book = () => {
+      if (!document.hidden) { cancelRapidBooking(); return }
+      const time = Date.now() + clockOffset
+      bookRapidAudio(id, cues.filter((cue) => cue.at > time).map((cue) => ({ delay: (cue.at - time) / 1000, count: cue.count, warning: cue.kind === "two_minutes", text: cue.kind === "countdown" ? {} : cueText(cue) })), locale, settings)
+    }
+    if (document.hidden) book()
+    document.addEventListener("visibilitychange", book)
+    return () => { document.removeEventListener("visibilitychange", book); cancelRapidBooking() }
+  }, [sound, id, cues, cueText, locale, settings, clockOffset])
   // Recorded clips are downloaded before their moment, so announcements start on time.
   useEffect(() => {
     if (sound) void prepareRapidVoice(settings, locale, cues.filter((cue) => cue.kind !== "countdown").map(cueText))

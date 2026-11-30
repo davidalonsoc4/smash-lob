@@ -7,6 +7,7 @@ import { buildRapidCues, getRapidCueAnnouncement } from "@/lib/rapidTournamentTi
 
 let audio: typeof import("@/lib/rapidTournamentAudio")
 const spoken: SpeechSynthesisUtterance[] = [], gains: number[] = [], played = vi.fn(), stop = vi.fn(), cancel = vi.fn()
+const starts = () => played.mock.calls.map(([at]) => at as number)
 const voices = [{ voiceURI: "es-test", lang: "es-ES", localService: true }, { voiceURI: "en-test", lang: "en-GB", localService: true }]
 class AudioStub {
   state = "suspended"; currentTime = 0; destination = {}
@@ -148,6 +149,30 @@ describe("rapid tournament audio preferences and sequencing", () => {
     spoken.length = 0; audio.playRapidAudio("tournament", { es: "Quedan dos minutos" }, "es", false, settings)
     await vi.advanceTimersByTimeAsync(0)
     expect(fetch).toHaveBeenCalledTimes(2); expect(spoken).toHaveLength(0)
+  })
+  it("books what is still to come on the audio clock while the app is out of sight", async () => {
+    const settings = { ...DEFAULT_RAPID_AUDIO, language: "es" as const }
+    const cues: import("@/lib/rapidTournamentAudio").RapidBookedCue[] = [{ delay: 1, count: 3, text: {} }, { delay: 4, text: { es: "Comienza la ronda 2" } }, { delay: 600, warning: true, text: { es: "Quedan dos minutos" } }]
+    await audio.prepareRapidVoice(settings, "es", cues.filter((cue) => !cue.count).map((cue) => cue.text))
+    Object.defineProperty(document, "hidden", { value: true, configurable: true })
+    played.mockClear(); stop.mockClear()
+    audio.bookRapidAudio("tournament", cues, "es", settings)
+    // Countdown clip; then three beeps and the voice half a second later for each message; then the faint hum.
+    expect(starts().map((at) => Math.round(at * 100) / 100)).toEqual([1, 4, 4.16, 4.32, 4.5, 600, 600.16, 600.32, 600.5, 0])
+    expect(spoken).toHaveLength(0)
+    stop.mockClear(); audio.cancelRapidBooking()
+    // Every booked sound and the hum are called off.
+    expect(stop).toHaveBeenCalledTimes(10)
+  })
+  it("marks with a tone what the device voice cannot say ahead, and books nothing while silenced", async () => {
+    const cues = [{ delay: 5, text: { en: "Round 2 starts", es: "Comienza la ronda 2" } }]
+    for (const [settings, locale] of [[{ ...DEFAULT_RAPID_AUDIO, mode: "voice" as const, voice: "device" as const }, "es"], [{ ...DEFAULT_RAPID_AUDIO, mode: "voice" as const }, "en"]] as const) {
+      played.mockClear(); audio.bookRapidAudio("tournament", cues, locale, settings)
+      expect(starts()).toEqual([5, 5.16, 5.32, 0])
+    }
+    audio.disableRapidAudio(); played.mockClear()
+    audio.bookRapidAudio("tournament", cues, "es", DEFAULT_RAPID_AUDIO)
+    expect(played).not.toHaveBeenCalled()
   })
   it("ships bounded countdown samples shorter than one second and loads them only once", async () => {
     for (const lang of ["en", "es"]) for (const number of [1, 2, 3]) {

@@ -42,7 +42,7 @@ for (const theme of ["light", "dark"] as const) {
     await prepare(page, theme)
     await page.route("**/audio/tournament/voices/**", (route) => route.abort())
     await page.addInitScript(() => {
-      const probe = { speech: [] as string[] }
+      const probe = { speech: [] as string[], starts: [] as number[] }
       Object.assign(window, { rapidTest: probe })
       class AudioStub {
         state = "suspended"; currentTime = 0; destination = {}
@@ -51,7 +51,7 @@ for (const theme of ["light", "dark"] as const) {
         createOscillator() { return { frequency: { value: 0 }, connect() {}, disconnect() {}, start() {}, stop() {}, onended: null } }
         createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {}, disconnect() {} } }
         async decodeAudioData() { return {} }
-        createBufferSource() { return { connect() {}, disconnect() {}, start() {}, stop() {}, buffer: null, onended: null } }
+        createBufferSource() { return { connect() {}, disconnect() {}, start(at: number) { probe.starts.push(at) }, stop() {}, buffer: null, onended: null } }
       }
       Object.defineProperty(window, "AudioContext", { value: AudioStub, configurable: true })
       Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class { text: string; constructor(text: string) { this.text = text } }, configurable: true })
@@ -68,6 +68,14 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: /^Avisos y pantalla/ }).click()
     await page.getByRole("button", { name: "Activar avisos", exact: true }).click()
     await page.getByRole("dialog", { name: "Avisos y pantalla", exact: true }).getByRole("button", { name: "Cerrar", exact: true }).click()
+
+    // Leaving the app books what is still to come, so it does not depend on page timers.
+    const outOfSight = (hidden: boolean) => page.evaluate((value) => { Object.defineProperty(document, "hidden", { value, configurable: true }); document.dispatchEvent(new Event("visibilitychange")) }, hidden)
+    const starts = () => page.evaluate(() => (window as unknown as { rapidTest: { starts: number[] } }).rapidTest.starts)
+    await outOfSight(true)
+    // The first round starts a minute from now.
+    await expect.poll(async () => (await starts()).some((at) => at >= 59 && at < 62)).toBe(true)
+    await outOfSight(false)
 
     await page.getByRole("link", { name: "Competiciones" }).first().click()
     await expect(page).toHaveURL(/\/leagues$/)
@@ -118,6 +126,35 @@ for (const theme of ["light", "dark"] as const) {
     await expect(floating).toHaveCount(0)
   })
 }
+
+test("the clock of a running tournament can fill the screen", async ({ page }, testInfo) => {
+  if (testInfo.project.name === "mobile-chromium") await page.setViewportSize({ width: 393, height: 852 })
+  await page.clock.setFixedTime(new Date("2026-10-16T12:05:00Z"))
+  await prepare(page, "dark")
+  await page.route("**/api/tournaments", (route) => route.fulfill({ json: { tournaments: [] } }))
+  await page.route(`**/api/tournaments/${id}`, (route) => route.fulfill({ json: makeTournament() }))
+  await page.goto(`/tournaments/${id}`)
+  const full = page.getByRole("button", { name: "Pantalla completa", exact: true })
+  await expect(full).toBeVisible()
+  const video = page.locator("video[data-floating-video]")
+  const read = () => video.evaluate((element: HTMLVideoElement) => ({ muted: element.muted, sound: (element.srcObject as MediaStream).getAudioTracks().length, full: document.fullscreenElement === element }))
+  await expect(video).toHaveCount(1)
+  expect(await read()).toEqual({ muted: true, sound: 0, full: false })
+  await page.screenshot({ path: testInfo.outputPath("clock-buttons.png"), scale: "css", fullPage: true })
+  const accessibility = await new AxeBuilder({ page }).analyze()
+  expect(accessibility.violations.filter((item) => item.impact === "serious" || item.impact === "critical")).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  await full.click()
+  await expect.poll(read).toEqual({ muted: false, sound: 1, full: true })
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.videoWidth)).toBe(640)
+  await video.screenshot({ path: testInfo.outputPath("clock-fullscreen.png") })
+  // A system pause does not freeze it.
+  await video.evaluate((element: HTMLVideoElement) => element.pause())
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(false)
+  // Once closed it goes back to being silent.
+  await page.evaluate(() => document.exitFullscreen())
+  await expect.poll(read).toEqual({ muted: true, sound: 0, full: false })
+})
 
 test("the background test screen prepares its audio and keeps a report", async ({ page }, testInfo) => {
   if (testInfo.project.name === "mobile-chromium") await page.setViewportSize({ width: 393, height: 852 })

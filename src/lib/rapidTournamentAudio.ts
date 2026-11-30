@@ -5,9 +5,12 @@ let context: AudioContext | null = null, enabledFor: string | null = null, gener
 const timers = new Set<ReturnType<typeof setTimeout>>(), sources = new Set<AudioScheduledSourceNode>(), samples = new Map<string, AudioBuffer>()
 const clipRequests = new Map<string, Promise<AudioBuffer | null>>()
 let loading: Promise<void> | null = null
+// What was booked ahead for while the app is out of sight, with the moment each announcement starts.
+const booked = new Map<AudioScheduledSourceNode, number>()
+let keeper: OscillatorNode | null = null
 export function rapidAudioEnabled(id: string) { return enabledFor === id }
 function later(callback: () => void, delay: number) { const timer = setTimeout(() => { timers.delete(timer); callback() }, delay); timers.add(timer) }
-export function cancelRapidPlayback() { generation++; timers.forEach(clearTimeout); timers.clear(); sources.forEach((source) => { try { source.stop() } catch {} }); sources.clear(); window.speechSynthesis?.cancel() }
+export function cancelRapidPlayback() { generation++; timers.forEach(clearTimeout); timers.clear(); booked.clear(); keeper = null; sources.forEach((source) => { try { source.stop() } catch {} }); sources.clear(); window.speechSynthesis?.cancel() }
 export async function enableRapidAudio(id: string) {
   try {
     const Constructor = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -33,9 +36,10 @@ export function disableRapidAudio() { enabledFor = null; suspendRapidAudio() }
 function audible(id: string) { return enabledFor === id && context?.state === "running" && !document.hidden }
 function level(settings: RapidAudioSettings) { return settings.intensity === "loud" ? .95 : settings.intensity === "normal" ? .4 : .18 }
 function track(source: AudioScheduledSourceNode, gain: GainNode) { sources.add(source); source.onended = () => { sources.delete(source); source.disconnect(); gain.disconnect() } }
-function tone(settings: RapidAudioSettings, warning = false, countdown = false) {
-  if (!context) return
-  const now = context.currentTime
+function tone(settings: RapidAudioSettings, warning = false, countdown = false, at?: number) {
+  const nodes: AudioScheduledSourceNode[] = []
+  if (!context) return nodes
+  const now = at ?? context.currentTime
   const patterns: Record<RapidAudioSettings["sound"], number[][]> = {
     beep: (countdown ? [0] : [0, .16, .32]).map((offset) => [warning ? 660 : 880, offset, .1, .9]),
     bell: [[1046, 0, .9, .65], [1568, 0, .7, .25]], whistle: [[2400, 0, .55, .8]], gong: [[220, 0, 1.2, .6], [440, 0, .9, .25]],
@@ -48,8 +52,9 @@ function tone(settings: RapidAudioSettings, warning = false, countdown = false) 
     const oscillator = context.createOscillator(), gain = context.createGain(), start = now + offset
     oscillator.frequency.value = frequency
     gain.gain.setValueAtTime(0, start); gain.gain.linearRampToValueAtTime(level(settings) * strength, start + .015); gain.gain.linearRampToValueAtTime(0, start + duration)
-    oscillator.connect(gain); gain.connect(context.destination); track(oscillator, gain); oscillator.start(start); oscillator.stop(start + duration + .02)
+    oscillator.connect(gain); gain.connect(context.destination); track(oscillator, gain); oscillator.start(start); oscillator.stop(start + duration + .02); nodes.push(oscillator)
   }
+  return nodes
 }
 function languages(settings: RapidAudioSettings, locale: string) { return settings.language === "both" ? ["en", "es"] : [settings.language === "app" ? locale : settings.language] }
 function speechVolume(settings: RapidAudioSettings) { return settings.intensity === "soft" ? .5 : settings.intensity === "normal" ? .8 : 1 }
@@ -83,6 +88,7 @@ function playBuffer(buffer: AudioBuffer, volume: number, at: number, ended?: () 
   source.buffer = buffer; gain.gain.setValueAtTime(volume, context.currentTime); source.connect(gain); gain.connect(context.destination); track(source, gain)
   if (ended) { const release = source.onended; source.onended = (event) => { release?.call(source, event); ended() } }
   source.start(at)
+  return source
 }
 /** Plays the recorded version of a Spanish text, or calls `fallback` when it cannot be heard in full. */
 function speakRecorded(id: string, voice: RapidRecordedVoice, clips: string[], settings: RapidAudioSettings, token: number, done: () => void, fallback: () => void) {
@@ -130,16 +136,65 @@ export function playRapidAudio(id: string, text: RapidSpeech, locale: string, wa
     if (settings.mode !== "tone") { const token = generation; later(() => speak(id, text, locale, settings, token), settings.mode === "both" ? 500 : 0) }
   } catch { /* A device audio failure must not affect the tournament clock. */ }
 }
+function countdownVoice(number: number, locale: string, settings: RapidAudioSettings) {
+  const language = languages(settings, locale)[0]
+  const recorded = language === "es" && settings.voice !== "device" ? samples.get(`${settings.voice}/${RAPID_COUNTDOWN_CLIPS[number]}`) : undefined
+  const buffer = recorded ?? samples.get(`${language === "es" ? "es" : "en"}-${number}`)
+  return settings.mode === "tone" || !buffer ? null : { buffer, volume: recorded ? speechVolume(settings) : level(settings) }
+}
 export function playRapidCountdown(id: string, number: number, locale: string, settings = loadRapidAudio()) {
   if (!audible(id) || !settings.countdown || !context) return
   cancelRapidPlayback()
   try {
-    const language = languages(settings, locale)[0]
-    const recorded = language === "es" && settings.voice !== "device" ? samples.get(`${settings.voice}/${RAPID_COUNTDOWN_CLIPS[number]}`) : undefined
-    const buffer = recorded ?? samples.get(`${language === "es" ? "es" : "en"}-${number}`)
-    if (settings.mode === "tone" || !buffer) { tone({ ...settings, sound: "beep" }, false, true); return }
-    playBuffer(buffer, recorded ? speechVolume(settings) : level(settings), 0)
+    const voice = countdownVoice(number, locale, settings)
+    if (!voice) { tone({ ...settings, sound: "beep" }, false, true); return }
+    playBuffer(voice.buffer, voice.volume, 0)
   } catch { /* Countdown is optional; the anchored clock keeps running. */ }
+}
+/** An announcement still to come, `delay` seconds from now. */
+export type RapidBookedCue = { delay: number; text: RapidSpeech; warning?: boolean; count?: number }
+/** Drops what was booked and has not started; an announcement already sounding finishes. */
+export function cancelRapidBooking() {
+  const now = context?.currentTime ?? 0
+  booked.forEach((at, source) => { if (at > now) { try { source.stop() } catch {} } })
+  booked.clear()
+  try { keeper?.stop() } catch {}
+  keeper = null
+}
+/**
+ * Books every announcement on the audio clock, which keeps running when page timers do not.
+ * Only tones and downloaded clips can be booked: the device voice cannot.
+ */
+export function bookRapidAudio(id: string, cues: readonly RapidBookedCue[], locale: string, settings = loadRapidAudio()) {
+  cancelRapidBooking()
+  if (enabledFor !== id || context?.state !== "running" || !cues.length) return
+  try {
+    const now = context.currentTime
+    const voice = settings.voice !== "device" && settings.mode !== "tone" && languages(settings, locale).includes("es") ? settings.voice : null
+    let last = now
+    for (const cue of cues) {
+      const at = now + cue.delay, nodes: AudioScheduledSourceNode[] = []
+      if (cue.count) {
+        if (!settings.countdown) continue
+        const spoken = countdownVoice(cue.count, locale, settings)
+        if (spoken) nodes.push(playBuffer(spoken.buffer, spoken.volume, at)!)
+        else nodes.push(...tone({ ...settings, sound: "beep" }, false, true, at))
+      } else {
+        const buffers = voice ? getRapidClips(cue.text.es)?.map((clip) => samples.get(`${voice}/${clip}`)) : undefined
+        const spoken = buffers?.every(Boolean) ? buffers as AudioBuffer[] : null
+        // Where the voice cannot be booked, a tone still marks the moment.
+        if (settings.mode !== "voice" || !spoken) nodes.push(...tone(settings, cue.warning, false, at))
+        let start = at + (settings.mode === "both" ? .5 : 0)
+        for (const buffer of spoken ?? []) { nodes.push(playBuffer(buffer, speechVolume(settings), start)!); start += (buffer.duration || 0) + .25 }
+      }
+      nodes.forEach((node) => booked.set(node, at))
+      last = Math.max(last, at)
+    }
+    // Too low and faint to be heard; it keeps the app counted as sounding between rounds.
+    const hum = context.createOscillator(), gain = context.createGain()
+    hum.frequency.value = 30; gain.gain.setValueAtTime(.004, now); hum.connect(gain); gain.connect(context.destination)
+    track(hum, gain); hum.start(now); hum.stop(last + 15); keeper = hum
+  } catch { /* Booking is a bonus; the clock keeps running. */ }
 }
 export function previewRapidAudio(id: string, text: RapidSpeech, locale: string, settings: RapidAudioSettings) {
   if (!audible(id)) return
