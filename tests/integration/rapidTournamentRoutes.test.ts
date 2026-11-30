@@ -269,11 +269,11 @@ describe("rapid tournament creator routes", () => {
     expect(await blocked.json()).toEqual({ error: "previous_round_incomplete" })
   })
 
-  it("binds restart and deletion to the authenticated creator and finished state", async () => {
+  it("binds restart to the authenticated creator and finished state", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://pre.smashandlob.com")
     vi.stubEnv("VERCEL_ENV", "preview")
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-17T12:00:00Z"))
-    for (const action of [restartTournament, deleteTournament]) {
+    for (const action of [restartTournament]) {
       mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: null })
       expect((await action(request(`/api/tournaments/${tournamentId}`), params({ id: tournamentId }))).status).toBe(404)
       expect(mocks.rpc).not.toHaveBeenCalled()
@@ -281,12 +281,36 @@ describe("rapid tournament creator routes", () => {
       expect((await action(request(`/api/tournaments/${tournamentId}`), params({ id: tournamentId }))).status).toBe(409)
       mocks.rpc.mockResolvedValueOnce({ data: true, error: null })
       expect((await action(request(`/api/tournaments/${tournamentId}`), params({ id: tournamentId }))).status).toBe(200)
-      expect(mocks.rpc).toHaveBeenLastCalledWith(action === restartTournament ? "restart_rapid_tournament_for_testing" : "delete_finished_rapid_tournament", { p_tournament_id: tournamentId, p_creator_user_id: "creator-uuid" })
+      expect(mocks.rpc).toHaveBeenLastCalledWith("restart_rapid_tournament_for_testing", { p_tournament_id: tournamentId, p_creator_user_id: "creator-uuid" })
       mocks.rpc.mockClear()
       mocks.auth.mockResolvedValueOnce({ ok: false, status: 401, error: "unauthenticated" })
       expect((await action(request(`/api/tournaments/${tournamentId}`), params({ id: tournamentId }))).status).toBe(401)
     }
     vi.unstubAllEnvs()
+  })
+
+  it("deletes a tournament in any state, only for its creator", async () => {
+    const removed = vi.fn(), eq = vi.fn()
+    const removal = { eq, select: removed }
+    eq.mockReturnValue(removal)
+    const remove = vi.fn(() => removal)
+    const query = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), maybeSingle: mocks.maybeSingle, delete: remove }
+    mocks.auth.mockResolvedValue({ ok: true, actor: { supabase: { from: vi.fn(() => query) }, user: { id: "creator-uuid" } } })
+    const run = () => deleteTournament(request(`/api/tournaments/${tournamentId}`), params({ id: tournamentId }))
+
+    mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: null })
+    expect((await run()).status).toBe(404)
+    mocks.auth.mockResolvedValueOnce({ ok: false, status: 401, error: "unauthenticated" })
+    expect((await run()).status).toBe(401)
+    expect(remove).not.toHaveBeenCalled()
+
+    removed.mockResolvedValueOnce({ data: [{ id: tournamentId }], error: null })
+    expect((await run()).status).toBe(200)
+    expect(eq.mock.calls).toEqual([["id", tournamentId], ["created_by_user_id", "creator-uuid"]])
+    removed.mockResolvedValueOnce({ data: [], error: null })
+    expect((await run()).status).toBe(404)
+    removed.mockResolvedValueOnce({ data: null, error: { message: "database_unavailable" } })
+    expect((await run()).status).toBe(500)
   })
 
   it("rejects testing restart in Production and after its expiry without calling Supabase", async () => {
@@ -304,12 +328,12 @@ describe("rapid tournament creator routes", () => {
     vi.unstubAllEnvs()
   })
 
-  it("reports database failures without pretending restart or deletion succeeded", async () => {
+  it("reports database failures without pretending restart succeeded", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "http://localhost:3100")
     vi.stubEnv("VERCEL_ENV", "")
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-17T12:00:00Z"))
     mocks.rpc.mockResolvedValue({ data: null, error: { message: "database_unavailable" } })
-    for (const action of [restartTournament, deleteTournament]) expect((await action(request(`/api/tournaments/${tournamentId}`), params({ id: tournamentId }))).status).toBe(500)
+    expect((await restartTournament(request(`/api/tournaments/${tournamentId}`), params({ id: tournamentId }))).status).toBe(500)
     vi.unstubAllEnvs()
   })
 

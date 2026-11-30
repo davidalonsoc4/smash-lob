@@ -2,6 +2,7 @@
 // every screen of the app until it ends or the reader closes it.
 import { DEFAULT_RAPID_AUDIO, loadRapidAudio, loadRapidKeepAwake, saveRapidAudio, saveRapidKeepAwake, type RapidAudioSettings } from "./rapidAudioSettings"
 import { cancelRapidPlayback, disableRapidAudio, enableRapidAudio, rapidAudioEnabled } from "./rapidTournamentAudio"
+import { forgetTournamentSnapshot } from "./tournamentClientData"
 import type { RapidTournamentConfig } from "./rapidTournament"
 import type { RapidRoundReleases } from "./rapidTournamentTiming"
 
@@ -81,6 +82,13 @@ export function unfollowRapidTournament(id?: string) {
   if (!current || (id && current.id !== id)) return
   if (rapidAudioEnabled(current.id)) disableRapidAudio()
   publish({ ...idle })
+}
+
+/** A deleted tournament leaves nothing sounding or cached. Another one being followed carries on. */
+export function dropDeletedTournament(account: string | null | undefined, id: string) {
+  forgetTournamentSnapshot(account, id)
+  unfollowRapidTournament(id)
+  if (rapidAudioEnabled(id)) disableRapidAudio()
 }
 
 /** Turns the alerts on or off. Resolves to whether they are on now. */

@@ -35,28 +35,32 @@ async function prepare(page: Page, theme: string) {
   }, theme)
 }
 
+async function stubSound(page: Page) {
+  await page.addInitScript(() => {
+    const probe = { speech: [] as string[], starts: [] as number[], stops: 0 }
+    Object.assign(window, { rapidTest: probe })
+    class AudioStub {
+      state = "suspended"; currentTime = 0; destination = {}
+      async resume() { this.state = "running" }
+      async suspend() { this.state = "suspended" }
+      createOscillator() { return { frequency: { value: 0 }, connect() {}, disconnect() {}, start() {}, stop() {}, onended: null } }
+      createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {}, disconnect() {} } }
+      async decodeAudioData() { return {} }
+      createBufferSource() { return { connect() {}, disconnect() {}, start(at: number) { probe.starts.push(at) }, stop() { probe.stops++ }, buffer: null, onended: null } }
+    }
+    Object.defineProperty(window, "AudioContext", { value: AudioStub, configurable: true })
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class { text: string; constructor(text: string) { this.text = text } }, configurable: true })
+    Object.defineProperty(window, "speechSynthesis", { value: { cancel() {}, getVoices: () => [], addEventListener() {}, removeEventListener() {}, speak(utterance: SpeechSynthesisUtterance) { probe.speech.push(utterance.text); setTimeout(() => utterance.onend?.call(utterance, new Event("end") as SpeechSynthesisEvent), 100) } }, configurable: true })
+  })
+}
+
 for (const theme of ["light", "dark"] as const) {
   test(`the tournament clock and its alerts follow the organiser (${theme})`, async ({ page }, testInfo) => {
     if (testInfo.project.name === "mobile-chromium") await page.setViewportSize({ width: 393, height: 852 })
     await page.clock.setFixedTime(new Date("2026-10-16T12:01:00Z"))
     await prepare(page, theme)
     await page.route("**/audio/tournament/voices/**", (route) => route.abort())
-    await page.addInitScript(() => {
-      const probe = { speech: [] as string[], starts: [] as number[] }
-      Object.assign(window, { rapidTest: probe })
-      class AudioStub {
-        state = "suspended"; currentTime = 0; destination = {}
-        async resume() { this.state = "running" }
-        async suspend() { this.state = "suspended" }
-        createOscillator() { return { frequency: { value: 0 }, connect() {}, disconnect() {}, start() {}, stop() {}, onended: null } }
-        createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect() {}, disconnect() {} } }
-        async decodeAudioData() { return {} }
-        createBufferSource() { return { connect() {}, disconnect() {}, start(at: number) { probe.starts.push(at) }, stop() {}, buffer: null, onended: null } }
-      }
-      Object.defineProperty(window, "AudioContext", { value: AudioStub, configurable: true })
-      Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class { text: string; constructor(text: string) { this.text = text } }, configurable: true })
-      Object.defineProperty(window, "speechSynthesis", { value: { cancel() {}, getVoices: () => [], addEventListener() {}, removeEventListener() {}, speak(utterance: SpeechSynthesisUtterance) { probe.speech.push(utterance.text); setTimeout(() => utterance.onend?.call(utterance, new Event("end") as SpeechSynthesisEvent), 100) } }, configurable: true })
-    })
+    await stubSound(page)
     await page.route("**/api/tournaments", (route) => route.fulfill({ json: { tournaments: [{ id, name: "Americana de prueba", startsAt: startedAt, status: "in_progress" }] } }))
     await page.route(`**/api/tournaments/${id}`, (route) => route.fulfill({ json: makeTournament() }))
     const speech = () => page.evaluate(() => (window as unknown as { rapidTest: { speech: string[] } }).rapidTest.speech)
@@ -126,6 +130,59 @@ for (const theme of ["light", "dark"] as const) {
     await expect(floating).toHaveCount(0)
   })
 }
+
+test("deleting a running tournament calls off its clock and alerts", async ({ page }, testInfo) => {
+  if (testInfo.project.name === "mobile-chromium") await page.setViewportSize({ width: 393, height: 852 })
+  await page.clock.setFixedTime(new Date("2026-10-16T12:05:00Z"))
+  await prepare(page, "dark")
+  let deleted = false
+  await page.route("**/api/tournaments", (route) => route.fulfill({ json: { tournaments: [] } }))
+  await page.route(`**/api/tournaments/${id}`, (route) => {
+    if (route.request().method() === "DELETE") { deleted = true; return route.fulfill({ json: { ok: true } }) }
+    return deleted ? route.fulfill({ status: 404, json: { error: "tournament_not_found" } }) : route.fulfill({ json: makeTournament() })
+  })
+  const floating = page.getByRole("region", { name: "Reloj del torneo" })
+  await page.goto(`/tournaments/${id}`)
+  await expect(page.getByRole("timer")).toBeVisible()
+  await page.getByRole("link", { name: "Ajustes", exact: true }).click()
+  await page.locator("#manage-tournament").click()
+  await expect(page.getByText("El torneo está en curso.", { exact: false })).toBeVisible()
+  await expect(floating).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath("delete-running.png"), scale: "css", fullPage: true })
+  const remove = page.getByRole("button", { name: "Eliminar torneo", exact: true })
+  page.once("dialog", (dialog) => dialog.dismiss())
+  await remove.click()
+  expect(deleted).toBe(false)
+  page.once("dialog", (dialog) => { expect(dialog.message()).toContain("El torneo está en curso"); return dialog.accept() })
+  await remove.click()
+  await expect(page).toHaveURL(/\/leagues$/)
+  await expect(floating).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem("smash-lob:rapid-follow:v1"))).toBeNull()
+})
+
+test("a phone left outside the app calls off its alerts once the tournament is deleted", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-10-16T12:01:00Z"))
+  await prepare(page, "dark")
+  await stubSound(page)
+  await page.route("**/audio/tournament/voices/**", (route) => route.abort())
+  let deleted = false
+  await page.route("**/api/tournaments", (route) => route.fulfill({ json: { tournaments: [] } }))
+  await page.route(`**/api/tournaments/${id}`, (route) => deleted ? route.fulfill({ status: 404, json: { error: "tournament_not_found" } }) : route.fulfill({ json: makeTournament() }))
+  await page.goto(`/tournaments/${id}`)
+  await page.getByRole("button", { name: /^Avisos y pantalla/ }).click()
+  await page.getByRole("button", { name: "Activar avisos", exact: true }).click()
+  await page.getByRole("dialog", { name: "Avisos y pantalla", exact: true }).getByRole("button", { name: "Cerrar", exact: true }).click()
+  const probe = () => page.evaluate(() => (window as unknown as { rapidTest: { starts: number[]; stops: number } }).rapidTest)
+  const leave = () => page.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")) })
+  await leave()
+  await expect.poll(async () => (await probe()).starts.length).toBeGreaterThan(0)
+  const before = (await probe()).stops
+  // Deleted from another phone: the next read, still out of sight, finds it gone.
+  deleted = true
+  await leave()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("smash-lob:rapid-follow:v1"))).toBeNull()
+  expect((await probe()).stops).toBeGreaterThan(before)
+})
 
 test("the clock of a running tournament can fill the screen", async ({ page }, testInfo) => {
   if (testInfo.project.name === "mobile-chromium") await page.setViewportSize({ width: 393, height: 852 })

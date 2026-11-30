@@ -24,7 +24,7 @@ import { RapidTournamentLive } from "./RapidTournamentLive"
 // Already loaded when a tournament starts to be followed, so its first announcement is on time.
 import "./RapidLiveRunner"
 import { disableRapidAudio, enableRapidAudio } from "@/lib/rapidTournamentAudio"
-import { followRapidTournament, unfollowRapidTournament, updateRapidTournament } from "@/lib/rapidLiveSession"
+import { dropDeletedTournament, followRapidTournament, unfollowRapidTournament, updateRapidTournament } from "@/lib/rapidLiveSession"
 import { toFollowedTournament } from "@/lib/rapidLiveData"
 import { signIn, useSession } from "next-auth/react"
 import { TraditionalTournamentPage } from "./TraditionalTournamentPage"
@@ -78,7 +78,8 @@ export function RapidTournamentPage({ tournamentId, view }: { tournamentId: stri
     void fetchTournament(tournamentId, refreshKey === 0).then((result) => {
       if (!active) return
       if (!result.ok) {
-        if ([401, 403, 404].includes(result.status)) { forgetTournamentSnapshot(account, tournamentId); setData(null) }
+        // Deleted or closed to this account: its clock and alerts stop too.
+        if ([401, 403, 404].includes(result.status)) { dropDeletedTournament(account, tournamentId); setData(null) }
         setError(true); return
       }
       const received = result.data as TournamentData, serverTime = Date.parse(received.serverNow ?? "")
@@ -164,8 +165,8 @@ export function RapidTournamentPage({ tournamentId, view }: { tournamentId: stri
       if (!response.ok) { if (action === "start" || action === "restart") disableRapidAudio(); setActionError(tx(action === "draw" ? "El sorteo está bloqueado porque el torneo ya ha comenzado." : action === "start" ? "No se ha podido iniciar el torneo." : action === "next-round" ? "Completa todos los resultados de la ronda actual antes de generar la siguiente." : action === "finish" ? "Registra todos los resultados antes de finalizar." : "No se ha podido completar la acción. Comprueba tu conexión e inténtalo de nuevo.")); return }
       if (action === "start" || action === "finish" || action === "restart" || action === "delete") requestTournamentListRefresh()
       // The next screen must not paint the state from before this change.
-      if (action === "start" || action === "restart" || action === "delete") forgetTournamentSnapshot(account, tournamentId)
-      if (action === "delete") { disableRapidAudio(); unfollowRapidTournament(tournamentId); router.replace("/leagues"); return }
+      if (action === "start" || action === "restart") forgetTournamentSnapshot(account, tournamentId)
+      if (action === "delete") { dropDeletedTournament(account, tournamentId); router.replace("/leagues"); return }
       if (action === "start" || action === "restart") { refresh(); if (view !== "summary") router.push(`/tournaments/${tournamentId}`) }
       else refresh()
     } catch { if (action === "start" || action === "restart") disableRapidAudio(); setActionError(tx("No se ha podido completar la acción. Comprueba tu conexión e inténtalo de nuevo.")) }
@@ -238,7 +239,7 @@ export function RapidTournamentPage({ tournamentId, view }: { tournamentId: stri
     {view === "summary" && !isPlayer ? <>
       {tournament.description ? <p className={`${styles.help} break-words`}>{tournament.description}</p> : null}
       {champions.length ? <AppCard className="border-amber-300 bg-amber-50"><p className="text-xs font-black uppercase tracking-wider text-amber-900">{champions.length > 1 ? tx("Campeones") : tx("Campeón")}</p><p className="mt-1 text-lg font-black">{championNames.join(" · ")}</p><p className="mt-1 text-sm font-bold">{championScore.toFixed(2)}%</p></AppCard> : tournament.status === "finished" ? <AppCard className="border-amber-300 bg-amber-50"><p className="text-xs font-black uppercase tracking-wider text-amber-900">{tx("Campeón")}</p><p className="mt-1 text-lg font-black">{tx("Posición compartida")}</p></AppCard> : null}
-      {canManage && tournament.status === "finished" ? <section className={`${styles.panel} p-3 space-y-2`} aria-label={tx("Gestionar torneo finalizado")}><h2 className="type-panel-title font-black">{tx("Gestionar torneo finalizado")}</h2>{data.canRestartForTesting ? <><p className={styles.help}>{tx("Reinicio temporal para pruebas hasta el 25 de octubre. Borra resultados y conserva jugadores y cruces.")}</p><button className={`${styles.secondary} w-full`} disabled={busyAction !== ""} onClick={() => void performAction("restart")}>{busyAction === "restart" ? tx("Iniciando…") : tx("Reiniciar para pruebas")}</button></> : null}<button className={`${buttonClass} w-full text-red-700`} disabled={busyAction !== ""} onClick={() => void performAction("delete")}>{tx("Eliminar torneo")}</button></section> : null}
+      {canManage && tournament.status === "finished" ? <section className={`${styles.panel} p-3 space-y-2`} aria-label={tx("Gestionar torneo finalizado")}><h2 className="type-panel-title font-black">{tx("Gestionar torneo finalizado")}</h2>{data.canRestartForTesting ? <><p className={styles.help}>{tx("Reinicio temporal para pruebas hasta el 25 de octubre. Borra resultados y conserva jugadores y cruces.")}</p><button className={`${styles.secondary} w-full`} disabled={busyAction !== ""} onClick={() => void performAction("restart")}>{busyAction === "restart" ? tx("Iniciando…") : tx("Reiniciar para pruebas")}</button></> : null}{data.access.role === "creator" ? <button className={`${buttonClass} w-full text-red-700`} disabled={busyAction !== ""} onClick={() => void performAction("delete")}>{tx("Eliminar torneo")}</button> : null}</section> : null}
       {tournament.status === "in_progress" ? tournament.startedAt ? <RapidTournamentLive key={tournament.startedAt} tournamentId={tournamentId} startedAt={tournament.startedAt} clockOffset={clockOffset ?? 0} plannedEnd={Date.parse(tournament.startsAt) + config.reservationMinutes * 60_000} config={config} releases={releases} canManage={canManage} rounds={Object.fromEntries(data.rounds.map((round) => [round.round, roundOverview(round.round)]))} actions={<>
         {followUp && promptDismissed ? <button type="button" className={`${styles.primary} w-full`} onClick={() => { dismissedRoundPrompts.delete(promptKey); setDismissedPrompt("") }}>{tx("Anotar resultados de la ronda")} {followUp.round}</button> : null}
         {canManage && canGenerateNextRound ? <button className={`${primaryClass} w-full`} disabled={busyAction !== ""} onClick={() => void performAction("next-round")}>{busyAction === "next-round" ? tx("Generando…") : tx("Generar siguiente ronda")}</button> : null}

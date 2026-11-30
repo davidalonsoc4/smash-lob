@@ -3,14 +3,14 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
 import { BackButton } from "@/components/ui/BackButton"
 import { AppCard } from "@/components/ui/AppCard"
 import { TournamentShareButton } from "@/components/tournament/TournamentShareButton"
 import { TournamentPlayerViewCard } from "@/components/tournament/TournamentPlayerViewCard"
 import { useI18n } from "@/i18n/I18nProvider"
 import { requestTournamentListRefresh } from "@/lib/appRefreshEvents"
-import { disableRapidAudio } from "@/lib/rapidTournamentAudio"
-import { unfollowRapidTournament } from "@/lib/rapidLiveSession"
+import { dropDeletedTournament } from "@/lib/rapidLiveSession"
 import { isTournamentManager, type TournamentViewerRole } from "@/lib/tournamentPermissions"
 
 type TournamentSettingsData = {
@@ -25,10 +25,10 @@ type TournamentSettingsData = {
 export function RapidTournamentSettings({ tournamentId }: { tournamentId: string }) {
   const { tx } = useI18n()
   const router = useRouter()
+  const { data: session } = useSession()
   const [data, setData] = useState<TournamentSettingsData | null>(null)
   const [loadingError, setLoadingError] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [finishingEmpty, setFinishingEmpty] = useState(false)
   const [error, setError] = useState("")
 
   useEffect(() => {
@@ -47,44 +47,23 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
   useEffect(() => { if (isPlayer) router.replace(`/tournaments/${encodeURIComponent(tournamentId)}`) }, [isPlayer, router, tournamentId])
 
   async function deleteTournament() {
-    if (!data || data.tournament.status !== "finished" || deleting) return
-    if (!window.confirm(tx("Se eliminarán definitivamente este torneo, sus jugadores y resultados. ¿Eliminar el torneo?"))) return
+    if (!data || deleting) return
+    if (!window.confirm(tx(data.tournament.status === "in_progress" ? "El torneo está en curso. Se detendrán el reloj y los avisos y se eliminarán definitivamente sus jugadores y resultados. ¿Eliminar el torneo?" : "Se eliminarán definitivamente este torneo, sus jugadores y resultados. ¿Eliminar el torneo?"))) return
     setDeleting(true)
     setError("")
     try {
       const response = await fetch(`/api/tournaments/${encodeURIComponent(tournamentId)}`, { method: "DELETE" })
       if (!response.ok) {
-        setError(tx("No se ha podido eliminar el torneo. Finalízalo antes de volver a intentarlo."))
+        setError(tx("No se ha podido eliminar el torneo. Inténtalo de nuevo."))
         return
       }
       requestTournamentListRefresh()
-      disableRapidAudio()
-      unfollowRapidTournament(tournamentId)
+      dropDeletedTournament(session?.user?.email, tournamentId)
       router.replace("/leagues")
     } catch {
       setError(tx("No se ha podido completar la acción. Comprueba tu conexión e inténtalo de nuevo."))
     } finally {
       setDeleting(false)
-    }
-  }
-
-  async function finishEmptyTournament() {
-    if (!data || data.tournament.status === "finished" || finishingEmpty) return
-    if (!window.confirm(tx("Finalizarás este torneo sin resultados. Después podrás eliminarlo. ¿Continuar?"))) return
-    setFinishingEmpty(true)
-    setError("")
-    try {
-      const response = await fetch(`/api/tournaments/${encodeURIComponent(tournamentId)}/finish-empty`, { method: "POST" })
-      if (!response.ok) {
-        setError(tx("No se ha podido finalizar el torneo sin resultados."))
-        return
-      }
-      requestTournamentListRefresh()
-      setData((current) => current ? { ...current, tournament: { ...current.tournament, status: "finished" } } : current)
-    } catch {
-      setError(tx("No se ha podido completar la acción. Comprueba tu conexión e inténtalo de nuevo."))
-    } finally {
-      setFinishingEmpty(false)
     }
   }
 
@@ -106,9 +85,6 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
 
   const isCreator = data.access.role === "creator"
   const canManage = isTournamentManager(data.access.role)
-  const canDelete = isCreator && data.tournament.status === "finished"
-  const hasResults = Boolean(data.traditional?.results.length) || data.matches.some((match) => match.scoreA !== null || match.scoreB !== null)
-  const canFinishEmpty = !data.traditional && isCreator && data.tournament.status !== "finished" && !hasResults
   const statusLabel = data.tournament.status === "draft" ? tx("Borrador") : data.tournament.status === "in_progress" ? tx("En curso") : tx("Finalizado")
   return (
     <div className="compact-page space-y-4">
@@ -141,11 +117,10 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
       <AppCard className="border-red-200 bg-red-50">
         <p className="type-panel-title font-black text-red-950">{tx("Zona sensible")}</p>
         {isCreator ? <>
-          <p className="mt-1 text-xs font-semibold leading-5 text-red-700">{canDelete ? tx("Elimina definitivamente el torneo, sus participantes, calendario y resultados.") : hasResults || data.traditional ? tx("Registra todos los resultados para finalizar el torneo normalmente.") : tx("Finaliza este torneo de prueba sin resultados para poder eliminarlo.")}</p>
-          {canFinishEmpty ? <button type="button" onClick={() => void finishEmptyTournament()} disabled={finishingEmpty} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl border border-red-300 bg-white px-3 text-center text-sm font-black text-red-800 active:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50">{finishingEmpty ? tx("Finalizando…") : tx("Finalizar sin resultados")}</button> : null}
-          <button type="button" onClick={() => void deleteTournament()} disabled={!canDelete || deleting} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl bg-red-600 px-3 text-center text-sm font-black text-white active:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-200">{deleting ? tx("Eliminando…") : tx("Eliminar torneo")}</button>
+          <p className="mt-1 text-xs font-semibold leading-5 text-red-700">{data.tournament.status === "in_progress" ? tx("El torneo está en curso. Al eliminarlo se detienen el reloj y los avisos y se pierde todo, incluidos los resultados.") : tx("Elimina definitivamente el torneo, sus participantes, calendario y resultados.")}</p>
+          <button type="button" onClick={() => void deleteTournament()} disabled={deleting} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl bg-red-600 px-3 text-center text-sm font-black text-white active:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-200">{deleting ? tx("Eliminando…") : tx("Eliminar torneo")}</button>
           {error ? <p role="alert" className="mt-2 text-xs font-bold text-red-700">{error}</p> : null}
-        </> : <p className="mt-1 text-xs font-semibold leading-5 text-red-700">{tx("Solo el organizador puede finalizar sin resultados o eliminar este torneo.")}</p>}
+        </> : <p className="mt-1 text-xs font-semibold leading-5 text-red-700">{tx("Solo el organizador puede eliminar este torneo.")}</p>}
       </AppCard>
     </div>
   )

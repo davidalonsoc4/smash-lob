@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { followRapidTournament, readRapidLive, readStoredRapidFollow, toggleRapidSound, unfollowRapidTournament, updateRapidTournament } from "@/lib/rapidLiveSession"
+import { dropDeletedTournament, followRapidTournament, readRapidLive, readStoredRapidFollow, toggleRapidSound, unfollowRapidTournament, updateRapidTournament } from "@/lib/rapidLiveSession"
 import { toFollowedTournament } from "@/lib/rapidLiveData"
 
 const audio = vi.hoisted(() => ({ enabled: "", works: true }))
@@ -65,6 +65,16 @@ describe("followed tournament", () => {
     expect(readRapidLive()).toMatchObject({ tournament: null, sound: false })
     expect(audio.enabled).toBe("")
     expect(readStoredRapidFollow()).toBeNull()
+  })
+  it("silences a deleted tournament without touching another one that is running", async () => {
+    followRapidTournament(followable())
+    await toggleRapidSound()
+    dropDeletedTournament("qa@example.test", "mistake")
+    expect(readRapidLive()).toMatchObject({ sound: true, tournament: { id: "one" } })
+    expect(audio.enabled).toBe("one")
+    dropDeletedTournament("qa@example.test", "one")
+    expect(readRapidLive()).toMatchObject({ sound: false, tournament: null })
+    expect(audio.enabled).toBe("")
   })
   it("silences the previous one when another is opened", async () => {
     followRapidTournament(followable())

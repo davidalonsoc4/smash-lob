@@ -56,7 +56,7 @@ describe("v1.10.17 settings context and personal safe area", () => {
     expect(settings).toContain("TournamentManagementSettingsSection")
     expect(settings).toContain('id="manage-tournament"')
     expect(tournamentSettings).toContain('data.access.role === "creator"')
-    expect(tournamentSettings).toContain('data.tournament.status === "finished"')
+    expect(tournamentSettings).toContain('data.tournament.status === "in_progress"')
     expect(tournamentSettings).toContain('method: "DELETE"')
     expect(tournamentRoute).toContain("RapidTournamentSettings")
   })

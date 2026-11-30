@@ -72,14 +72,16 @@ function FollowedRun({ tournament, account, signedOut }: { tournament: FollowedT
   // Page timers stop out of sight, so what is still to come is booked on the audio clock.
   useEffect(() => {
     if (!sound) return
+    let current = true
     const book = () => {
       if (!document.hidden) { cancelRapidBooking(); return }
       const time = Date.now() + clockOffset
       bookRapidAudio(id, cues.filter((cue) => cue.at > time).map((cue) => ({ delay: (cue.at - time) / 1000, count: cue.count, warning: cue.kind === "two_minutes", text: cue.kind === "countdown" ? {} : cueText(cue) })), locale, settings)
     }
-    if (document.hidden) book()
+    // Booked again after a read while away, once any new clip it needs has arrived.
+    if (document.hidden) { book(); void prepareRapidVoice(settings, locale, cues.filter((cue) => cue.kind !== "countdown").map(cueText)).then(() => { if (current && document.hidden) book() }) }
     document.addEventListener("visibilitychange", book)
-    return () => { document.removeEventListener("visibilitychange", book); cancelRapidBooking() }
+    return () => { current = false; document.removeEventListener("visibilitychange", book); cancelRapidBooking() }
   }, [sound, id, cues, cueText, locale, settings, clockOffset])
   // Recorded clips are downloaded before their moment, so announcements start on time.
   useEffect(() => {
@@ -106,12 +108,15 @@ function FollowedRun({ tournament, account, signedOut }: { tournament: FollowedT
     void acquire(); document.addEventListener("visibilitychange", visibility); document.addEventListener("pointerdown", retry)
     return () => { cancelled = true; document.removeEventListener("visibilitychange", visibility); document.removeEventListener("pointerdown", retry); void lock?.release().catch(() => {}); reportRapidWake(false) }
   }, [organiser, keepAwake, active])
-  const delay = phase && !signedOut && !readsItself(pathname, id) ? getTournamentRefreshDelay({ status: "in_progress", phase: phase.phase, organiser: false, players }) : null
+  const delay = phase && !signedOut ? getTournamentRefreshDelay({ status: "in_progress", phase: phase.phase, organiser: false, players }) : null
+  // On its own tabs the screen reads for players, but an organiser's screen waits for the break.
+  const covered = readsItself(pathname, id) && !organiser
   useEffect(() => {
     if (!delay) return
     let mounted = true
     const read = () => {
-      if (document.hidden) return
+      // Out of sight it only reads while alerts are booked, to call them off if the tournament goes.
+      if (document.hidden ? !sound : covered) return
       void fetchTournament(id).then((result) => {
         if (!mounted) return
         if (!result.ok) { if (gone.includes(result.status)) unfollowRapidTournament(id); return }
@@ -125,7 +130,7 @@ function FollowedRun({ tournament, account, signedOut }: { tournament: FollowedT
     const timer = window.setInterval(read, delay)
     document.addEventListener("visibilitychange", read)
     return () => { mounted = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", read) }
-  }, [delay, id, account])
+  }, [delay, id, account, sound, covered])
   // The tournament's own Inicio already shows the full clock.
   if (!phase || signedOut || pathname === `/tournaments/${id}`) return null
   return <RapidFloatingClock tournament={tournament} phase={phase} />
