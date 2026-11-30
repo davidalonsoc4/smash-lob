@@ -92,3 +92,17 @@ Entregas (zips, a petición): `out/videos-liga-pro.zip` (01–11 + 04b), `out/tu
 
 ### Tutoriales genéricos · prioridad B hecha (24-nov)
 4 Estados de un partido, 7 Confirmar un resultado, 8 MVP: votar y premios, 9 Aplazar, lesión y suplentes, 11 Pagos de pista, 14 Perfil y disponibilidad, 16 Estadísticas y récords (`Gen04…Gen16`, voces en `assets/gen04..16/`, `src/voice_gen*.ts`). Aparcado: 17 Compartir con espectadores (solo lo hace la administración). En revisión.
+
+## Calendario de publicación propuesto (30-nov-2026) — hora de Madrid, 19:30
+Orden de entrega (renumerado: 04b pasa a 05). Margen: último vídeo hecho el 16-dic; 17-19 quedan libres para el plan y la hora de quedada y el 20 para «¡Hoy empieza!». El 09 se mantiene el 13-dic porque avisa del desbloqueo a 7 días.
+| Entrega | Vídeo | Fecha |
+|---|---|---|
+| 05 | Reserva confirmada (04b; hora por confirmar) | Mar 1-dic |
+| 06 | Perfil y disponibilidad | Jue 3-dic |
+| 07 | Organiza tu próximo partido | Lun 7-dic |
+| 08 | Día de partido | Mié 9-dic |
+| 09 | Subir un resultado | Vie 11-dic |
+| 10 | Cuenta atrás y desbloqueo | Dom 13-dic |
+| 11 | Clasificación, desempate y MVP | Mar 15-dic |
+| 12 | Partidos normales | Mié 16-dic |
+Zips: `scripts/build_zip_liga.py` (entregados 01-04 y pendientes 05-12, manifest con destino «ligas»; el nombre de liga está por confirmar; la fecha va en el campo extra `publicar`, que la app aún no lee).
