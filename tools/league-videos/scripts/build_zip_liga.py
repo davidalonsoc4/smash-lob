@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Zips de entrega de los vídeos de la Smash & Lob PRO League (subida masiva de /admin/tutorials, manifest.json en la raíz).
-Genera dos zips: entregados (01-04, ya publicados) y pendientes (05-12, con fecha propuesta en el campo extra "publicar")."""
+"""Zip de entrega de los vídeos de la Smash & Lob PRO League (subida masiva de /admin/tutorials, manifest.json en la raíz).
+Todos en borrador, sin liga ni fecha: la liga se elige con los selectores de la app y la publicación se programa a mano.
+El calendario propuesto está en SERIE.md."""
 import json, os, shutil, zipfile
 
 BASE = "out/listos-para-subir"
-LIGA = "Smash & Lob PRO League"  # CONFIRMAR: debe coincidir exactamente con el nombre de la liga en la app
 # (nº de entrega, fichero producido, nombre de entrega, título, descripción, publicación propuesta o None)
 V = [
  (1, "01-bienvenida", "01_bienvenida", "Bienvenida a la Smash & Lob PRO League", "Cómo funciona la liga: formato y qué te espera hasta el inicio.", None),
@@ -26,9 +26,7 @@ def build(name, rows):
     vids = []
     for _, src, dst, title, desc, pub in rows:
         shutil.copy(f"{BASE}/{src}.mp4", f"{out}/{dst}.mp4"); shutil.copy(f"{BASE}/{src}.jpg", f"{out}/{dst}.jpg")
-        item = {"archivo": f"{dst}.mp4", "titulo": title, "descripcion": desc, "ligas": [LIGA]}
-        if pub: item["publicar"] = pub  # campo extra: la app aún no lo lee (la fecha se programa en la edición de cada vídeo)
-        vids.append(item)
+        vids.append({"archivo": f"{dst}.mp4", "titulo": title, "descripcion": desc, "quien": "borrador"})
     json.dump({"destino": "ligas", "quien": "borrador", "rol": "jugador", "videos": vids}, open(f"{out}/manifest.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     zp = out + ".zip"
     if os.path.exists(zp): os.remove(zp)
@@ -36,5 +34,4 @@ def build(name, rows):
         for f in ["manifest.json"] + sorted(x for x in os.listdir(out) if x != "manifest.json"): z.write(f"{out}/{f}", f)
     print(zp, len(os.listdir(out)), "ficheros", os.path.getsize(zp) // 1048576, "MB")
 
-build("videos-liga-pro-entregados", [r for r in V if r[5] is None])
-build("videos-liga-pro-pendientes", [r for r in V if r[5] is not None])
+build("videos-liga-pro", V)
