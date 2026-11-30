@@ -42,6 +42,11 @@ export function writeSelectedSeasonId(leagueId: string, seasonId: string) {
   )
 }
 
+/** The league match shown by a `/match/{id}` screen, detail or chat. */
+export function getRouteMatchId(pathname: string) {
+  return pathname.match(/^\/match\/([^/]+)/)?.[1] ?? null
+}
+
 const seenSeasonKeyPrefix = "smash-lob-seen-season:"
 
 export function readSeenSeasonId(leagueId: string) {

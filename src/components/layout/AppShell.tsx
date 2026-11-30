@@ -16,6 +16,7 @@ import { ActionFeedbackCenter } from "@/components/ui/ActionFeedbackCenter"
 import { FloatingHelpButton } from "@/components/onboarding/FloatingHelpButton"
 import { useActiveLeague } from "@/context/ActiveLeagueProvider"
 import { useLeagueAccess } from "@/context/LeagueAccessProvider"
+import { useMatchData } from "@/context/MatchDataProvider"
 import { useTheme } from "@/context/ThemeProvider"
 import { useSeasonSettings } from "@/context/SeasonSettingsProvider"
 import { useI18n } from "@/i18n/I18nProvider"
@@ -26,6 +27,7 @@ import { buildSettingsSearchEntries } from "@/lib/settingsSearch"
 import { applyAppFontSize, readStoredAppFontSize } from "@/lib/fontSizePreference"
 import {
   getNewSeasonToOffer,
+  getRouteMatchId,
   readSeenSeasonId,
   readSelectedSeasonId,
   writeSeenSeasonId,
@@ -155,6 +157,7 @@ export function AppShell({ children }: AppShellProps) {
     leagues,
   } = useLeagueAccess()
   const { seasons, seasonSettings, seasonPlayers } = useSeasonSettings()
+  const { matches } = useMatchData()
   const isInviteRoute = pathname === "/invite" || pathname.startsWith("/invite/")
   const isSpectateRoute = pathname.startsWith("/spectate/")
   const isLeagueNavigationRoute = pathname === "/open"
@@ -193,57 +196,48 @@ export function AppShell({ children }: AppShellProps) {
   const isInitialSeasonSetupRoute =
     pathname === "/admin/season" &&
     !seasons.some((season) => season.leagueId === activeLeagueId)
-  const [seasonSelectionState, setSeasonSelectionState] = useState(() => ({
-    leagueId: activeLeagueId,
-    seasonId: readSelectedSeasonId(activeLeagueId),
-  }))
-  const selectedSeasonId =
-    seasonSelectionState.leagueId === activeLeagueId
-      ? seasonSelectionState.seasonId
-      : readSelectedSeasonId(activeLeagueId)
+  // Read on every render: a copy kept in state would miss a season chosen while another league was active.
+  const [, setSeasonSelectionVersion] = useState(0)
+  const selectedSeasonId = readSelectedSeasonId(activeLeagueId)
   useEffect(() => {
-    const handleSeasonSelectionChange = (event: Event) => {
-      const detail = (event as CustomEvent<{ leagueId?: string; seasonId?: string }>).detail
-      if (detail?.leagueId === activeLeagueId && detail.seasonId) {
-        setSeasonSelectionState({ leagueId: detail.leagueId, seasonId: detail.seasonId })
-      }
-    }
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === `smash-lob-selected-season:${activeLeagueId}`) {
-        setSeasonSelectionState({ leagueId: activeLeagueId, seasonId: event.newValue })
-      }
-    }
-    window.addEventListener(SEASON_SELECTION_CHANGED_EVENT, handleSeasonSelectionChange)
+    const handleStorage = () => setSeasonSelectionVersion((version) => version + 1)
+    window.addEventListener(SEASON_SELECTION_CHANGED_EVENT, handleStorage)
     window.addEventListener("storage", handleStorage)
     return () => {
-      window.removeEventListener(SEASON_SELECTION_CHANGED_EVENT, handleSeasonSelectionChange)
+      window.removeEventListener(SEASON_SELECTION_CHANGED_EVENT, handleStorage)
       window.removeEventListener("storage", handleStorage)
     }
-  }, [activeLeagueId])
+  }, [])
   const selectedSeason = selectedSeasonId
     ? seasons.find(
         (season) =>
           season.id === selectedSeasonId && season.leagueId === activeLeagueId,
       ) ?? null
     : null
-  const activeSeason =
-    selectedSeason ??
-    seasons.find(
-      (season) => season.leagueId === activeLeagueId && season.status !== "finished",
-    ) ??
-    null
+  // A match is read in its own season and league, whatever the league is showing. Until it loads, nothing is locked.
+  const routeMatchId = getRouteMatchId(pathname)
+  const routeSeasonId = routeMatchId ? matches.find((match) => match.id === routeMatchId)?.seasonId : null
+  const routeSeason = seasons.find((season) => season.id === routeSeasonId) ?? null
+  const activeSeason = routeMatchId
+    ? routeSeason
+    : selectedSeason ??
+      seasons.find(
+        (season) => season.leagueId === activeLeagueId && season.status !== "finished",
+      ) ??
+      null
+  const seasonLeagueId = routeSeason?.leagueId ?? activeLeagueId
   const activeRoundSettings = activeSeason
     ? seasonSettings.find((settings) => settings.seasonId === activeSeason.id)
     : null
   const spectatorMode = isLeagueSpectator(activeLeagueId)
   const activeMembership = getMembershipForLeague(activeLeagueId)
-  const competitionAdmin = isLeagueAdmin(activeLeagueId)
+  const competitionAdmin = isLeagueAdmin(seasonLeagueId)
   const canAccessAdmin = canAccessLeagueAdminTools(activeLeagueId)
   const hasAdminRole = hasLeagueAdminRole(activeLeagueId)
   const scheduledSeasonHomeOnly = Boolean(
     activeSeason &&
       activeRoundSettings &&
-      !spectatorMode &&
+      !isLeagueSpectator(seasonLeagueId) &&
       isScheduledSeasonHomeLocked(
         activeSeason.status,
         activeRoundSettings.scheduledStartAt,
@@ -265,15 +259,16 @@ export function AppShell({ children }: AppShellProps) {
   )
 
   // First visit after a new season exists: take the person to it. They can go back with the season selector.
+  // Opening one match is not a visit to the league: its screen shows the season of that match.
   const activePlayerId = activeMembership?.playerId ?? null
   useEffect(() => {
-    if (spectatorMode || !activeLeagueId || isInviteRoute || isSpectateRoute) return
+    if (spectatorMode || !activeLeagueId || isInviteRoute || isSpectateRoute || routeMatchId) return
     const participatingSeasonIds = new Set(seasonPlayers.filter(item => item.playerId === activePlayerId && item.status !== "withdrawn").map(item => item.seasonId))
     const offered = getNewSeasonToOffer({ seasons, leagueId: activeLeagueId, participatingSeasonIds, canManage: canAccessAdmin, seenSeasonId: readSeenSeasonId(activeLeagueId) })
     if (!offered) return
     writeSeenSeasonId(activeLeagueId, offered)
     writeSelectedSeasonId(activeLeagueId, offered)
-  }, [activeLeagueId, activePlayerId, canAccessAdmin, isInviteRoute, isSpectateRoute, seasonPlayers, seasons, spectatorMode])
+  }, [activeLeagueId, activePlayerId, canAccessAdmin, isInviteRoute, isSpectateRoute, routeMatchId, seasonPlayers, seasons, spectatorMode])
 
   useEffect(() => {
     const isAdminOnlyRoute =

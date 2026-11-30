@@ -138,7 +138,8 @@ test("mobile cards snap between next/last and league/mine, with centered uncut l
       return range.getClientRects().length === 1 && Math.abs((rect.left + rect.right - box.left - box.right) / 2) < 1.5 && rect.left >= box.left && rect.right <= box.right
     }))).toBe(true)
     const badge = slider.locator('[aria-hidden="false"] [data-personal-match-origin]')
-    await expect(badge).toHaveText(base.leagueName)
+    // The card names the season next to the league; both must stay whole, wrapping if needed.
+    await expect(badge).toHaveText(`${base.leagueName} · ${base.seasonName}`)
     expect(await badge.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
     await swipe(page, slider, "left")
     await expect(activity.getByText("Tu último encuentro", { exact: true })).toBeVisible()
