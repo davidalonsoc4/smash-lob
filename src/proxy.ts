@@ -1,4 +1,4 @@
-import { isTournamentRequestEnabled } from "@/lib/tournamentAvailability"
+import { areTournamentsEnabled } from "@/lib/tournamentAvailability"
 import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 import { isAvatarLabRequest } from "@/lib/avatarLabAccess"
@@ -26,7 +26,7 @@ function isPublicSpectatorViewRequest(request: NextRequest) {
 
 export function proxy(request: NextRequest) {
   if (/^\/(?:tournaments|tournament-invite|api\/tournaments|api\/tournament-invites|settings\/sounds)(?:\/|$)/.test(request.nextUrl.pathname)) {
-    return isTournamentRequestEnabled(request) ? NextResponse.next() : new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } })
+    return areTournamentsEnabled() ? NextResponse.next() : new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } })
   }
   if (request.nextUrl.pathname === "/launch") {
     const pendingDestination = request.nextUrl.searchParams.get("source") === "pending-invitation"

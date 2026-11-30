@@ -1,13 +1,7 @@
-import { getPublicAppBaseUrl, isPreproductionAppUrl } from "./appUrl"
+// Release switch, open in every environment since v1.22.16. What each account sees of
+// tournaments is decided by its permissions.
+const TOURNAMENTS_ENABLED = true
 
-/** Temporary release boundary: tournaments remain available only in PRE and local. */
 export function areTournamentsEnabled() {
-  const origin = getPublicAppBaseUrl()
-  return isPreproductionAppUrl(origin) || /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(new URL(origin).hostname)
-}
-
-export function isTournamentRequestEnabled(request: Request) {
-  const hostname = new URL(request.url).hostname.toLowerCase()
-  if (["smashandlob.com", "www.smashandlob.com"].includes(hostname)) return false
-  return areTournamentsEnabled()
+  return TOURNAMENTS_ENABLED
 }

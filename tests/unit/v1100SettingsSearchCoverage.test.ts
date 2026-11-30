@@ -19,7 +19,7 @@ const adminCapabilities = {
 describe("v1.10.0 settings search coverage", () => {
   beforeEach(() => vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://pre.smashandlob.com"))
   afterEach(() => vi.unstubAllEnvs())
-  it("hides tournament administration and sounds even for superusers in production", () => {
+  it("offers no tournament administration or sounds in production without tournament access", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://smashandlob.com")
     const entries = buildSettingsSearchEntries("es", { ...adminCapabilities, isSuperuser: true })
     expect(entries.some(entry => ["organizeTournament", "sounds"].includes(entry.id))).toBe(false)
