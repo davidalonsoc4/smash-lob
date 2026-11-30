@@ -2,7 +2,7 @@
 """Zip de entrega de los vídeos de la Smash & Lob PRO League (subida masiva de /admin/tutorials, manifest.json en la raíz).
 Todos en borrador, sin liga ni fecha: la liga se elige con los selectores de la app y la publicación se programa a mano.
 El calendario propuesto está en SERIE.md."""
-import json, os, shutil, zipfile
+import json, os, shutil, zipfile  # límites de la app: mp4 50 MB, miniatura 5 MB, 100 ficheros por zip, manifest 256 KB
 
 BASE = "out/listos-para-subir"
 # (nº de entrega, fichero producido, nombre de entrega, título, descripción, publicación propuesta o None)
@@ -34,4 +34,9 @@ def build(name, rows):
         for f in ["manifest.json"] + sorted(x for x in os.listdir(out) if x != "manifest.json"): z.write(f"{out}/{f}", f)
     print(zp, len(os.listdir(out)), "ficheros", os.path.getsize(zp) // 1048576, "MB")
 
-build("videos-liga-pro", V)
+import sys
+if len(sys.argv) == 3:  # p. ej.: build_zip_liga.py 4 12 -> solo del 04 al 12
+    a, b = int(sys.argv[1]), int(sys.argv[2])
+    build(f"videos-liga-pro-{a:02d}-{b:02d}", [r for r in V if a <= r[0] <= b])
+else:
+    build("videos-liga-pro", V)
