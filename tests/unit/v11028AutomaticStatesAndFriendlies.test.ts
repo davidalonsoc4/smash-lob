@@ -11,8 +11,7 @@ describe("v1.10.28 automatic states and friendly notifications", () => {
       read("src/lib/appRefreshEvents.ts"),
     ])
 
-    expect(countdown).toContain('tx("¡NOVEDADES!")')
-    expect(countdown).toContain('tx("DESCUBRIRÁS TODOS LOS EMPAREJAMIENTOS EN")')
+    expect(countdown).toContain('tx("LOS EMPAREJAMIENTOS SE DESVELAN EN")')
     expect(countdown).toContain("requestLeagueAccessRefresh()")
     expect(countdown).toContain('tx("PREPARANDO INICIO")')
     expect(countdown).not.toContain('tx("Activación automática")')

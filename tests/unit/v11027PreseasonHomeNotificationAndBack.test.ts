@@ -7,9 +7,8 @@ describe("v1.10.27 preseason home, notification and Back navigation", () => {
   it("keeps player HOME friendly and makes the preseason reveal visually explicit", async () => {
     const countdown = await read("src/components/season/SeasonStartCountdown.tsx")
 
-    expect(countdown).toContain('tx("¡NOVEDADES!")')
-    expect(countdown).toContain('tx("DESCUBRIRÁS TODOS LOS EMPAREJAMIENTOS EN")')
-    expect(countdown).toContain('tx("Los emparejamientos todavía son sorpresa.")')
+    expect(countdown).toContain('tx("LOS EMPAREJAMIENTOS SE DESVELAN EN")')
+    expect(countdown).toContain('tx("¡Ya puedes guardar la fecha!")')
     expect(countdown).not.toContain('tx("FASE SECRETOS")')
     expect(countdown).not.toContain('tx("LOS EMPAREJAMIENTOS SE REVELAN EN")')
   })

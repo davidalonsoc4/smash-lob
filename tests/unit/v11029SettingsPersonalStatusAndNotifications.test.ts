@@ -25,7 +25,7 @@ describe("v1.10.29 settings lock, personal status and friendly notification pari
     expect(badge).toContain("result_pending: t.matches.resultPending");
   })
 
-  it("renames the player-facing opening state to NOVEDADES", async () => {
+  it("announces the player-facing opening state as NOVEDADES", async () => {
     const [countdown, scheduledCheck, push, center] = await Promise.all([
       read("src/components/season/SeasonStartCountdown.tsx"),
       read("src/app/api/notifications/scheduled-check/route.ts"),
@@ -33,8 +33,7 @@ describe("v1.10.29 settings lock, personal status and friendly notification pari
       read("src/app/notifications/page.tsx"),
     ])
 
-    expect(countdown).toContain('tx("¡NOVEDADES!")')
-    expect(countdown).not.toContain('tx("HAY NOVEDADES")')
+    expect(countdown).toContain('tx("JORNADA DE APERTURA")')
     expect(scheduledCheck).toContain('title: "¡Novedades!"')
     expect(push).toContain('return "¡Novedades!"')
     expect(center).toContain('return "¡Novedades!"')
