@@ -11,7 +11,7 @@ import { ease } from "./Presentacion2";
 import { SyncWords } from "./SyncWords";
 import { BOUNDS_01 as BOUNDS, VOICE_01 as VOICE } from "./voiceReserva";
 
-export const HORA = "12:00"; // hora exacta (provisional hasta confirmar la reserva)
+export const HORA = "13:00"; // hora confirmada (reserva hecha el 1-dic)
 
 type P = { league: LeagueConfig; ws: TimedWord[] };
 const norm = (w: string) => w.replace(/[,.:;!?¡¿«»]/g, "").toLowerCase();
@@ -26,7 +26,7 @@ const Stage = ({ league, ws }: P) => {
   const t = useTheme(); const f = useCurrentFrame(); const { fps } = useVideoConfig();
   const S1 = B30(1), S2 = B30(2), S3 = B30(3);
   const hookW = ["Es", "oficial", "ya", "tenemos", "pista"].map((w) => at(0, w));
-  const apF = at(1, "apertura"), polF = at(1, "Polideportivo"), horaF = at(1, "12:00");
+  const apF = at(1, "apertura"), polF = at(1, "Polideportivo"), horaF = at(1, "13:00");
   const resF = at(2, "reserva"), domF = at(2, "domingo"), nosF = at(2, "nosotros");
   const hookO = 1 - ease((f - (S1 - 18)) / 12);
   const cardK = ease((f - (S1 - 6)) / 18) * (1 - ease((f - (S3 - 14)) / 12));

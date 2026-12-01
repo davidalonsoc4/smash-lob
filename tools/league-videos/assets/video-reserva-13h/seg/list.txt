@@ -1,0 +1,3 @@
+file 'a.mp3'
+file 'clip.mp3'
+file 'c.mp3'

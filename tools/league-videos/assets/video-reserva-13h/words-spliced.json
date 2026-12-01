@@ -1,0 +1,248 @@
+[
+ {
+  "text": "Es",
+  "type": "word",
+  "start": 0.0,
+  "end": 0.08
+ },
+ {
+  "text": "oficial:",
+  "type": "word",
+  "start": 0.21,
+  "end": 1.2
+ },
+ {
+  "text": "ya",
+  "type": "word",
+  "start": 1.227,
+  "end": 1.28
+ },
+ {
+  "text": "tenemos",
+  "type": "word",
+  "start": 1.33,
+  "end": 1.68
+ },
+ {
+  "text": "pista.",
+  "type": "word",
+  "start": 1.72,
+  "end": 2.6
+ },
+ {
+  "text": "La",
+  "type": "word",
+  "start": 2.716735,
+  "end": 2.796735
+ },
+ {
+  "text": "jornada",
+  "type": "word",
+  "start": 2.860735,
+  "end": 3.276735
+ },
+ {
+  "text": "de",
+  "type": "word",
+  "start": 3.3037349999999996,
+  "end": 3.356735
+ },
+ {
+  "text": "apertura",
+  "type": "word",
+  "start": 3.409735,
+  "end": 3.836735
+ },
+ {
+  "text": "será",
+  "type": "word",
+  "start": 3.868735,
+  "end": 3.996735
+ },
+ {
+  "text": "el",
+  "type": "word",
+  "start": 4.049735,
+  "end": 4.156734999999999
+ },
+ {
+  "text": "domingo",
+  "type": "word",
+  "start": 4.206735,
+  "end": 4.556735
+ },
+ {
+  "text": "20",
+  "type": "word",
+  "start": 4.583735,
+  "end": 4.876735
+ },
+ {
+  "text": "de",
+  "type": "word",
+  "start": 4.903734999999999,
+  "end": 4.956735
+ },
+ {
+  "text": "diciembre,",
+  "type": "word",
+  "start": 5.004735,
+  "end": 5.796735
+ },
+ {
+  "text": "en",
+  "type": "word",
+  "start": 5.809735,
+  "end": 5.836735
+ },
+ {
+  "text": "el",
+  "type": "word",
+  "start": 5.916735,
+  "end": 6.076734999999999
+ },
+ {
+  "text": "Polideportivo",
+  "type": "word",
+  "start": 6.096735,
+  "end": 6.796735
+ },
+ {
+  "text": "Pando,",
+  "type": "word",
+  "start": 6.836735,
+  "end": 7.037735
+ },
+ {
+  "text": "en",
+  "type": "word",
+  "start": 7.089735,
+  "end": 7.196735
+ },
+ {
+  "text": "Portugalete,",
+  "type": "word",
+  "start": 7.253735,
+  "end": 8.196735
+ },
+ {
+  "text": "a",
+  "type": "word",
+  "start": 8.216735,
+  "end": 8.236735
+ },
+ {
+  "text": "las",
+  "type": "word",
+  "start": 8.276734999999999,
+  "end": 8.396735
+ },
+ {
+  "text": "13:00.",
+  "type": "word",
+  "start": 8.456735,
+  "end": 9.356735
+ },
+ {
+  "text": "No",
+  "type": "word",
+  "start": 9.699562,
+  "end": 10.046562
+ },
+ {
+  "text": "será",
+  "type": "word",
+  "start": 10.110562,
+  "end": 10.366562
+ },
+ {
+  "text": "solo",
+  "type": "word",
+  "start": 10.414562,
+  "end": 10.606562
+ },
+ {
+  "text": "jugar:",
+  "type": "word",
+  "start": 10.739562000000001,
+  "end": 11.646562000000001
+ },
+ {
+  "text": "reserva",
+  "type": "word",
+  "start": 11.676562,
+  "end": 11.886562
+ },
+ {
+  "text": "ese",
+  "type": "word",
+  "start": 11.926562,
+  "end": 12.046562
+ },
+ {
+  "text": "domingo",
+  "type": "word",
+  "start": 12.096562,
+  "end": 12.446562
+ },
+ {
+  "text": "para",
+  "type": "word",
+  "start": 12.494562,
+  "end": 12.686562
+ },
+ {
+  "text": "nosotros.",
+  "type": "word",
+  "start": 12.748562,
+  "end": 13.606562
+ },
+ {
+  "text": "Ya",
+  "type": "word",
+  "start": 13.726562000000001,
+  "end": 13.966562
+ },
+ {
+  "text": "queda",
+  "type": "word",
+  "start": 14.006562,
+  "end": 14.206562
+ },
+ {
+  "text": "menos.",
+  "type": "word",
+  "start": 14.273562,
+  "end": 14.886562000000001
+ },
+ {
+  "text": "Nos",
+  "type": "word",
+  "start": 14.956562000000002,
+  "end": 15.166561999999999
+ },
+ {
+  "text": "vemos",
+  "type": "word",
+  "start": 15.206562000000002,
+  "end": 15.406562000000001
+ },
+ {
+  "text": "en",
+  "type": "word",
+  "start": 15.459562000000002,
+  "end": 15.566562000000001
+ },
+ {
+  "text": "la",
+  "type": "word",
+  "start": 15.619562000000002,
+  "end": 15.726562000000001
+ },
+ {
+  "text": "pista.",
+  "type": "word",
+  "start": 15.766562,
+  "end": 16.206562
+ }
+]
