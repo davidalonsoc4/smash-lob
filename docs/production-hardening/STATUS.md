@@ -4076,3 +4076,6 @@ Solo PRE. Quien crea un torneo puede eliminarlo en cualquier estado (borrador, e
 
 ## v1.22.16 — Torneos en Producción (30/11/2026)
 Autorizado por el usuario el 30/11/2026 («Sí, sube a PROD»). Reúne 1.22.16-pre.1 a pre.11 y abre los torneos en Producción: el interruptor de `src/lib/tournamentAvailability.ts` queda encendido en todos los entornos y lo que ve cada cuenta lo deciden sus permisos (crear: permiso de creador o superusuario; ver y gestionar: quien crea y admins; jugadores vinculados solo si se les abre). La pantalla de prueba `/experimental/timer-lab` sigue fuera de Producción. El Registro de cambios no menciona los torneos. En la base de Producción se aplican antes del despliegue las migraciones aditivas `tournament_admins` y `tournament_player_view`.
+
+## v1.22.17 — Fase secreta en una sola pantalla (01/12/2026)
+Autorizado por el usuario el 01/12/2026 («Perfecto, sube eso a PROD. Solo esto»), tras verlo en PRE como 1.22.18-pre.4. Sobre `main` (v1.22.16) van únicamente los dos commits de la pantalla de fase secreta: tarjeta única sin datos repetidos ni scroll, aviso de que ya se puede añadir la Jornada 1 al calendario y los colores del tema, con fecha, hora y lugar legibles en Competition. Sin migraciones ni cambios de API. Lo demás que sigue en `staging` (1.22.17-pre.1 y pre.2, ahora 1.22.18) no se publica.
