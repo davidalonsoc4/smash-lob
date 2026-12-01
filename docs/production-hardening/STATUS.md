@@ -4094,3 +4094,6 @@ Solo PRE. Pedido por el usuario como corrección urgente: se probará en PRE y, 
 - Tarjeta oscura en todos los temas, con el acento en borde, rótulos y botón (Competition).
 - E2E nueva `preseason-secrets-home.spec.ts`: sin scroll a 320×693, 360×680, 393×760 y 412×840, botón de chat sin tapar contenido y sin incidencias graves de Axe.
 - Sin migraciones ni cambios de API.
+
+## v1.22.18-pre.4 — Fase secreta: se recuperan los colores de siempre (01/12/2026)
+Solo PRE. Tras verla, el usuario prefiere los estilos que ya tenía la aplicación. La tarjeta vuelve a usar las clases del tema (en Competition, fondo del acento y texto oscuro; botón oscuro) en lugar de la tarjeta oscura propia de pre.3. Se mantiene el orden nuevo, y fecha, hora y lugar usan ya el color de contraste (antes quedaban claros sobre dorado). Forma parte de la futura v1.22.17.
