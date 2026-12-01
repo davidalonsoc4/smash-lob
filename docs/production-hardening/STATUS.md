@@ -4097,3 +4097,11 @@ Solo PRE. Pedido por el usuario como corrección urgente: se probará en PRE y, 
 
 ## v1.22.18-pre.4 — Fase secreta: se recuperan los colores de siempre (01/12/2026)
 Solo PRE. Tras verla, el usuario prefiere los estilos que ya tenía la aplicación. La tarjeta vuelve a usar las clases del tema (en Competition, fondo del acento y texto oscuro; botón oscuro) en lugar de la tarjeta oscura propia de pre.3. Se mantiene el orden nuevo, y fecha, hora y lugar usan ya el color de contraste (antes quedaban claros sobre dorado). Forma parte de la futura v1.22.17.
+
+## v1.22.18-pre.5 — El Elo no mueve la cabecera del perfil (01/12/2026)
+Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegaba después que el resto y, al entrar, partía en dos líneas la posición preferida y nombres como el de dos palabras.
+- El hueco del Elo se reserva desde el primer dibujo (ancho fijo y marcador mientras carga). No se reserva para jugadores sin cuenta ni para espectadores.
+- El último nivel leído se muestra al volver a un perfil y se vuelve a pedir; una respuesta de rechazo lo olvida. La primera visita sigue esperando al servidor.
+- La posición preferida se escribe sin rótulo delante, como en el perfil global. El nombre grande de los perfiles se reduce un poco en móviles estrechos.
+- Sin migraciones ni cambios de API.
+- Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
