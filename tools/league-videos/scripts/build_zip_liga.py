@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Zip de entrega de los vídeos de la Smash & Lob PRO League (subida masiva de /admin/tutorials, manifest.json en la raíz).
-Todos en borrador, sin liga ni fecha: la liga se elige con los selectores de la app y la publicación se programa a mano.
+Todos en borrador, sin liga ni fecha. OJO: destino "ligas" en el manifest bloquea la subida (sin liga no deja subir) y además crea el vídeo visible
+para los miembros; por eso se sube como "generico"+"borrador" y luego se edita cada vídeo (quién lo ve = ligas + liga + programar publicación).
 El calendario propuesto está en SERIE.md."""
 import json, os, shutil, zipfile  # límites de la app: mp4 50 MB, miniatura 5 MB, 100 ficheros por zip, manifest 256 KB
 
@@ -27,7 +28,7 @@ def build(name, rows):
     for _, src, dst, title, desc, pub in rows:
         shutil.copy(f"{BASE}/{src}.mp4", f"{out}/{dst}.mp4"); shutil.copy(f"{BASE}/{src}.jpg", f"{out}/{dst}.jpg")
         vids.append({"archivo": f"{dst}.mp4", "titulo": title, "descripcion": desc, "quien": "borrador"})
-    json.dump({"destino": "ligas", "quien": "borrador", "rol": "jugador", "videos": vids}, open(f"{out}/manifest.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    json.dump({"destino": "generico", "quien": "borrador", "rol": "jugador", "videos": vids}, open(f"{out}/manifest.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     zp = out + ".zip"
     if os.path.exists(zp): os.remove(zp)
     with zipfile.ZipFile(zp, "w", zipfile.ZIP_STORED) as z:

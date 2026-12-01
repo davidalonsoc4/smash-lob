@@ -105,4 +105,4 @@ Orden de entrega (renumerado: 04b pasa a 05). Margen: último vídeo hecho el 16
 | 10 | Cuenta atrás y desbloqueo | Dom 13-dic |
 | 11 | Clasificación, desempate y MVP | Mar 15-dic |
 | 12 | Partidos normales | Mié 16-dic |
-Zip: `scripts/build_zip_liga.py` → `out/videos-liga-pro.zip` (01-12, manifest con destino «ligas» y todos en borrador, sin liga ni fecha; la liga se elige en los selectores de la app y la publicación se programa a mano según esta tabla).
+Zip: `scripts/build_zip_liga.py` → `out/videos-liga-pro.zip` (01-12, manifest con destino «genérico» y todos en borrador, sin liga ni fecha; NO usar destino «ligas» sin liga: bloquea la subida y los publica visibles. Después se edita cada vídeo: quién lo ve = ligas + liga, y se programa la publicación según esta tabla).
