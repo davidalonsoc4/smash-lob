@@ -4105,3 +4105,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - La posición preferida se escribe sin rótulo delante, como en el perfil global. El nombre grande de los perfiles se reduce un poco en móviles estrechos.
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
+
+## v1.22.18-pre.6 — Los perfiles se abren al momento (01/12/2026)
+Solo PRE. Avisado por el usuario: al tocar un nombre en el detalle de un partido, la pantalla del perfil tardaba segundo y medio o dos en aparecer, en liga y en amistosos.
+- Causa: `/player/[id]` y `/personal-matches/player/[userId]` se generaban en el servidor en cada toque y no se precargaban; la ficha global además esperaba allí a todas sus consultas. Medido en local: con el servidor respondiendo en 1,5 s, la pantalla tardaba 2,1 s.
+- Ambas rutas pasan a ser páginas sin datos, generadas una vez (`generateStaticParams`). Necesitan al menos un parámetro en la compilación (`_` y un identificador vacío): con la lista vacía, Next 16.4 las sirve marcadas como no precargables.
+- La ficha global lee de la ruta nueva `GET /api/players/[userId]/card`, con la misma comprobación de acceso y sin enviar el desglose por partidos salvo a quien puede verlo. Las fotos guardadas como texto se envían una sola vez.
+- El detalle del partido precarga a los 300 ms el nivel (liga, solo miembros) o la ficha (amistoso) de los jugadores con cuenta. Lo ya leído se muestra y se vuelve a pedir. La memoria es solo del navegador y se pierde al cerrar sesión.
+- Coste: cada vista de un partido pide hasta cuatro perfiles (una vez por minuto como mucho), con el cálculo de niveles en cada petición.
+- Presupuestos: líneas de src de 137200 a 137300 y componentes cliente de 218 a 219.
+- Quedan igual, y siguen esperando al servidor, las demás rutas con identificador (partido, jornada, chats, partidos y MVP del jugador, torneos).
+- Sin migraciones.
