@@ -68,3 +68,80 @@ test("the room of the level is kept while it loads, so nothing under the name mo
   expect(await header.evaluate(node => [node.querySelector("h1")!, node.querySelector("h1")!.parentElement!.parentElement!.lastElementChild!].map(item => Math.round(item.getBoundingClientRect().height / parseFloat(getComputedStyle(item).lineHeight))))).toEqual([1, 1])
   await page.screenshot({ path: info.outputPath("league-loaded.png") })
 })
+
+// From here on the server stops answering: whatever appears after the tap was already in the browser.
+const cutServer = (page: Page) => page.route("**/*", route => route.request().headers()["rsc"] || route.request().url().includes("/api/") ? new Promise<void>(() => undefined) : route.fallback())
+
+test("tapping a name in a league match opens the profile at once, with the level already read", async ({ page }) => {
+  await mockLeague(page)
+  const asked: string[] = []
+  page.on("request", request => { if (request.url().endsWith("/rating")) asked.push(new URL(request.url()).pathname) })
+  const match = fixtureMatches.find(item => item.leagueId === leagueId && item.seasonId === "season-2" && [...item.teamA, ...item.teamB].includes(other.id))!
+  await page.goto(`/match/${match.id}`)
+  const link = page.locator(`a[href="/player/${other.slug}"]`).first()
+  await expect(link).toBeVisible()
+  // The four levels are read while the match is on screen.
+  await expect.poll(() => new Set(asked).size).toBe(4)
+  await page.waitForLoadState("networkidle")
+  await cutServer(page)
+  await link.click()
+  await expect(page.locator(".app-page-header h1")).toContainText(other.displayName, { timeout: 3000 })
+  await expect(page.getByRole("button", { name: "Ver el nivel" })).toContainText("1068", { timeout: 3000 })
+})
+
+const friendId = "7b0c3f0e-2f0a-4d5c-9a64-3a1f5f6f2b11"
+const friendly = {
+  id: "qa-friendly", origin: "friendly", status: "scheduled", scheduledAt: "2026-10-20T16:00:00Z", resultRecordedAt: null,
+  locationName: "Portugalete · Pando · Pista 1", sets: [], canManage: false, canDelete: false, leagueId: null, leagueName: null, seasonId: null, seasonName: null, round: null,
+  participants: [
+    { team: 1, slot: 1, displayName: "David", isCurrentUser: true, personKey: "name:david" }, { team: 1, slot: 2, displayName: "Julen Gonzalez", isCurrentUser: false, personKey: `user:${friendId}`, preferredSide: "versatile", dominantHand: "right" },
+    { team: 2, slot: 1, displayName: "Alain", isCurrentUser: false, personKey: "name:alain" }, { team: 2, slot: 2, displayName: "Unai", isCurrentUser: false, personKey: "name:unai" },
+  ],
+}
+const card = {
+  images: [],
+  body: { player: { displayName: "Julen Gonzalez", avatarUrl: null, preferredSide: "versatile", dominantHand: "right" }, elo: summary(1241, 3), differenceToViewer: 56, detail: null, records: { together: { matches: 3, wins: 2 }, against: { matches: 1, wins: 0 } }, items: [] },
+}
+
+async function mockFriendly(page: Page) {
+  await mockLeague(page)
+  await page.route("**/api/personal-matches/qa-friendly", route => route.fulfill({ json: { item: friendly } }))
+}
+
+test("tapping a name in a friendly opens the card at once, already filled", async ({ page }, info) => {
+  await mockFriendly(page)
+  let reads = 0
+  await page.route(`**/api/players/${friendId}/card`, route => { reads += 1; return route.fulfill({ json: card }) })
+  await page.goto("/personal-matches/qa-friendly")
+  const link = page.locator(`a[href="/personal-matches/player/${friendId}"]`)
+  await expect(link).toBeVisible()
+  await expect.poll(() => reads).toBeGreaterThan(0)
+  await page.waitForLoadState("networkidle")
+  await cutServer(page)
+  await link.click()
+  await expect(page.locator('[data-profile-identity="global"] h1')).toHaveText("Julen Gonzalez", { timeout: 3000 })
+  await expect(page.getByRole("button", { name: "Ver el nivel" })).toContainText("1241", { timeout: 3000 })
+  await expect(page.getByText("2 - 1")).toBeVisible({ timeout: 3000 })
+  await page.screenshot({ path: info.outputPath("friendly-card.png") })
+})
+
+test("a friendly card still loading shows who it is and its header does not move when it arrives", async ({ page }, info) => {
+  await mockFriendly(page)
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(`**/api/players/${friendId}/card`, async route => { await held; await route.fulfill({ json: card }) })
+  await page.goto("/personal-matches/qa-friendly")
+  await page.locator(`a[href="/personal-matches/player/${friendId}"]`).click()
+  const header = page.locator('[data-profile-identity="global"]')
+  await expect(header.locator("h1")).toHaveText("Julen Gonzalez", { timeout: 3000 })
+  await expect(header.locator("[data-rating-loading]")).toBeVisible()
+  await expect(page.getByText("Cargando estadísticas...")).toBeVisible()
+  const measure = () => page.evaluate(() => ['[data-profile-identity="global"] h1', "[data-personal-global-filters]"].map(selector => { const box = document.querySelector(selector)!.getBoundingClientRect(); return [Math.round(box.top), Math.round(box.height)] }))
+  // The screen slides in; measure once it has settled.
+  await page.waitForTimeout(600)
+  const before = await measure()
+  await page.screenshot({ path: info.outputPath("friendly-card-loading.png") })
+  release()
+  await expect(page.getByRole("button", { name: "Ver el nivel" })).toContainText("1241")
+  expect(await measure()).toEqual(before)
+})

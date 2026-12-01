@@ -151,6 +151,7 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/personal-matches/[id]/share-link` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/chats` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/people` | GET | Protegido | requireAuthenticatedAppUser |
+| `/api/players/[userId]/card` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/public-personal-match/[code]` | GET | Público explícito | Allowlist revisada |
 | `/api/public-spectator/[code]` | GET | Público explícito | Allowlist revisada |
 | `/api/qa` | GET | Protegido | getServerLeagueActor / getServerLeagueViewer |

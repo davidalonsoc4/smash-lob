@@ -3199,6 +3199,9 @@ const FINAL_OVERRIDES = {
     "Contigo de pareja": "As your partner",
     "Contra ti": "Against you",
     "No se han podido cargar las estadísticas de este jugador.": "This player's statistics could not be loaded.",
+    "Perfil": "Profile",
+    "Cargando estadísticas...": "Loading statistics...",
+    "No se ha podido abrir este perfil.": "This profile could not be opened.",
     "Aquí solo aparecen los partidos que tú también puedes ver (amistosos compartidos y tus ligas).": "Only matches you can also see appear here (shared friendly matches and your leagues).",
   } as const
 

@@ -31,6 +31,8 @@ import { buildSideStatistics } from "@/lib/matchSideRecommendations"
 import { getMatchResultConfirmationState } from "@/lib/resultConfirmations"
 import { useCurrentUser } from "@/context/CurrentUserProvider"
 import { useLeagueAccess } from "@/context/LeagueAccessProvider"
+import { useProfilePreload } from "@/hooks/useProfilePreload"
+import { leaguePlayerRatingPath } from "@/lib/playerProfileData"
 import { useMatchData, type MatchData } from "@/context/MatchDataProvider"
 import type { WithCoinToss } from "@/lib/leagueCoinToss"
 import { useMvp } from "@/context/MvpProvider"
@@ -55,7 +57,7 @@ import type { MatchChatCoordination } from "@/lib/matchChatCoordination"
 export default function MatchDetailPage() {
   const { tx, t, locale } = useI18n()
   const { currentUserId } = useCurrentUser()
-  const { canAccessLeague, isLeagueAdmin, isSuperuser } = useLeagueAccess()
+  const { canAccessLeague, isLeagueAdmin, isLeagueSpectator, isSuperuser } = useLeagueAccess()
   const {
     clearMatchResult,
     resultConfirmations,
@@ -129,6 +131,10 @@ export default function MatchDetailPage() {
   const round = match
     ? rounds.find((item) => item.round === match.round)
     : undefined
+  // The level of the four players is read in advance for their profiles (members only, players with an account).
+  useProfilePreload(match && !isLeagueSpectator(match.leagueId)
+    ? players.filter(player => player.userId !== null && [...match.teamA, ...match.teamB].includes(player.id)).map(player => leaguePlayerRatingPath(match.leagueId, player.id))
+    : [])
 
   const hasRoundWindow = Boolean(round?.startsAt && round?.endsAt)
   const isPostponed = match?.status === "postponed"

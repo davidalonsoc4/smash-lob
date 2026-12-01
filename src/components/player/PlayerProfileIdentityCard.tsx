@@ -1,11 +1,13 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialog"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
 import { StreakArrows } from "@/components/player/StreakArrows"
 import { useI18n } from "@/i18n/I18nProvider"
 import { getIntlLocale } from "@/i18n/localeFormatting"
+import { useResource } from "@/lib/clientResource"
+import { leaguePlayerRatingPath } from "@/lib/playerProfileData"
 import { STREAK_MIN_MATCHES, type PlayerRating, type RatingSummary } from "@/lib/rating"
 
 type PlayerProfileIdentityCardProps = {
@@ -138,42 +140,8 @@ export function PlayerRatingEvents({ rating, labels }: { rating: PlayerRating; l
   )
 }
 
-// Last level read from each address: coming back to a profile shows it at once while it is read again.
-const knownRatings = new Map<string, unknown>()
-const pendingRatings = new Map<string, Promise<unknown>>()
-
-// One request per address, shared by every chip on screen. A refusal forgets what was known; a network failure does not.
-function readRating<T>(path: string): Promise<T | null> {
-  let pending = pendingRatings.get(path)
-  if (!pending) {
-    pending = fetch(path, { cache: "no-store" })
-      .then(async (response) => {
-        const payload: unknown = response.ok ? await response.json() : null
-        if (payload) knownRatings.set(path, payload)
-        else knownRatings.delete(path)
-        return payload
-      })
-      .catch(() => knownRatings.get(path) ?? null)
-      .finally(() => { pendingRatings.delete(path) })
-    pendingRatings.set(path, pending)
-  }
-  return pending as Promise<T | null>
-}
-
-// undefined while nothing is known yet; null when there is nothing to show.
-function useRating<T>(path: string): T | null | undefined {
-  const [loaded, setLoaded] = useState<{ path: string; payload: T | null } | null>(null)
-  useEffect(() => {
-    let active = true
-    void readRating<T>(path).then((payload) => { if (active) setLoaded({ path, payload }) })
-    return () => { active = false }
-  }, [path])
-  // Never show the level of the previous player while the next one loads.
-  return loaded?.path === path ? loaded.payload : (knownRatings.get(path) as T | undefined)
-}
-
 // The room of the Elo is kept from the first paint, so the name and the lines under it stay put when it arrives.
-function RatingSlot({ children }: { children?: ReactNode }) {
+export function RatingSlot({ children }: { children?: ReactNode }) {
   return (
     <div data-rating-slot className="flex w-[6.25rem] justify-end whitespace-nowrap *:shrink-0">
       {children ?? (
@@ -187,7 +155,7 @@ function RatingSlot({ children }: { children?: ReactNode }) {
 
 // Your own Elo (the chip in your global profile).
 export function PersonalRatingChip() {
-  const mine = useRating<{ userId: string; rating: EloSummary | null }>("/api/rating/me")
+  const mine = useResource<{ userId: string; rating: EloSummary | null }>("/api/rating/me")
   if (mine === undefined) return <RatingSlot />
   return mine?.rating ? <RatingSlot><EloChip elo={mine.rating} /></RatingSlot> : null
 }
@@ -196,7 +164,7 @@ type LeagueRatingPayload = { rating: EloSummary | null; differenceToViewer: numb
 
 // Elo of a league player, shown like in the global profile. It is the same level in every league.
 export function LeaguePlayerRatingChip({ leagueId, playerId }: { leagueId: string; playerId: string }) {
-  const payload = useRating<LeagueRatingPayload>(`/api/leagues/${encodeURIComponent(leagueId)}/players/${encodeURIComponent(playerId)}/rating`)
+  const payload = useResource<LeagueRatingPayload>(leaguePlayerRatingPath(leagueId, playerId))
   if (payload === undefined) return <RatingSlot />
   if (!payload?.rating) return null
   return (

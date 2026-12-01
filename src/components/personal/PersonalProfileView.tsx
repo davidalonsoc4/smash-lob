@@ -171,12 +171,18 @@ export function PersonalProfileView({
   )
 }
 
-function PlayerCardRecordTile({ title, record }: { title: string; record: PlayerCardRecord }) {
+// Without a record yet, the tile keeps its place while the card loads.
+function PlayerCardRecordTile({ title, record }: { title: string; record?: PlayerCardRecord }) {
   const { tx } = useI18n()
   return (
     <AppCard className="!p-3 text-center">
       <p className="type-caption font-black uppercase tracking-wide text-neutral-500">{title}</p>
-      {record.matches > 0 ? (
+      {!record ? (
+        <>
+          <p className="mt-1 text-2xl font-black text-neutral-300 motion-safe:animate-pulse">–</p>
+          <p className="type-caption font-semibold text-neutral-500">{"\u00a0"}</p>
+        </>
+      ) : record.matches > 0 ? (
         <>
           <p className="mt-1 text-2xl font-black text-neutral-950">{record.wins} - {record.matches - record.wins}</p>
           <p className="type-caption font-semibold text-neutral-500">{record.matches} {record.matches === 1 ? tx("partido") : tx("partidos")}</p>
@@ -190,24 +196,27 @@ function PlayerCardRecordTile({ title, record }: { title: string; record: Player
 export function PlayerCardProfile({
   items,
   records,
+  loading = false,
 }: {
   /** null when the matches could not be loaded. */
   items: PersonalMatchItem[] | null
-  /** null on the viewer's own card. */
-  records: { together: PlayerCardRecord; against: PlayerCardRecord } | null
+  /** null on the viewer's own card, undefined while it is not known yet. */
+  records: { together: PlayerCardRecord; against: PlayerCardRecord } | null | undefined
+  loading?: boolean
 }) {
   const { tx } = useI18n()
   return (
     <PersonalProfileView
       items={items ?? []}
-      loaded
-      failed={items === null}
-      topSlot={records ? (
+      loaded={!loading}
+      failed={!loading && items === null}
+      loadingText={tx("Cargando estadísticas...")}
+      topSlot={records === null ? null : (
         <div className="grid grid-cols-2 gap-2">
-          <PlayerCardRecordTile title={tx("Contigo de pareja")} record={records.together} />
-          <PlayerCardRecordTile title={tx("Contra ti")} record={records.against} />
+          <PlayerCardRecordTile title={tx("Contigo de pareja")} record={records?.together} />
+          <PlayerCardRecordTile title={tx("Contra ti")} record={records?.against} />
         </div>
-      ) : null}
+      )}
       leagueFilterCount={new Set((items ?? []).filter((match) => match.origin === "league").map((match) => match.leagueId)).size}
       failedText={tx("No se han podido cargar las estadísticas de este jugador.")}
       emptyDescription={tx("Aquí solo aparecen los partidos que tú también puedes ver (amistosos compartidos y tus ligas).")}

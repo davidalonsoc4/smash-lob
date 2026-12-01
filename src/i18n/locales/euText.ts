@@ -3196,6 +3196,9 @@ const FINAL_OVERRIDES = {
     "Contigo de pareja": "Zure bikotekide gisa",
     "Contra ti": "Zure aurka",
     "No se han podido cargar las estadísticas de este jugador.": "Ezin izan dira jokalari honen estatistikak kargatu.",
+    "Perfil": "Profila",
+    "Cargando estadísticas...": "Estatistikak kargatzen...",
+    "No se ha podido abrir este perfil.": "Ezin izan da profil hau ireki.",
     "Aquí solo aparecen los partidos que tú también puedes ver (amistosos compartidos y tus ligas).": "Hemen zuk ere ikus ditzakezun partidak baino ez dira agertzen (partekatutako lagunarteko partidak eta zure ligak).",
   } as const
 

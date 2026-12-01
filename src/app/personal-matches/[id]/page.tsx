@@ -19,6 +19,8 @@ import { AppCard } from "@/components/ui/AppCard"
 import { BackButton } from "@/components/ui/BackButton"
 import { buildPersonalMatchDetailModel } from "@/lib/personalMatchDetailModel"
 import type { PersonalMatchItem } from "@/lib/personalMatches"
+import { useProfilePreload } from "@/hooks/useProfilePreload"
+import { playerCardPath, rememberPlayerCardHint } from "@/lib/playerProfileData"
 
 export default function PersonalMatchDetailPage() {
   const { account, matchDashboard, history } = useAccountProfile()
@@ -83,6 +85,14 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
   }
 
   const scoreboard = useMemo(() => (item ? buildPersonalMatchDetailModel(item) : null), [item])
+
+  // The cards behind the names are read in advance, with the header drawn from what this screen already knows.
+  useEffect(() => {
+    scoreboard?.players.forEach((player, index) => {
+      if (player.userId) rememberPlayerCardHint(player.userId, { displayName: player.displayName, avatarUrl: player.avatarUrl ?? null, preferredSide: player.preferredSide ?? null, dominantHand: player.dominantHand ?? null, isSelf: Boolean(scoreboard.participants[index]?.isCurrentUser) })
+    })
+  }, [scoreboard])
+  useProfilePreload(scoreboard?.players.flatMap(player => player.userId ? [playerCardPath(player.userId)] : []) ?? [])
 
   async function deleteMatch() {
     if (!item?.canDelete || deleting) return
