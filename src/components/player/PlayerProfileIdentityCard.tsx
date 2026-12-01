@@ -138,43 +138,72 @@ export function PlayerRatingEvents({ rating, labels }: { rating: PlayerRating; l
   )
 }
 
-let inflight: Promise<{ userId: string; rating: EloSummary | null } | null> | null = null
-// Your own Elo (the chip in your global profile). One request shared by every chip on screen.
-export function PersonalRatingChip() {
-  const [mine, setMine] = useState<{ rating: EloSummary | null } | null>(null)
+// Last level read from each address: coming back to a profile shows it at once while it is read again.
+const knownRatings = new Map<string, unknown>()
+const pendingRatings = new Map<string, Promise<unknown>>()
+
+// One request per address, shared by every chip on screen. A refusal forgets what was known; a network failure does not.
+function readRating<T>(path: string): Promise<T | null> {
+  let pending = pendingRatings.get(path)
+  if (!pending) {
+    pending = fetch(path, { cache: "no-store" })
+      .then(async (response) => {
+        const payload: unknown = response.ok ? await response.json() : null
+        if (payload) knownRatings.set(path, payload)
+        else knownRatings.delete(path)
+        return payload
+      })
+      .catch(() => knownRatings.get(path) ?? null)
+      .finally(() => { pendingRatings.delete(path) })
+    pendingRatings.set(path, pending)
+  }
+  return pending as Promise<T | null>
+}
+
+// undefined while nothing is known yet; null when there is nothing to show.
+function useRating<T>(path: string): T | null | undefined {
+  const [loaded, setLoaded] = useState<{ path: string; payload: T | null } | null>(null)
   useEffect(() => {
     let active = true
-    inflight ??= fetch("/api/rating/me", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload: { userId: string; rating: EloSummary | null } | null) => payload)
-      .catch(() => null)
-      .finally(() => { setTimeout(() => { inflight = null }, 1500) })
-    void inflight.then((payload) => { if (active) setMine(payload) })
+    void readRating<T>(path).then((payload) => { if (active) setLoaded({ path, payload }) })
     return () => { active = false }
-  }, [])
-  return mine?.rating ? <EloChip elo={mine.rating} /> : null
+  }, [path])
+  // Never show the level of the previous player while the next one loads.
+  return loaded?.path === path ? loaded.payload : (knownRatings.get(path) as T | undefined)
+}
+
+// The room of the Elo is kept from the first paint, so the name and the lines under it stay put when it arrives.
+function RatingSlot({ children }: { children?: ReactNode }) {
+  return (
+    <div data-rating-slot className="flex w-[6.25rem] justify-end whitespace-nowrap *:shrink-0">
+      {children ?? (
+        <span aria-hidden="true" data-rating-loading className="inline-flex h-fit items-baseline gap-1 rounded-2xl bg-neutral-100 px-3 py-1 text-sm font-black text-neutral-900 motion-safe:animate-pulse">
+          <span className="invisible">0000</span><span className="type-caption font-bold text-neutral-500">Elo</span>
+        </span>
+      )}
+    </div>
+  )
+}
+
+// Your own Elo (the chip in your global profile).
+export function PersonalRatingChip() {
+  const mine = useRating<{ userId: string; rating: EloSummary | null }>("/api/rating/me")
+  if (mine === undefined) return <RatingSlot />
+  return mine?.rating ? <RatingSlot><EloChip elo={mine.rating} /></RatingSlot> : null
 }
 
 type LeagueRatingPayload = { rating: EloSummary | null; differenceToViewer: number | null; detail: { rating: PlayerRating; labels: Record<string, string> } | null }
 
 // Elo of a league player, shown like in the global profile. It is the same level in every league.
 export function LeaguePlayerRatingChip({ leagueId, playerId }: { leagueId: string; playerId: string }) {
-  const path = `/api/leagues/${encodeURIComponent(leagueId)}/players/${encodeURIComponent(playerId)}/rating`
-  const [loaded, setLoaded] = useState<{ path: string; payload: LeagueRatingPayload } | null>(null)
-  useEffect(() => {
-    let active = true
-    void fetch(path, { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload: LeagueRatingPayload | null) => { if (active && payload) setLoaded({ path, payload }) })
-      .catch(() => undefined)
-    return () => { active = false }
-  }, [path])
-  // Never show the level of the previous player while the next one loads.
-  const payload = loaded?.path === path ? loaded.payload : null
+  const payload = useRating<LeagueRatingPayload>(`/api/leagues/${encodeURIComponent(leagueId)}/players/${encodeURIComponent(playerId)}/rating`)
+  if (payload === undefined) return <RatingSlot />
   if (!payload?.rating) return null
   return (
-    <EloChip elo={payload.rating} differenceToViewer={payload.differenceToViewer}>
-      {payload.detail ? <PlayerRatingEvents rating={payload.detail.rating} labels={payload.detail.labels} /> : null}
-    </EloChip>
+    <RatingSlot>
+      <EloChip elo={payload.rating} differenceToViewer={payload.differenceToViewer}>
+        {payload.detail ? <PlayerRatingEvents rating={payload.detail.rating} labels={payload.detail.labels} /> : null}
+      </EloChip>
+    </RatingSlot>
   )
 }

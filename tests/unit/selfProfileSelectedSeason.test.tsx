@@ -19,7 +19,8 @@ vi.mock("@/hooks/useCurrentLeagueData", () => ({ useCurrentLeagueData: () => ({
   activeLeague: fixture.league, activeSeason: fixture.seasons.find(s => s.id === (localStorage.getItem("smash-lob-selected-season:fixture-league") ?? fixture.selected)),
 }) }))
 vi.mock("@/context/CurrentUserProvider", () => ({ useCurrentUser: () => ({ currentUserId: "fixture-player" }) }))
-vi.mock("@/context/MatchDataProvider", () => ({ useMatchData: () => ({ matches: [] }) }))
+vi.mock("@/context/LeagueAccessProvider", () => ({ useLeagueAccess: () => ({ isLeagueSpectator: () => false }) }))
+vi.mock("@/context/MatchDataProvider",() => ({ useMatchData: () => ({ matches: [] }) }))
 vi.mock("@/context/MvpProvider", () => ({ useMvp: () => ({ votes: [] }) }))
 vi.mock("@/context/SeasonSettingsProvider", () => ({ useSeasonSettings: () => ({
   seasons: fixture.seasons, seasonPlayers: [], seasonSettings: [],

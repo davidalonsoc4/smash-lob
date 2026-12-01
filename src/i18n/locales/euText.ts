@@ -1321,7 +1321,6 @@ const EXACT_OVERRIDES = {
   "por jornada": "jardunaldi bakoitzeko",
   "por partido": "partida bakoitzeko",
   "Posición": "Posizioa",
-  "Posición preferida ·": "Lehentasunezko posizioa ·",
   "Posición y puntos acumulados después de cada jornada contabilizada.": "Posizioa eta metatutako puntuak zenbatutako jardunaldi bakoitzaren ondoren.",
   "Posición, puntos y diferencia de juegos de todos los jugadores.": "Jokalari guztien posizioa, puntuak eta joko-aldea.",
   "Posición, puntos, partidos, victorias, derrotas y balance de juegos.": "Posizioa, puntuak, partidak, garaipenak, porrotak eta joko-balantzea.",

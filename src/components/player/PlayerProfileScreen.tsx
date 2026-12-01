@@ -17,6 +17,7 @@ import { useMatchData } from "@/context/MatchDataProvider"
 import { useMvp } from "@/context/MvpProvider"
 import { useSeasonSettings } from "@/context/SeasonSettingsProvider"
 import { useCurrentUser } from "@/context/CurrentUserProvider"
+import { useLeagueAccess } from "@/context/LeagueAccessProvider"
 import { useCurrentLeagueData } from "@/hooks/useCurrentLeagueData"
 import { useI18n } from "@/i18n/I18nProvider"
 import { getPlayerSideAndHandLabel } from "@/lib/accountProfile"
@@ -45,6 +46,7 @@ export function PlayerProfileScreen({ playerIdOrSlug, mode }: PlayerProfileScree
   const { seasons, seasonPlayers, playerProfiles, seasonSettings } = useSeasonSettings()
   const { activeLeague, activeSeason } = useCurrentLeagueData()
   const { currentUserId } = useCurrentUser()
+  const { isLeagueSpectator } = useLeagueAccess()
   const isSelf = mode === "self"
   const latestSeason = useMemo(
     () =>
@@ -97,6 +99,8 @@ export function PlayerProfileScreen({ playerIdOrSlug, mode }: PlayerProfileScree
   const selectedSeasonIds = selectedScope?.seasonIds ?? [latestSeason.id]
   const latestSeasonSettings = seasonSettings.find((settings) => settings.seasonId === latestSeason.id)
   const playerPositionLabel = getPlayerSideAndHandLabel(player?.preferredSide, player?.dominantHand)
+  // Only members see levels, and only players with an account have one: known now, so no room is kept otherwise.
+  const hasLevel = player?.userId !== null && !isLeagueSpectator(activeLeague.id)
   const mvpSystemBySeasonId = Object.fromEntries(
     seasonSettings.map((settings) => [settings.seasonId, settings.mvpSystem]),
   )
@@ -227,13 +231,13 @@ export function PlayerProfileScreen({ playerIdOrSlug, mode }: PlayerProfileScree
             <PlayerAvatar player={player} size="md" previewable />
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="type-page-title min-w-0 w-full break-words text-2xl font-black tracking-tight">{player.displayName}</h1>
+                <h1 className="type-page-title league-profile-name min-w-0 w-full break-words text-2xl font-black tracking-tight">{player.displayName}</h1>
                 {showSeasonSelector && visibleSeasonScopes.length > 1 ? <PlayerSeasonScopeSelector inline title={t.playerProfile.scopeSelectorTitle} description={t.playerProfile.scopeSelectorDescription} value={selectedScope.id} scopes={visibleSeasonScopes} onChange={setSelectedScopeId} /> : null}
               </div>
               <SeasonContextLine seasonName={latestSeason.name} statusLabel={seasonStatusLabel} className="mt-0.5" />
-              {playerPositionLabel ? <p className="mt-0.5 type-caption font-bold text-neutral-500">{tx("Posición preferida ·")} {playerPositionLabel}</p> : null}
+              {playerPositionLabel ? <p className="mt-0.5 type-caption font-bold text-neutral-500">{playerPositionLabel}</p> : null}
             </div>
-            <div className="shrink-0 self-start"><LeaguePlayerRatingChip leagueId={activeLeague.id} playerId={player.id} /></div>
+            {hasLevel ? <div className="shrink-0 self-start"><LeaguePlayerRatingChip leagueId={activeLeague.id} playerId={player.id} /></div> : null}
           </div>
         )}
       </header>

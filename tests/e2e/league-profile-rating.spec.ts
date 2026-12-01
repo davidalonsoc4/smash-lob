@@ -6,7 +6,7 @@ const memberships = [{ userId: "qa-v1-1@example.test", leagueId, playerId: "davo
 const summary = (rating: number, streak: number) => ({ rating, matches: 12, wins: 8, provisional: false, gamesFor: 130, gamesAgainst: 110, friendlyMatches: 2, avgExpected: 0.52, streak })
 const other = fixtureProfiles.find(player => player.leagueId === leagueId && player.id !== "davo")!
 
-async function mockLeague(page: Page) {
+async function mockLeague(page: Page, profiles = fixtureProfiles) {
   await page.clock.setFixedTime(new Date("2026-10-16T12:00:00Z"))
   await page.route("**/api/auth/session", route => route.fulfill({ json: { user: { name: "QA v1.1", email: "qa-v1-1@example.test", image: null }, expires: "2099-01-01T00:00:00Z" } }))
   await page.route("**/api/account/profile", route => route.fulfill({ json: { profile: { firstName: "QA", lastName: "v1.1", displayName: "QA v1.1", profileCompletedAt: "2026-08-03T00:00:00Z", availabilityCompletedAt: "2026-08-03T00:00:00Z", standardAvailabilityTimezone: "Europe/Madrid", standardAvailabilityWeeklySlots: {}, preferredSide: "reves", dominantHand: "right", isComplete: true, isSuperuser: false } } }))
@@ -15,7 +15,7 @@ async function mockLeague(page: Page) {
   await page.route("**/api/rating/me", route => route.fulfill({ json: { userId: "qa", rating: summary(1012, -4) } }))
   await page.route("**/api/leagues/*/players/*/rating", route => route.fulfill({ json: { rating: summary(1068, 3), differenceToViewer: 56, detail: null } }))
   await page.route("**/api/access**", route => route.fulfill({ json: { isSuperuser: false, canCreateLeagues: false, leagues: fixtureLeagues.filter(league => league.id === leagueId), memberships, spectatorLeagueIds: [], matches: fixtureMatches, seasonSnapshot: {
-    seasons: fixtureSeasons, playerProfiles: fixtureProfiles, seasonPlayers: fixturePlayers, seasonSettings: fixtureSettings, activeSeasonIds: { [leagueId]: "season-2" },
+    seasons: fixtureSeasons, playerProfiles: profiles, seasonPlayers: fixturePlayers, seasonSettings: fixtureSettings, activeSeasonIds: { [leagueId]: "season-2" },
   } } }))
   await page.addInitScript(({ memberships, leagueId }) => {
     localStorage.setItem("smash-lob:competition-launch-popup-v2:qa-v1-1@example.test", "dismissed")
@@ -45,4 +45,26 @@ test("the own league profile shows the level and the losing streak", async ({ pa
   await expect(chip).toContainText("1012")
   await expect(chip.locator('[data-streak="loss"]')).toBeVisible()
   await page.screenshot({ path: info.outputPath("league-own.png") })
+})
+
+test("the room of the level is kept while it loads, so nothing under the name moves", async ({ page }, info) => {
+  await mockLeague(page, fixtureProfiles.map(player => player.id === other.id && player.leagueId === leagueId ? { ...player, displayName: "Julen Gonzalez", preferredSide: "versatile" as const, dominantHand: "right" as const } : player))
+  if (info.project.name === "mobile-chromium") await page.setViewportSize({ width: 375, height: 812 })
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route("**/api/leagues/*/players/*/rating", async route => { await held; await route.fulfill({ json: { rating: { ...summary(1241, -4), provisional: true }, differenceToViewer: 56, detail: null } }) })
+  await page.goto(`/player/${other.slug}`)
+  await expect(page.locator("[data-rating-loading]")).toBeVisible()
+  await expect(page.getByText("Posición preferida")).toHaveCount(0)
+  const header = page.locator(".app-page-header")
+  // The name row, the season line and the position line.
+  const measure = () => header.evaluate(node => [node.querySelector("h1")!, ...node.querySelector("h1")!.parentElement!.parentElement!.children].map(item => { const box = item.getBoundingClientRect(); return [Math.round(box.top), Math.round(box.width), Math.round(box.height)] }))
+  const before = await measure()
+  await page.screenshot({ path: info.outputPath("league-loading.png") })
+  release()
+  await expect(page.getByRole("button", { name: "Ver el nivel" })).toContainText("1241")
+  expect(await measure()).toEqual(before)
+  // One line each: the name, and the position without a label in front.
+  expect(await header.evaluate(node => [node.querySelector("h1")!, node.querySelector("h1")!.parentElement!.parentElement!.lastElementChild!].map(item => Math.round(item.getBoundingClientRect().height / parseFloat(getComputedStyle(item).lineHeight))))).toEqual([1, 1])
+  await page.screenshot({ path: info.outputPath("league-loaded.png") })
 })

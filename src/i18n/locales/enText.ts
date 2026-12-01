@@ -1324,7 +1324,6 @@ const EXACT_OVERRIDES = {
   "por jornada": "per round",
   "por partido": "per match",
   "Posición": "Position",
-  "Posición preferida ·": "Preferred position ·",
   "Posición y puntos acumulados después de cada jornada contabilizada.": "Position and accumulated points after each counted round.",
   "Posición, puntos y diferencia de juegos de todos los jugadores.": "Position, points and game difference for all players.",
   "Posición, puntos, partidos, victorias, derrotas y balance de juegos.": "Position, points, matches, wins, losses and game balance.",
