@@ -17,7 +17,7 @@ Criterio: primero la visión general y la app; el **chat (03) es el punto de inf
 | 06 | Lun 7-dic | Organiza tu próximo partido (`OrganizaV2`, `src/Organiza2.tsx`; voz `voiceOrganiza`, toma `assets/video-organiza/`): horarios recomendados → chat de la jornada → programar → calendario → recordatorios; sin pagos ni resultado | **Aprobado (v2, 27 s)**. La versión ampliada (36 s) queda guardada en `06-organiza-partido-v2b-extendida.mp4` y su código en `assets/video-organiza2-extendida/`. Original en `06-organiza-partido-original.mp4` y `OrganizaTuPartido` |
 | 07 | Jue 10-dic | **Día de partido** (`DiaPartido`, `src/DiaPartido.tsx`; voz `voiceDiaPartido`, toma `assets/video-dia-partido/`): tarjeta de próximo partido, hora/lugar/cómo llegar, moneda 3D del saque, notificación «Falta el resultado», registrar resultado y clasificación | **Aprobado (v3, 37,6 s)**, `07-dia-de-partido.mp4` + miniatura |
 | 08 | ~10-dic | Subir un resultado (`SubirResultado`) | Hecho y aprobado |
-| 09 | ~13-dic | Cuenta atrás y desbloqueo del 20-dic (`CuentaAtrasDesbloqueo`): aviso 7 días antes | Hecho y aprobado |
+| 09 | ~13-dic | Cuenta atrás y desbloqueo del 20-dic (`Liga09Cuenta`, v3 del 2-dic): fase secretos ya activa en la app → Inicio con la tarjeta de la jornada de apertura fijada (fecha, 13:00–15:00, Portugalete-Pando, botón de calendario) y emparejamientos sorpresa hasta el 20; sin la tarjeta de «una semana antes»; voz nueva (`assets/liga09-v3/`) | Rehecho el 2-dic, pendiente de aprobar |
 | 10 | ~16-dic | Clasificación, desempate y MVP (`ClasificacionMvp`) | Hecho y aprobado |
 | 11 | ~18-dic | Partidos normales / amistosos (`PartidosNormales`) | Hecho y aprobado |
 

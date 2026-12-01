@@ -200,7 +200,7 @@ export const EconomyScreen: React.FC<{ subtitle: string; rows: string[]; rowProg
 };
 
 // Barra de pestañas inferior (Inicio · Ranking · Calendario · Chats · Perfil).
-const TabIcon: React.FC<{ name: string; color: string }> = ({ name, color }) => {
+export const TabIcon: React.FC<{ name: string; color: string }> = ({ name, color }) => {
   const p = { fill: "none", stroke: color, strokeWidth: 2.2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
     <svg width={22} height={22} viewBox="0 0 24 24" {...p}>
