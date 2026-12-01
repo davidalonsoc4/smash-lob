@@ -36,7 +36,10 @@ def build(name, rows):
     print(zp, len(os.listdir(out)), "ficheros", os.path.getsize(zp) // 1048576, "MB")
 
 import sys
-if len(sys.argv) == 3:  # p. ej.: build_zip_liga.py 4 12 -> solo del 04 al 12
+if len(sys.argv) == 2:  # p. ej.: build_zip_liga.py 5,10 -> solo esos números de entrega
+    nums = [int(x) for x in sys.argv[1].split(",")]
+    build("videos-liga-pro-" + "-".join(f"{n:02d}" for n in nums), [r for r in V if r[0] in nums])
+elif len(sys.argv) == 3:  # p. ej.: build_zip_liga.py 4 12 -> solo del 04 al 12
     a, b = int(sys.argv[1]), int(sys.argv[2])
     build(f"videos-liga-pro-{a:02d}-{b:02d}", [r for r in V if a <= r[0] <= b])
 else:
