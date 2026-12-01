@@ -102,36 +102,36 @@ export function SeasonStartCountdown({
       <section
         data-season-start-countdown="hero"
         data-preseason-phase="secrets"
-        className="preseason-secrets-card flex flex-col items-center justify-center rounded-[2rem] px-4 py-3 text-center"
+        className="preseason-secrets-card flex flex-col items-center justify-center rounded-[2rem] bg-neutral-950 px-4 py-3 text-center text-white shadow-[0_18px_50px_rgba(15,23,42,0.18)]"
       >
-        <p className="preseason-secrets-kicker type-caption font-black uppercase tracking-[0.16em]">
+        <p className="type-caption font-black uppercase tracking-[0.16em] text-neutral-300">
           {opening ? tx("JORNADA DE APERTURA") : tx("EL ESTRENO YA ESTÁ PREPARADO")}
         </p>
         {opening && openingLabel ? (
           <>
-            <p className="mt-2 text-balance text-[clamp(1.125rem,5.6vw,1.5rem)] font-black leading-tight">{openingLabel.date}</p>
-            <p className="preseason-secrets-muted mt-1.5 text-balance text-sm font-bold leading-5">
+            <p className="mt-2 text-balance text-[clamp(1.125rem,5.6vw,1.5rem)] font-black leading-tight text-white">{openingLabel.date}</p>
+            <p className="mt-1.5 text-balance text-sm font-bold leading-5 text-neutral-200">
               <span className="whitespace-nowrap">{openingLabel.time}</span> · {opening.locationLabel}
             </p>
           </>
         ) : (
-          <p className="mt-2 text-balance text-lg font-black leading-snug">{tx("La Jornada 1 ya está preparada.")}</p>
+          <p className="mt-2 text-balance text-lg font-black leading-snug text-white">{tx("La Jornada 1 ya está preparada.")}</p>
         )}
 
-        <div className="preseason-secrets-divider my-3 w-full border-t" />
-        <p className="preseason-secrets-kicker type-caption font-black uppercase tracking-[0.14em]">
+        <div className="my-3 w-full border-t border-white/20" />
+        <p className="type-caption font-black uppercase tracking-[0.14em] text-neutral-300">
           {tx("LOS EMPAREJAMIENTOS SE DESVELAN EN")}
         </p>
         <div className="mt-2.5 w-full"><CountdownValue {...countdown} hero dense /></div>
-        {revealsAtOpening ? null : <p className="preseason-secrets-muted mt-2.5 text-sm font-bold">{formattedStart}</p>}
+        {revealsAtOpening ? null : <p className="mt-2.5 text-sm font-bold text-neutral-300">{formattedStart}</p>}
 
         {opening && leagueName && seasonName ? (
           <div className="mt-3.5 w-full">
-            <p className="mb-1.5 text-sm font-black">{tx("¡Ya puedes guardar la fecha!")}</p>
+            <p className="mb-1.5 text-sm font-black text-white">{tx("¡Ya puedes guardar la fecha!")}</p>
             <PreseasonOpeningCalendarButton leagueName={leagueName} seasonName={seasonName} opening={opening} />
           </div>
         ) : null}
-        <p className="preseason-secrets-muted mt-2.5 text-balance text-xs font-medium leading-5">{tx("El resto de la liga se activa al comenzar.")}</p>
+        <p className="mt-2.5 text-balance text-xs font-medium leading-5 text-neutral-300">{tx("El resto de la liga se activa al comenzar.")}</p>
       </section>
     )
   }

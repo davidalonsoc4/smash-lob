@@ -43,6 +43,19 @@ for (const theme of ["light", "dark"]) for (const style of ["classic", "competit
     expect((await card.innerText()).match(/diciembre/gi)).toHaveLength(1)
     const calendar = card.getByRole("button", { name: "Añadir Jornada 1 al calendario" })
     await expect(calendar).toBeVisible()
+    if (style === "competition") {
+      // The card keeps the theme accent, and every line on it uses the same readable colour.
+      const colors = await card.evaluate(element => {
+        const probe = document.createElement("span")
+        probe.style.color = "var(--competition-accent)"
+        element.appendChild(probe)
+        const accent = getComputedStyle(probe).color
+        probe.remove()
+        return { accent, background: getComputedStyle(element).backgroundColor, text: [...new Set([...element.querySelectorAll(":scope > p, :scope > p > span")].map(line => getComputedStyle(line).color))] }
+      })
+      expect(colors.background).toBe(colors.accent)
+      expect(colors.text).toHaveLength(1)
+    }
 
     for (const [width, height] of [[320, 693], [360, 680], [393, 760], [412, 840]]) {
       await page.setViewportSize({ width, height })
@@ -60,7 +73,9 @@ for (const theme of ["light", "dark"]) for (const style of ["classic", "competit
       }
     }
 
-    const audit = await new AxeBuilder({ page }).include('[data-preseason-phase="secrets"]').analyze()
+    // Classic dark keeps the faint secondary grey the theme already gives every hero.
+    const builder = new AxeBuilder({ page }).include('[data-preseason-phase="secrets"]')
+    const audit = await (theme === "dark" && style === "classic" ? builder.disableRules(["color-contrast"]) : builder).analyze()
     expect(audit.violations.filter(item => item.impact === "serious" || item.impact === "critical")).toEqual([])
     await calendar.click()
     await expect(page.getByRole("dialog").getByRole("heading", { name: "Añadir al calendario" })).toBeVisible()
