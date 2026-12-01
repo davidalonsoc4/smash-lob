@@ -4106,6 +4106,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.22.18-pre.7 — Partidos, jornadas y chats cambian de pantalla al momento (01/12/2026)
+Solo PRE. Mismo problema y misma solución que pre.6, aplicada a las demás rutas con identificador que leen sus datos en el navegador.
+- Layout nuevo con `generateStaticParams` (un parámetro de relleno) y `Suspense` en `match/[id]`, `round/[id]`, `personal-matches/[id]`, `league-chat/[seasonId]` y `player/[id]` (cubre también partidos y MVP del jugador). Sus pantallas no cambian ni piden nada nuevo al servidor.
+- Pruebas de navegador nuevas con el servidor cortado: de un partido de liga a su jornada y de un amistoso a su chat.
+- Quedan fuera los torneos (páginas de servidor con datos propios).
+- Presupuesto de líneas de src de 137300 a 137400.
+- Sin migraciones, sin cambios de API ni de permisos.
+
 ## v1.22.18-pre.6 — Los perfiles se abren al momento (01/12/2026)
 Solo PRE. Avisado por el usuario: al tocar un nombre en el detalle de un partido, la pantalla del perfil tardaba segundo y medio o dos en aparecer, en liga y en amistosos.
 - Causa: `/player/[id]` y `/personal-matches/player/[userId]` se generaban en el servidor en cada toque y no se precargaban; la ficha global además esperaba allí a todas sus consultas. Medido en local: con el servidor respondiendo en 1,5 s, la pantalla tardaba 2,1 s.

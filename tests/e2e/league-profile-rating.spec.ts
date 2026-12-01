@@ -145,3 +145,27 @@ test("a friendly card still loading shows who it is and its header does not move
   await expect(page.getByRole("button", { name: "Ver el nivel" })).toContainText("1241")
   expect(await measure()).toEqual(before)
 })
+
+test("opening a round from a league match changes screen at once, without the server", async ({ page }) => {
+  await mockLeague(page)
+  const match = fixtureMatches.find(item => item.leagueId === leagueId && item.seasonId === "season-2" && [...item.teamA, ...item.teamB].includes(other.id))!
+  await page.goto(`/match/${match.id}`)
+  const link = page.locator('a[href^="/round/"]').first()
+  await expect(link).toBeVisible()
+  await page.waitForLoadState("networkidle")
+  await cutServer(page)
+  await link.click()
+  await expect(page).toHaveURL(/\/round\//, { timeout: 3000 })
+  await expect(page.locator("main")).not.toContainText("Application error")
+})
+
+test("opening the chat of a friendly changes screen at once, without the server", async ({ page }) => {
+  await mockFriendly(page)
+  await page.goto("/personal-matches/qa-friendly")
+  const link = page.locator('a[href="/personal-matches/qa-friendly/chat"]').first()
+  await expect(link).toBeVisible()
+  await page.waitForTimeout(1500)
+  await cutServer(page)
+  await link.click()
+  await expect(page).toHaveURL(/qa-friendly\/chat/, { timeout: 3000 })
+})
