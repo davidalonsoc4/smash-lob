@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo } from "react"
-import { FriendButton } from "@/components/friends/FriendButton"
+import { FriendFab } from "@/components/friends/FriendFab"
 import { PlayerCardProfile } from "@/components/personal/PersonalProfileView"
 import { EloChip, PlayerProfileIdentityCard, PlayerRatingEvents, RatingSlot } from "@/components/player/PlayerProfileIdentityCard"
 import { AppCard } from "@/components/ui/AppCard"
@@ -30,7 +30,6 @@ export function PlayerCardScreen({ userId }: { userId: string }) {
             positionLabel={person ? getPlayerSideAndHandLabel(person.preferredSide, person.dominantHand) : null}
             handle={card?.player.handle ?? null}
             context="global"
-            handleAction={loading ? null : <FriendButton userId={userId} relation={card.relation} canRequest={card.canRequest} compact />}
             trailing={loading ? <RatingSlot /> : (
               <>
                 {card.elo ? (
@@ -45,6 +44,7 @@ export function PlayerCardScreen({ userId }: { userId: string }) {
           />
         )}
       </header>
+      {card && !loading ? <FriendFab userId={userId} relation={card.relation} canRequest={card.canRequest} /> : null}
       {card === null ? (
         <AppCard><p className="text-sm font-bold text-red-700">{tx("No se ha podido abrir este perfil.")}</p></AppCard>
       ) : (

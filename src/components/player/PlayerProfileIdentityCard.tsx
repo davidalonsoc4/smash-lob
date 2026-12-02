@@ -21,8 +21,6 @@ type PlayerProfileIdentityCardProps = {
   context: "global" | "league"
   leagueName?: string
   contextDetails?: ReactNode
-  /** Small action on the @username line (e.g. the friend button). */
-  handleAction?: ReactNode
   /** Small element on the right of the name (e.g. the Elo). */
   trailing?: ReactNode
 }
@@ -35,7 +33,6 @@ export function PlayerProfileIdentityCard({
   context,
   leagueName,
   contextDetails,
-  handleAction,
   trailing,
 }: PlayerProfileIdentityCardProps) {
   const { tx } = useI18n()
@@ -54,12 +51,7 @@ export function PlayerProfileIdentityCard({
             </p>
           ) : null}
           <h1 className="type-player-name-hero break-words">{handle ? <button type="button" onClick={() => void copyHandle(handle)} aria-label={`${player.displayName} · ${tx("Copiar @usuario")}`} className="text-left">{player.displayName}</button> : player.displayName}</h1>
-          {(handle && showHandle) || handleAction ? (
-            <div className="mt-0.5 flex min-w-0 items-center gap-2">
-              {handle && showHandle ? <p className="min-w-0 truncate text-sm font-black text-neutral-600" data-card-handle>@{handle}</p> : null}
-              {handleAction}
-            </div>
-          ) : null}
+          {handle && showHandle ? <p className="mt-0.5 truncate text-sm font-black text-neutral-600" data-card-handle>@{handle}</p> : null}
           {positionLabel ? (
             <p className="mt-1 type-caption font-bold text-neutral-500">
               {positionLabel}

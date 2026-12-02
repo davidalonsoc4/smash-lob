@@ -9,9 +9,9 @@ import { answerFriend, removeFriend, requestFriend, type FriendsOverview } from 
 
 type IconName = "add" | "pending" | "friend" | "decline"
 
-function FriendIcon({ name, compact }: { name: IconName; compact: boolean }) {
+export function FriendIcon({ name, compact, className }: { name: IconName; compact: boolean; className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className={`${compact ? "h-4 w-4" : "h-5 w-5"} shrink-0`}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className={`${className ?? (compact ? "h-4 w-4" : "h-5 w-5")} shrink-0`}>
       <circle cx="9" cy="8" r="3.2" />
       <path d="M3 20c.7-3.6 3-5.4 6-5.4s5.3 1.8 6 5.4" />
       {name === "add" ? <path d="M18 8v6M15 11h6" /> : null}

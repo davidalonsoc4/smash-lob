@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.7 — Botón flotante de amistad en el perfil ajeno (02/12/2026)
+Solo PRE. La opción F1 elegida por el usuario tras ver pre.6 en el móvil: el botón junto al @usuario no convencía.
+- Nuevo `FriendFab`: círculo flotante abajo a la derecha (misma posición que los otros flotantes) en el perfil global de otra persona. Añadir, solicitud enviada (reloj; cancelar con confirmación), solicitud recibida (aceptar/rechazar) y, si ya sois amigos, un tic verde que abre una hoja con «Marcar como favorito» y «Quitar de amigos» (con confirmación).
+- La cabecera vuelve a ser la de pre.5: sin botón, solo nombre, @usuario, posición y Elo.
+- El botón de la ficha de liga (bajo el Elo) y el de la búsqueda de Amigos no cambian.
+- Sin migraciones ni cambios de API.
+
 ## v1.23.0-pre.6 — Botón de amistad en la línea del @usuario (02/12/2026)
 Solo PRE. En el perfil global de otra persona, el botón de amistad pasa de la columna del Elo a la línea del @usuario (alternativa A elegida por el usuario). La cabecera mide lo mismo que la propia.
 - `FriendButton` gana la variante `compact` (28 px); `PlayerProfileIdentityCard` gana `handleAction`. Quitar amistad sigue pidiendo confirmación.

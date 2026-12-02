@@ -3207,6 +3207,7 @@ const FINAL_OVERRIDES = {
     "¿Quitar a esta persona de tus amigos?": "Pertsona hau zure lagunetatik kendu nahi duzu?",
     "Buscar jugador, liga o @usuario...": "Bilatu jokalaria, liga edo @erabiltzailea...",
     "Tus favoritos. Escribe para buscar entre todos.": "Zure gogokoenak. Idatzi guztien artean bilatzeko.",
+    "Quitar de amigos": "Kendu lagunen artetik",
     "Quitar de favoritos": "Kendu gogokoetatik",
     "Marcar como favorito": "Markatu gogokotzat",
     "Favorito": "Gogokoena",

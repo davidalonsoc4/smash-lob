@@ -3210,6 +3210,7 @@ const FINAL_OVERRIDES = {
     "¿Quitar a esta persona de tus amigos?": "Remove this person from your friends?",
     "Buscar jugador, liga o @usuario...": "Search player, league or @username...",
     "Tus favoritos. Escribe para buscar entre todos.": "Your favourites. Type to search everyone.",
+    "Quitar de amigos": "Remove from friends",
     "Quitar de favoritos": "Remove from favourites",
     "Marcar como favorito": "Mark as favourite",
     "Favorito": "Favourite",
