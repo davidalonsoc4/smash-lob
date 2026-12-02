@@ -4106,6 +4106,15 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.9 — QR de perfil con logo, copiar con icono, amigos y «Pista y pagos» en el flotante (03/12/2026)
+Solo PRE. Tras ver pre.8 en el móvil.
+- El QR de «Compartir perfil» no llevaba el logo: la dirección (`/personal-matches/player/<uuid>`) daba un QR grande con un patrón de alineación en el centro, y el logo se omite para no taparlo. Ahora el QR usa una dirección corta `/p/<id>` (el UUID en 22 caracteres base64url, `src/lib/profileShortLink.ts`) que redirige al perfil; el QR es de versión 6 y lleva el logo. Con test unitario de ida y vuelta.
+- «Copiar @usuario» pasa a un botón de icono (dos hojas). El aviso «@usuario copiado» sale dentro del diálogo (el aviso global quedaba tapado por el diálogo).
+- Ajustes: Amigos usa un icono nuevo de dos personas (`friends`) en vez del de «entrar».
+- Detalle del amistoso: la tarjeta de pista y pagos sale de la pantalla y vive en un popup del menú flotante («Pista y pagos»). El menú y la opción muestran un punto rojo si hay una transferencia sin pagar en la que participa quien mira. Es el mismo panel (`PersonalMatchCourtBookingPanel`). Se quita su paso de la guía del amistoso (es/en/eu).
+- Presupuestos: líneas de src de 138750 a 138850 y `enText.ts` de 3500 a 3550. Los scripts `check-unified-match-detail` y `check-personal-matches` buscan ahora la nueva forma de la lista del menú.
+- Sin migraciones ni cambios de API.
+
 ## v1.23.0-pre.8 — Compartir perfil con @usuario y flotante con borde (03/12/2026)
 Solo PRE. Tras ver pre.7 en el móvil: el @ junto al nombre no convencía y el flotante se confundía con fondos del color de acento.
 - El perfil global de otra persona vuelve a mostrar solo nombre, posición y Elo (el @ ya no se pinta; tocar el nombre sigue copiándolo).

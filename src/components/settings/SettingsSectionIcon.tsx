@@ -8,6 +8,7 @@ export type SettingsSectionIconName =
   | "availability"
   | "leagues"
   | "join"
+  | "friends"
   | "create"
   | "payments"
   | "activity"
@@ -65,6 +66,13 @@ const paths: Record<SettingsSectionIconName, ReactNode> = {
     <>
       <path d="M4 5h16v14H4z" />
       <path d="M8 9h8M8 13h5" />
+    </>
+  ),
+  friends: (
+    <>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 20c.7-3.6 3-5.4 6-5.4s5.3 1.8 6 5.4" />
+      <path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.9c1.8.7 2.7 2.4 3 5.1" />
     </>
   ),
   join: (

@@ -3211,6 +3211,8 @@ const FINAL_OVERRIDES = {
     "Buscar jugador, liga o @usuario...": "Search player, league or @username...",
     "Tus favoritos. Escribe para buscar entre todos.": "Your favourites. Type to search everyone.",
     "Quitar de amigos": "Remove from friends",
+    "Hay algo pendiente": "Something is pending",
+    "Pista y pagos": "Court and payments",
     "Quitar de favoritos": "Remove from favourites",
     "Marcar como favorito": "Mark as favourite",
     "Favorito": "Favourite",

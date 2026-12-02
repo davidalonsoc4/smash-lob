@@ -118,7 +118,7 @@ assert(
 )
 
 assert(personalPage.includes("<PersonalMatchPlayersSheet"), "El amistoso debe conservar su editor específico de participantes")
-assert(personalPage.includes('item.canManage && item.status === "scheduled" ? [{ key: "players"'), "Los participantes solo deben editarse antes del resultado")
+assert(personalPage.includes('item.canManage && item.status === "scheduled") menuItems.push({ key: "players"'), "Los participantes solo deben editarse antes del resultado")
 assert(playersSheet.includes('action: "participants"'), "El editor debe persistir participantes por PATCH")
 assert(playersSheet.includes("<PersonalMatchPlayerPicker"), "El editor debe sustituir jugadores con su popup de selección")
 assert(newPersonalPage.includes("<PersonalMatchParticipantSelector"), "Nuevo amistoso debe usar el selector de participantes")

@@ -7,7 +7,7 @@ import { useI18n } from "@/i18n/I18nProvider"
 import { DEFAULT_SPECTATOR_INVITE_APPEARANCE } from "@/lib/spectatorTheme"
 import { getPublicAppBaseUrl, getPublicInviteUrl } from "@/lib/inviteUrls"
 import { createOrGetPersonalMatchShareLink } from "@/lib/personalMatchShare"
-import { useCopyHandle } from "@/hooks/useCopyHandle"
+import { encodeProfileShortId } from "@/lib/profileShortLink"
 
 type FloatingSpectatorShareButtonProps = {
   leagueId: string
@@ -203,7 +203,6 @@ function FloatingSpectatorShareButtonForLeague({
   inline = false,
 }: FloatingSpectatorShareButtonProps) {
   const { tx } = useI18n()
-  const copyHandle = useCopyHandle()
   const qrRequestIdRef = useRef(0)
   const [isOpen, setIsOpen] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
@@ -248,7 +247,11 @@ function FloatingSpectatorShareButtonForLeague({
       let url = urls.current[type]
       if (!url) {
         if (type === "app") url = getPublicAppBaseUrl()
-        else if (type === "profile") url = new URL(`/personal-matches/player/${encodeURIComponent(profile!.userId)}`, getPublicAppBaseUrl()).toString()
+        else if (type === "profile") {
+          const shortId = encodeProfileShortId(profile!.userId)
+          if (!shortId) throw new Error("profile_link_failed")
+          url = new URL(`/p/${shortId}`, getPublicAppBaseUrl()).toString()
+        }
         else if (type === "match") {
           const link = await createOrGetPersonalMatchShareLink(personalMatchId!)
           url = link.url
@@ -308,6 +311,16 @@ function FloatingSpectatorShareButtonForLeague({
     }
   }
 
+  async function copyProfileHandle() {
+    if (!profile?.handle) return
+    try {
+      await navigator.clipboard.writeText(`@${profile.handle}`)
+      setStatusMessage(tx("@usuario copiado"))
+    } catch {
+      setStatusMessage(tx("No se ha podido copiar el @usuario."))
+    }
+  }
+
   async function shareInvite() {
     if (!inviteUrl) return
 
@@ -362,7 +375,7 @@ function FloatingSpectatorShareButtonForLeague({
               <span><span className="block font-black">{option.label}</span><span id={`share-${option.type}-description`} className="mt-1 block text-xs leading-5 text-neutral-500">{option.description}</span></span><span aria-hidden="true">›</span>
             </button>
           ))}
-        </div> : shareType === "profile" && profile?.handle ? <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2" data-share-handle><span className="min-w-0 truncate text-sm font-black text-neutral-950">@{profile.handle}</span><button type="button" onClick={() => void copyHandle(profile.handle!)} className="shrink-0 rounded-xl bg-neutral-100 px-3 py-1.5 text-center text-xs font-black text-neutral-900 flex items-center justify-center">{tx("Copiar @usuario")}</button></div> : shareType === "player" ? <p className="mb-3 text-xs text-neutral-500">{tx("Se renueva el enlace de jugadores; las invitaciones anteriores dejan de ser válidas.")}</p> : null}
+        </div> : shareType === "profile" && profile?.handle ? <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2" data-share-handle><span className="min-w-0 truncate text-sm font-black text-neutral-950">@{profile.handle}</span><button type="button" onClick={() => void copyProfileHandle()} aria-label={tx("Copiar @usuario")} title={tx("Copiar @usuario")} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-center text-neutral-900 transition active:scale-95"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg></button></div> : shareType === "player" ? <p className="mb-3 text-xs text-neutral-500">{tx("Se renueva el enlace de jugadores; las invitaciones anteriores dejan de ser válidas.")}</p> : null}
         previewUrl={qrSvg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}` : null}
         loading={isGenerating}
         error={error}

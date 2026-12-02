@@ -10,7 +10,8 @@ import { MatchCoinTossPanel } from "@/components/match/MatchCoinToss"
 import { rememberCoinToss } from "@/lib/matchCoinTossClient"
 import type { CoinToss } from "@/lib/matchCoinToss"
 import { MatchDetailView } from "@/components/match/MatchDetailView"
-import { ActionsMenuShell } from "@/components/match/MatchActionsMenu"
+import { ActionsMenuShell, type ActionsMenuItem } from "@/components/match/MatchActionsMenu"
+import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialog"
 import { PersonalMatchPlayersSheet } from "@/components/personal/PersonalMatchPlayersSheet"
 import { PersonalMatchCourtBookingPanel } from "@/components/personal/PersonalMatchCourtBookingPanel"
 import { PersonalMatchResultForm } from "@/components/personal/PersonalMatchResultForm"
@@ -44,6 +45,7 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
   const [editingResult, setEditingResult] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [playersOpen, setPlayersOpen] = useState(false)
+  const [courtOpen, setCourtOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const revision = useRef(0)
 
@@ -140,6 +142,14 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
     )
   }
 
+  // Court and payments live in a popup of the floating menu; a dot says when something of yours is still unpaid.
+  const courtView = buildPersonalMatchDetailModel(item)
+  const hasCourtPanel = Boolean(courtView.currentUserId) && courtView.teamA.length > 0 && courtView.teamB.length > 0
+  const courtPending = Boolean(item.courtBooking?.transfers.some((transfer) => !transfer.isPaid && (transfer.fromPlayerId === courtView.currentUserId || transfer.toPlayerId === courtView.currentUserId)))
+  const menuItems: ActionsMenuItem[] = []
+  if (item.canManage && item.status === "scheduled") menuItems.push({ key: "players", icon: "👥", label: tx("Gestionar jugadores"), onSelect: () => setPlayersOpen(true) })
+  if (hasCourtPanel) menuItems.push({ key: "court", icon: "💶", label: tx("Pista y pagos"), badge: courtPending, onSelect: () => setCourtOpen(true) })
+
   return (
     <MatchDetailView
       backHref="/personal-matches"
@@ -153,7 +163,7 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
       headerActions={
         <ActionsMenuShell
           chatHref={`/personal-matches/${item.id}/chat`}
-          items={item.canManage && item.status === "scheduled" ? [{ key: "players", icon: "👥", label: tx("Gestionar jugadores"), onSelect: () => setPlayersOpen(true) }] : []}
+          items={menuItems}
           menuOpen={menuOpen}
           onMenuOpenChange={setMenuOpen}
         />
@@ -177,7 +187,15 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
 
       <div data-tour="friendly-schedule" className="empty:hidden"><PersonalMatchSchedulePanel match={item} onUpdated={updateItem} /></div>
 
-      <div data-tour="friendly-court" className="empty:hidden"><PersonalMatchCourtBookingPanel match={item} onUpdated={updateItem} /></div>
+      <FloatingDialog open={courtOpen} onClose={() => setCourtOpen(false)} title={tx("Pista y pagos")} variant="content">
+        <div className="max-h-[85dvh] space-y-2 overflow-auto p-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="type-caption font-black uppercase tracking-[0.14em] text-neutral-500">{tx("Pista y pagos")}</p>
+            <DialogCloseButton onClick={() => setCourtOpen(false)} />
+          </div>
+          <PersonalMatchCourtBookingPanel match={item} onUpdated={updateItem} />
+        </div>
+      </FloatingDialog>
 
       {item.status === "scheduled" && item.canManage ? (
         <div data-tour="friendly-result"><PersonalMatchResultForm

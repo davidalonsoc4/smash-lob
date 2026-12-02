@@ -472,7 +472,7 @@ function CompetitionSettingsPage({ allowCreation }: { allowCreation: boolean }) 
       </header>
       <SettingsSection title={tx("Personal")} description={tx("Tu perfil y preferencias de la aplicación.")}>
         <SettingsLinkRow href="/settings/profile" id="account" title={t.settings.myProfileTitle} description={t.settings.myProfileDescription} leading={<PlayerAvatar player={currentUser} size="md" />} />
-        <SettingsLinkRow href="/friends" id="friends" title={tx("Amigos")} description={tx("Busca por @usuario, acepta solicitudes y monta amistosos con ellos.")} icon="join" />
+        <SettingsLinkRow href="/friends" id="friends" title={tx("Amigos")} description={tx("Busca por @usuario, acepta solicitudes y monta amistosos con ellos.")} icon="friends" />
         <SettingsLinkRow href="/settings/privacy" id="privacy" title={tx("Privacidad")} description={tx("Elige quién te encuentra y qué pueden ver de ti.")} icon="admin" />
         <SettingsStaticRow id="language" title={t.settings.language} description={t.settings.languageDescription} leading={<SettingsSectionIcon name="language" />}><LanguageSwitcher /></SettingsStaticRow>
         <AppearanceSettingsLink />
@@ -604,7 +604,7 @@ function PlayerSettingsPage({ tournamentId }: { tournamentId?: string }) {
           description={t.settings.myProfileDescription}
           leading={<PlayerAvatar player={currentUser} size="md" />}
         />
-        <SettingsLinkRow href="/friends" id="friends" title={tx("Amigos")} description={tx("Busca por @usuario, acepta solicitudes y monta amistosos con ellos.")} icon="join" />
+        <SettingsLinkRow href="/friends" id="friends" title={tx("Amigos")} description={tx("Busca por @usuario, acepta solicitudes y monta amistosos con ellos.")} icon="friends" />
         <SettingsLinkRow href="/settings/privacy" id="privacy" title={tx("Privacidad")} description={tx("Elige quién te encuentra y qué pueden ver de ti.")} icon="admin" />
         <SettingsStaticRow
           id="language"
