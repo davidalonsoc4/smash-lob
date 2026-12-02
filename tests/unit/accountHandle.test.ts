@@ -8,7 +8,7 @@ describe("@username rules", () => {
   })
 
   it("accepts 3 to 20 lowercase letters, digits and single underscores in between", () => {
-    for (const ok of ["abc", "davo_alonso", "a1b", "padel2026", "a".repeat(20)]) expect(handleProblem(ok)).toBeNull()
+    for (const ok of ["abc", "davo", "davo_alonso", "a1b", "padel2026", "a".repeat(20)]) expect(handleProblem(ok)).toBeNull()
   })
 
   it("rejects everything else", () => {
@@ -16,7 +16,7 @@ describe("@username rules", () => {
   })
 
   it("reserves names that could pass for the app or its team", () => {
-    for (const reserved of ["admin", "soporte", "smashandlob", "superadmin"]) expect(handleProblem(reserved)).toBe("reserved_handle")
+    for (const reserved of ["admin", "soporte", "smashandlob", "superadmin", "davo_wololo"]) expect(handleProblem(reserved)).toBe("reserved_handle")
   })
 
   it("proposes a valid handle from the name, without accents", () => {

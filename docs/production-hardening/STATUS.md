@@ -4106,6 +4106,17 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.2 — Amigos y privacidad (02/12/2026)
+Solo PRE. Fases 2 y 3 de la apertura al público (`docs/product/APERTURA_AL_PUBLICO.md`).
+- Migración `20261202110000_friends_and_privacy.sql` (aplicada y verificada en PRE; **pendiente en PROD y debe ir antes del código**): seis columnas `privacy_*` en `app_users` (por defecto: te encuentran por @usuario, el resto privado), tablas `friendships` (un par por fila, id menor primero) y `user_blocks`, ambas con RLS y permisos retirados a anon/authenticated.
+- API: `GET/PUT /api/account/privacy`; `GET /api/people/search?handle=` (solo @ exacto; oculto, bloqueado, suspendido o inexistente responden igual); `GET/POST /api/friends`; `PATCH/DELETE /api/friends/[userId]` (aceptar, rechazar, bloquear, desbloquear, quitar). Todas con sesión y límite de peticiones. Bloquear borra la amistad; una solicitud cruzada se convierte en amistad.
+- La tarjeta de persona (`loadPlayerCard`) añade @usuario y estado de amistad con botón. Quien comparte liga o amistoso conserva el acceso de antes; el resto solo si se deja encontrar (o es amigo). Nivel, récords y partidos ajenos de quien no comparte nada dependen de su privacidad (solo yo / amigos / todos); el superusuario lo ve todo.
+- Amistosos: los amigos se suman a las personas elegibles (sin liga en común también) y se marcan «Amigo».
+- Pantallas nuevas `/friends` y `/settings/privacy`, con filas en Ajustes. La privacidad de «ligas» se guarda pero aún no se muestra ni se ofrece en pantalla (el perfil global no enseña ligas).
+- Pruebas: unitarias de reglas de privacidad, búsqueda y solicitudes/bloqueos.
+- Presupuestos: líneas de src a 138500, componentes cliente a 225 y textos en/eu a 3500.
+- `davo_wololo` queda reservado; `davo` libre.
+
 ## v1.23.0-pre.1 — Tu @usuario (02/12/2026)
 Solo PRE. Fase 1 de la apertura al público (`docs/product/APERTURA_AL_PUBLICO.md`).
 - Migración `20261202100000_account_handle.sql`: columnas `handle` y `handle_changed_at` en `app_users`, formato por restricción (3-20, minúsculas, números y guion bajo entre medias, al menos una letra) e índice único. **Debe aplicarse antes de publicar el código**, porque la autenticación ya lee las columnas.

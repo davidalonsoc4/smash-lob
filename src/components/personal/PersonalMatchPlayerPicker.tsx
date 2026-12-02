@@ -61,7 +61,7 @@ export function PersonalMatchPlayerPicker({ open, playerName, people, usedKeys, 
             <button key={person.key} type="button" disabled={unavailable} onClick={() => setChoice(person.key)} className={`w-full rounded-lg border px-2.5 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-40 ${selected ? "border-neutral-950 bg-neutral-950 text-white" : "border-neutral-200 bg-white text-neutral-900 active:bg-neutral-100"}`}>
               <span className="block truncate text-xs font-black">{person.displayName}</span>
               <span className={`mt-0.5 block truncate type-caption font-semibold ${selected ? "text-neutral-300" : "text-neutral-500"}`}>
-                {person.sourceLeagueNames.length > 0 ? person.sourceLeagueNames.join(" · ") : tx("Jugador conocido")}{unavailable ? ` · ${tx("Ya está en el partido")}` : ""}
+                {person.sourceLeagueNames.length > 0 ? person.sourceLeagueNames.join(" · ") : person.isFriend ? tx("Amigo") : tx("Jugador conocido")}{unavailable ? ` · ${tx("Ya está en el partido")}` : ""}
               </span>
             </button>
           )

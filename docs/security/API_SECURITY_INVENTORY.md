@@ -12,6 +12,8 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/account/export` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/account/handle` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/account/handle` | PUT | Protegido | requireAuthenticatedAppUser |
+| `/api/account/privacy` | GET | Protegido | requireAuthenticatedAppUser |
+| `/api/account/privacy` | PUT | Protegido | requireAuthenticatedAppUser |
 | `/api/account/profile` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/account/profile` | PUT | Protegido | requireAuthenticatedAppUser |
 | `/api/account/profile` | PATCH | Protegido | requireAuthenticatedAppUser |
@@ -38,6 +40,10 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/chats` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/experimental/avatar-lab/dicebear-big-smile` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/experimental/avatar-lab/notion-avatar` | GET | Protegido | requireAuthenticatedAppUser |
+| `/api/friends` | GET | Protegido | requireAuthenticatedAppUser |
+| `/api/friends` | POST | Protegido | requireAuthenticatedAppUser |
+| `/api/friends/[userId]` | PATCH | Protegido | requireAuthenticatedAppUser |
+| `/api/friends/[userId]` | DELETE | Protegido | requireAuthenticatedAppUser |
 | `/api/health` | GET | Público explícito | Allowlist revisada |
 | `/api/invites/[code]` | GET | Público explícito | Allowlist revisada |
 | `/api/invites/[code]/claim` | POST | Protegido | requireAuthenticatedAppUser |
@@ -136,6 +142,7 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/onboarding/progress` | PATCH | Protegido | requireAuthenticatedAppUser |
 | `/api/onboarding/progress` | DELETE | Protegido | requireAuthenticatedAppUser |
 | `/api/payments/ledger` | GET | Protegido | requireAuthenticatedAppUser |
+| `/api/people/search` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]` | GET | Protegido | requireAuthenticatedAppUser |

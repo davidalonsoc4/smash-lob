@@ -23,6 +23,7 @@ import {
   sortPersonalMatchParticipants,
 } from "@/lib/personalMatches"
 import { deduplicatePersonalMatchPeople } from "@/lib/personalMatchPeople"
+import { loadFriendIds, loadPeople } from "@/lib/serverFriends"
 import { canManagePersonalMatch } from "@/lib/personalMatchPermissions"
 import {
   normalizeDominantHand,
@@ -145,7 +146,33 @@ function normalizePersonalStatus(value: unknown, sets: PersonalMatchSet[]): Pers
   return sets.length > 0 ? "finished" : "scheduled"
 }
 
+// People you can put in a friendly: whoever shares a league with you, plus your friends (who may share none).
 export async function loadAccessiblePersonalMatchPeople(
+  actor: AuthenticatedAppUser,
+): Promise<PersonalMatchPersonRecord[]> {
+  const [leaguePeople, friendIds] = await Promise.all([
+    loadLeaguePersonalMatchPeople(actor),
+    loadFriendIds(actor.supabase, actor.user.id),
+  ])
+  if (friendIds.length === 0) return leaguePeople
+
+  const friendSet = new Set(friendIds)
+  const known = new Set(leaguePeople.map((person) => person.userId).filter(Boolean))
+  const missing = friendIds.filter((id) => !known.has(id))
+  const profiles = await loadPeople(actor.supabase, missing)
+  const people = leaguePeople.map((person) => (person.userId && friendSet.has(person.userId) ? { ...person, isFriend: true } : person))
+  for (const id of missing) {
+    const profile = profiles.get(id)
+    if (!profile) continue
+    people.push({ key: `user:${id}`, displayName: profile.displayName, avatarUrl: profile.avatarUrl, sourceLeagueNames: [], isSelf: false, isFriend: true, userId: id, sourcePlayerId: null })
+  }
+  return people.sort((left, right) => {
+    if (left.isSelf !== right.isSelf) return left.isSelf ? -1 : 1
+    return left.displayName.localeCompare(right.displayName, "es", { sensitivity: "base" })
+  })
+}
+
+async function loadLeaguePersonalMatchPeople(
   actor: AuthenticatedAppUser,
 ): Promise<PersonalMatchPersonRecord[]> {
   const { supabase, user } = actor
@@ -291,6 +318,7 @@ export function publicPersonalMatchPeople(people: PersonalMatchPersonRecord[]) {
     avatarUrl: person.avatarUrl,
     sourceLeagueNames: person.sourceLeagueNames,
     isSelf: person.isSelf,
+    isFriend: person.isFriend === true,
   }))
 }
 
@@ -1109,6 +1137,8 @@ export function sortDashboardItems(items: PersonalMatchItem[]) {
 export async function loadVisibleFinishedMatchesOfUser(
   actor: AuthenticatedAppUser,
   targetUserId: string,
+  // What the person has chosen to share with this viewer beyond what they already have in common.
+  shared: { friendlies?: boolean; leagueMatches?: boolean } = {},
 ): Promise<PersonalMatchItem[]> {
   const db = actor.supabase
   const target: AuthenticatedAppUser = { ...actor, user: { ...actor.user, id: targetUserId } }
@@ -1137,8 +1167,8 @@ export async function loadVisibleFinishedMatchesOfUser(
   ])
   if (sharedFriendlies.error || leagueOwners.error) throw new Error("player_history_visibility_failed")
   const seesAll = actor.user.isSuperuser
-  const sharedFriendlyIds = new Set(seesAll ? friendlyIds : (sharedFriendlies.data ?? []).map((row) => String(row.match_id)))
-  const visibleLeagueMatchIds = new Set((leagueOwners.data ?? []).filter((row) => seesAll || visibleLeagues.has(String(row.league_id))).map((row) => String(row.id)))
+  const sharedFriendlyIds = new Set(seesAll || shared.friendlies ? friendlyIds : (sharedFriendlies.data ?? []).map((row) => String(row.match_id)))
+  const visibleLeagueMatchIds = new Set((leagueOwners.data ?? []).filter((row) => seesAll || shared.leagueMatches || visibleLeagues.has(String(row.league_id))).map((row) => String(row.id)))
 
   const [friendlyItems, leagueItems] = await Promise.all([
     loadPersonalRows(target, friendlyIds.filter((id) => sharedFriendlyIds.has(id)), { includeAvatars: true }),

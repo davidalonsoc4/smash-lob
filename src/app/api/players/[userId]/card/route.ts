@@ -22,14 +22,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ use
     // Someone the viewer may not see answers like someone who does not exist.
     if (!card || card === "forbidden") return NextResponse.json({ error: "not_found" }, { status: 404, headers })
     // Only matches the viewer can already see (shared friendlies and leagues they belong to or follow).
-    const items = await loadVisibleFinishedMatchesOfUser(authResult.actor, userId).catch(() => null)
+    const items = await loadVisibleFinishedMatchesOfUser(authResult.actor, userId, card.shares).catch(() => null)
     const payload: PlayerCardPayload = {
-      player: { displayName: card.displayName, avatarUrl: card.avatarUrl, preferredSide: card.preferredSide, dominantHand: card.dominantHand },
-      elo: card.rating ? summarizeRating(card.rating) : null,
-      differenceToViewer: !card.rating || card.isSelf || card.viewerRating === null ? null : card.rating.rating - card.viewerRating,
+      player: { displayName: card.displayName, avatarUrl: card.avatarUrl, preferredSide: card.preferredSide, dominantHand: card.dominantHand, handle: card.handle },
+      relation: card.relation,
+      canRequest: card.canRequest,
+      elo: card.rating && card.statsVisible ? summarizeRating(card.rating) : null,
+      differenceToViewer: !card.rating || !card.statsVisible || card.isSelf || card.viewerRating === null ? null : card.rating.rating - card.viewerRating,
       // The match-by-match breakdown only leaves the server for whoever may see it.
       detail: card.rating && card.ratingDetail ? { rating: card.rating, labels: card.labels } : null,
-      records: card.isSelf ? null : { together: card.together, against: card.against },
+      records: card.isSelf || !card.statsVisible ? null : { together: card.together, against: card.against },
       items,
     }
     return NextResponse.json(packImages(payload), { headers })

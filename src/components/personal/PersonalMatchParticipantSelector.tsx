@@ -207,7 +207,7 @@ export function PersonalMatchParticipantSelector({
                             >
                               {person.sourceLeagueNames.length > 0
                                 ? person.sourceLeagueNames.join(" · ")
-                                : tx("Jugador conocido")}
+                                : person.isFriend ? tx("Amigo") : tx("Jugador conocido")}
                               {unavailable ? " · Ya seleccionado" : ""}
                             </span>
                           </button>

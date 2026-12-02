@@ -1,6 +1,7 @@
 import type { DominantHand, PreferredPlayerSide } from "@/lib/accountProfile"
 import type { PersonalMatchItem } from "@/lib/personalMatches"
 import type { PlayerRating, RatingSummary } from "@/lib/rating"
+import type { Relation } from "@/lib/accountPrivacy"
 import type { PlayerCardRecord } from "@/lib/serverPlayerCard"
 
 // What the two player profiles read from the server, shared by the screens, the preload and the API.
@@ -16,10 +17,13 @@ export type PlayerCardIdentity = {
   avatarUrl: string | null
   preferredSide: PreferredPlayerSide | null
   dominantHand: DominantHand | null
+  handle?: string | null
 }
 
 export type PlayerCardPayload = {
   player: PlayerCardIdentity
+  relation: Relation
+  canRequest: boolean
   elo: RatingSummary | null
   differenceToViewer: number | null
   detail: { rating: PlayerRating; labels: Record<string, string> } | null
