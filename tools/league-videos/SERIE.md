@@ -109,3 +109,5 @@ Zip: `scripts/build_zip_liga.py` → `out/videos-liga-pro.zip` (01-12, manifest 
 
 ## Reel 4 · Presentación «¿Conoces Smash & Lob?» (2-dic-2026, genérico, para compartir)
 `Reel4Presentacion` (`src/Reel4.tsx`, voz `voiceApp4.ts`, toma `assets/app-reel4/`, 40 s) → `out/listos-para-subir/ig3-presentacion-conoces-smash-lob.mp4` + miniatura. Guion aprobado: presenta la app para organizar una liga con tu grupo, el formato individual con parejas que rotan, la clasificación personal y lo que automatiza la app; cierre «Síguenos en Instagram para saber más» (@smashandlob en pantalla) y el eslogan con el logo. Sin mención al Nivel ni a «Próximamente». Para quien quiera una liga: de momento la monta el administrador (no se ofrece «crea tu liga»).
+
+Nota de ritmo (2-dic): en los vídeos con la pista de parejas rotativas, cada jornada se queda quieta muy poco: ig1 (Reel1) ~0,33 s, ig2 (Reel3) ~0,37 s, 01 Bienvenida PRO ~0,62 s. Reel 4 rehecho con solo J1→J2, sin círculo de «con todos», y cada paso quieto ≥1,2 s. Pendiente decidir si se rehacen los otros.

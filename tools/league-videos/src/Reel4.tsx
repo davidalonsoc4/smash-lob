@@ -2,7 +2,7 @@
 // clasificación personal → gana el que mejor juega con cualquiera → la app se encarga del resto → síguenos → eslogan.
 // Avatares ficticios y réplicas simplificadas. Voz: David Martin · Eleven v3.
 import React from "react";
-import { Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { Img, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Ball, Frame, SceneDef, TimedWord, VideoSeries, Words, pop, sfx, totalFrames, useTheme } from "./kit";
 import { Av, Chip, NAMES, Outro } from "./Reel1";
 import { BOUNDS_01 as BOUNDS, VOICE_01 as VOICE } from "./voiceApp4";
@@ -40,28 +40,25 @@ const Stage: React.FC<P> = ({ ws }) => {
   const t = useTheme(); const f = useCurrentFrame(); const { fps } = useVideoConfig();
   const CX = 450, CY = 560;
   const ligaF = wf(ws, "liga"), amigosF = wf(ws, "amigos"), grupoF = wf(ws, "grupo"), compF = wf(ws, "competir");
-  const inF = wf(ws, "individual"), cambF = wf(ws, "cambian"), parF = wf(ws, "parejas");
-  const todosF = wf(ws, "todos"), contraF = wf(ws, "contra"), setF = wf(ws, "set"), sumaF = wf(ws, "suma"), clasF = wf(ws, "clasificación");
+  const fmtF = wf(ws, "formato"), cambF = wf(ws, "cambian");
+  const todosF = wf(ws, "todos"), contraF = wf(ws, "contra"), todos2F = wf(ws, "todos", 1), sumaF = wf(ws, "suma"), clasF = wf(ws, "clasificación");
   const nadieF = wf(ws, "nadie"), ganaF = wf(ws, "gana"), cualF = wf(ws, "cualquiera");
-  const ROUNDS: [number, number, number][] = [[1, 2, 3], [2, 1, 3], [3, 1, 2]]; // [pareja de Tú, rival, rival]
+  const ROUNDS: [number, number, number][] = [[1, 2, 3], [2, 1, 3]]; // [pareja de Tú, rival, rival]
   const SLOT: [number, number][] = [[-165, 235], [165, 235], [-165, -235], [165, -235]];
   const grid = (p: number): St => ({ x: ((p % 4) - 1.5) * 215, y: (Math.floor(p / 4) - 0.5) * 290 - 30, s: 170, o: 1 });
   const court = (p: number, r: number): St => {
     if (p < 4) { const pa = ROUNDS[r][0]; const slot = p === 0 ? 0 : p === pa ? 1 : p === ROUNDS[r][1] ? 2 : 3; return { x: SLOT[slot][0], y: SLOT[slot][1], s: 150, o: 1 }; }
     const bi = p - 4; return { x: bi < 2 ? -392 : 392, y: (bi % 2 ? 1 : -1) * 190 - 40 + (bi < 2 ? 0 : 0), s: 70, o: 0.55 };
   };
-  const oct = (p: number): St => ({ x: 330 * Math.cos((p / 8) * Math.PI * 2 - Math.PI / 2), y: -20 + 330 * Math.sin((p / 8) * Math.PI * 2 - Math.PI / 2), s: 118, o: 1 });
   const ptsAfter = BASE_PTS.map((v, i) => v + (i === 0 ? 2 : 0));
   const rankOf = (pts: number[], p: number) => pts.filter((v, i) => v > pts[p] || (v === pts[p] && i < p)).length;
   const rank = (p: number, pts: number[]): St => ({ x: -330, y: (rankOf(pts, p) - 3.5) * 118 - 20, s: 92, o: 1 });
   const win = (p: number): St => (p === 0 ? { x: 0, y: -170, s: 400, o: 1 } : { x: (p - 4) * 112, y: 410, s: 86, o: 0.95 });
-  const T = { court: inF + 10, j2: cambF - 2, j3: parF - 2, oct: todosF - 10, rank: setF - 22, bump: sumaF + 2, win: nadieF - 6 };
-  const D = 26;
+  const T = { court: fmtF - 16, j2: cambF - 2, rank: todos2F, bump: clasF - 2, win: nadieF - 6 };
+  const D = 30;
   const segs: { at: number; to: (p: number) => St; arc: number; dur: number }[] = [
-    { at: T.court, to: (p) => court(p, 0), arc: 40, dur: D },
-    { at: T.j2, to: (p) => court(p, 1), arc: 90, dur: D },
-    { at: T.j3, to: (p) => court(p, 2), arc: 90, dur: D },
-    { at: T.oct, to: oct, arc: 30, dur: D + 4 },
+    { at: T.court, to: (p) => court(p, 0), arc: 40, dur: D + 4 },
+    { at: T.j2, to: (p) => court(p, 1), arc: 90, dur: D + 6 },
     { at: T.rank, to: (p) => rank(p, BASE_PTS), arc: 20, dur: D + 6 },
     { at: T.bump, to: (p) => rank(p, ptsAfter), arc: 0, dur: 22 },
     { at: T.win, to: win, arc: 30, dur: D + 8 },
@@ -79,24 +76,17 @@ const Stage: React.FC<P> = ({ ws }) => {
     }
     return cur;
   };
-  const states = [0, 1, 2, 3, 4, 5, 6, 7].map(stateOf);
+  const states = [0, 1, 2, 3, 4, 5, 6, 7].map(stateOf).map((st, p) => (p >= 4 && f >= todosF - 4 && f < T.rank ? { ...st, o: 0.55 + 0.4 * easeO((f - todosF) / 10) } : st));
   const ph = (a: number, b: number) => Math.min(easeO((f - a) / 10), 1 - easeO((f - b) / 8)); // ventana de rótulos
   const gridV = ph(ligaF - 8, T.court + 4);
-  const courtV = ph(T.court, T.oct + 6);
-  const octV = ph(T.oct + 6, T.rank + 4);
-  const rankV = ph(T.rank + 16, T.win + 6);
+  const courtV = ph(T.court, T.rank + 4);
+  const rankV = ph(T.rank + 34, T.win + 6);
   const winV = ph(T.win + 14, 9999);
-  const round = f >= T.j3 ? 2 : f >= T.j2 ? 1 : 0;
+  const round = f >= T.j2 ? 1 : 0;
   const pa = ROUNDS[round][0];
-  const lines: [number, number][] = [];
-  for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) lines.push([i, j]);
-  const lineP = (k: number) => interpolate(f, [T.oct + 20 + k * 0.9, T.oct + 20 + k * 0.9 + 8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const lineCol = f >= contraF - 2 ? ICE : t.accent;
-  const octLine = Math.min(1, Math.max(0, easeO((f - T.oct - 12) / 12))) * (1 - easeO((f - T.rank) / 10));
-  const bumped = f >= sumaF;
+  const bumped = f >= clasF + 4;
   const ptsNow = BASE_PTS.map((v, i) => v + (i === 0 && bumped ? 2 : 0));
   const tr = pop(f, fps, ganaF, 9);
-  const cur = [1, 2, 3, 4, 5, 6, 7][Math.floor(Math.max(0, f - (cualF - 12)) / 8) % 7];
   const chipRow = (on: number, children: React.ReactNode, top = -30) => <div style={{ position: "absolute", left: 0, right: 0, top, display: "flex", justifyContent: "center", gap: 14, opacity: on, whiteSpace: "nowrap" }}>{children}</div>;
   return (
     <Frame timedWords={ws}>
@@ -107,10 +97,6 @@ const Stage: React.FC<P> = ({ ws }) => {
           <line x1={CX - 300} x2={CX + 300} y1={CY} y2={CY} stroke={t.accent} strokeWidth={6} strokeDasharray="14 12" opacity={0.9} />
           <line x1={CX} x2={CX} y1={CY - 250} y2={CY + 250} stroke={t.border} strokeWidth={3} />
         </svg>
-        {/* círculo: todos con todos */}
-        <svg width={900} height={1150} style={{ position: "absolute", inset: 0, opacity: octLine }}>
-          {lines.map(([a, b], k) => { const A = states[a], B = states[b]; const pp = lineP(k); return pp > 0 ? <line key={k} x1={CX + A.x} y1={CY + A.y} x2={CX + A.x + (B.x - A.x) * pp} y2={CY + A.y + (B.y - A.y) * pp} stroke={lineCol} strokeWidth={4} opacity={0.5} /> : null; })}
-        </svg>
         {/* panel de la clasificación */}
         <div style={{ position: "absolute", left: CX - 440, top: CY - 3.5 * 118 - 92, width: 880, height: 8 * 118 + 56, background: t.surface, border: `2px solid ${t.border}`, borderRadius: 36, opacity: rankV * 0.9 }} />
         {/* avatares compartidos */}
@@ -119,7 +105,7 @@ const Stage: React.FC<P> = ({ ws }) => {
           const nameGrid = gridV * (1 - courtV);
           const role = courtV * (p < 4 ? 1 : 0);
           const isMe = p === 0;
-          const ringC = rankV > 0.5 && !(winV > 0.5) ? (isMe ? t.accent : undefined) : courtV > 0.5 && p < 4 ? (p === 0 || p === pa ? t.accent : ICE) : winV > 0.5 && p === cur ? ICE : isMe && winV > 0.5 ? t.accent : undefined;
+          const ringC = rankV > 0.5 && !(winV > 0.5) ? (isMe ? t.accent : undefined) : courtV > 0.5 && p < 4 ? (p === 0 || p === pa ? t.accent : ICE) : winV > 0.5 ? (isMe ? t.accent : f >= cualF - 4 ? ICE : undefined) : undefined;
           return (
             <div key={p} style={{ position: "absolute", left: CX + st.x - st.s / 2, top: CY + st.y - st.s / 2, width: st.s, opacity: Math.min(1, k * 2) * st.o, transform: `scale(${0.6 + 0.4 * k})`, zIndex: isMe ? 8 : 5 }}>
               <Av i={p} size={st.s} ring={ringC} />
@@ -140,8 +126,11 @@ const Stage: React.FC<P> = ({ ws }) => {
           <div style={{ opacity: pop(f, fps, grupoF - 4, 10) * gridV * (1 - courtV) }}><Chip size={40}>TU GRUPO DE SIEMPRE</Chip></div>
           <div style={{ opacity: pop(f, fps, compF - 2, 10) * gridV * (1 - courtV) }}><Chip gold size={40}>COMPETÍS ENTRE VOSOTROS</Chip></div>
         </div>
-        {chipRow(courtV, <><Chip gold size={36}>FORMATO INDIVIDUAL</Chip>{["J1", "J2", "J3"].map((j, k) => <div key={j} style={{ opacity: k <= round ? 1 : 0.35, transform: `scale(${k === round ? 1.12 : 1})` }}><Chip gold={k === round} size={34}>{j}</Chip></div>)}</>)}
-        {chipRow(octV, <><Chip gold size={42}>CON TODOS</Chip><div style={{ border: `3px solid ${ICE}`, color: ICE, borderRadius: 999, padding: "14px 36px", fontSize: 42, fontWeight: 900, letterSpacing: 4, background: "#141518", whiteSpace: "nowrap", opacity: pop(f, fps, contraF - 4, 10) }}>CONTRA TODOS</div></>)}
+        {chipRow(courtV, <><Chip gold size={36}>FORMATO INDIVIDUAL</Chip>{["J1", "J2"].map((j, k) => <div key={j} style={{ opacity: k <= round ? 1 : 0.35, transform: `scale(${k === round ? 1.12 : 1})` }}><Chip gold={k === round} size={34}>{j}</Chip></div>)}</>)}
+        <div style={{ position: "absolute", left: 0, right: 0, top: 1030, display: "flex", justifyContent: "center", gap: 16, whiteSpace: "nowrap", opacity: courtV }}>
+          <div style={{ opacity: pop(f, fps, todosF - 4, 10) }}><Chip gold size={42}>CON TODOS</Chip></div>
+          <div style={{ opacity: pop(f, fps, contraF - 4, 10) }}><div style={{ border: `3px solid ${ICE}`, color: ICE, borderRadius: 999, padding: "14px 36px", fontSize: 42, fontWeight: 900, letterSpacing: 4, background: "#141518" }}>CONTRA TODOS</div></div>
+        </div>
         {chipRow(rankV * (1 - winV), <Chip gold size={42}>CLASIFICACIÓN PERSONAL</Chip>, -34)}
         {chipRow(winV, <Chip size={44}>NADIE DEPENDE DE NADIE</Chip>, -30)}
         <div style={{ position: "absolute", left: 0, right: 0, top: 700, display: "flex", flexDirection: "column", alignItems: "center", gap: 16, opacity: winV }}>
@@ -149,8 +138,8 @@ const Stage: React.FC<P> = ({ ws }) => {
           <div style={{ fontSize: 46, fontWeight: 800, color: t.textMuted, opacity: pop(f, fps, cualF - 14, 10) }}>con cualquiera ↓</div>
         </div>
       </div>
-      {[T.court, T.j2, T.j3, T.oct, T.rank, T.win].map((m) => sfx("whoosh", Math.max(1, Math.round(m)), 0.18))}{[ligaF, amigosF, grupoF, compF, ganaF].map((m) => sfx("pop", Math.max(1, m - 4), 0.3))}{sfx("ding", sumaF + 2, 0.4)}{sfx("ding", ganaF, 0.45)}
-      {void clasF}
+      {[T.court, T.j2, T.rank, T.bump, T.win].map((m) => sfx("whoosh", Math.max(1, Math.round(m)), 0.18))}{[ligaF, amigosF, grupoF, compF, ganaF].map((m) => sfx("pop", Math.max(1, m - 4), 0.3))}{sfx("ding", clasF + 6, 0.4)}{sfx("ding", ganaF, 0.45)}
+      {void sumaF}
     </Frame>
   );
 };
