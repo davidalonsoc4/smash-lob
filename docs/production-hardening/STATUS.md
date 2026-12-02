@@ -4106,6 +4106,9 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.22.18-pre.8 — Los torneos también cambian de pantalla al momento (02/12/2026)
+Solo PRE. Mismo layout con `generateStaticParams` y `Suspense` en `tournaments/[id]`; sus páginas son envoltorios sin datos de componentes cliente, así que cubre resumen, calendario, jugadores, clasificación y ajustes. Quedan fuera por no ser aplicables: invitaciones (`invite`, `tournament-invite`, `spectate`, que se abren desde enlaces externos) y `tournaments/new` (lee parámetros de la dirección en el servidor). Sin migraciones ni cambios de API o permisos.
+
 ## v1.22.18-pre.7 — Partidos, jornadas y chats cambian de pantalla al momento (01/12/2026)
 Solo PRE. Mismo problema y misma solución que pre.6, aplicada a las demás rutas con identificador que leen sus datos en el navegador.
 - Layout nuevo con `generateStaticParams` (un parámetro de relleno) y `Suspense` en `match/[id]`, `round/[id]`, `personal-matches/[id]`, `league-chat/[seasonId]` y `player/[id]` (cubre también partidos y MVP del jugador). Sus pantallas no cambian ni piden nada nuevo al servidor.
