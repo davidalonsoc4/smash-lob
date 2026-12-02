@@ -175,7 +175,7 @@ test("a cold start asks for the leagues while the session is still being read", 
   const events: string[] = []
   const session = { user: { name: "QA v1.1", email: "qa-v1-1@example.test", image: null }, expires: "2099-01-01T00:00:00Z" }
   await page.route("**/api/auth/session", async route => { events.push("session asked"); await new Promise(resolve => setTimeout(resolve, 1500)); events.push("session answered"); await route.fulfill({ json: session }) })
-  page.on("request", request => { if (/\/api\/access/.test(request.url())) events.push("access asked") })
+  page.on("request", request => { if (/\/api\/access/.test(request.url())) events.push("access asked"); if (request.url().includes("/api/account/profile")) events.push("profile asked") })
   await page.goto("/league/home")
   await expect(page.locator("main")).toBeVisible()
   await expect.poll(() => events.includes("access asked")).toBe(true)
