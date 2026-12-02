@@ -14,6 +14,7 @@ function supabase() {
     const chain: Record<string, unknown> = {}
     chain.eq = () => chain
     chain.or = (filter: string) => { server.orFilters.push(filter); return chain }
+    chain.is = () => chain
     chain.select = () => chain
     chain.maybeSingle = () => server.result()
     return chain
@@ -57,22 +58,23 @@ describe("account @username", () => {
     expect(server.updates).toHaveLength(0)
   })
 
-  it("chooses the first one freely, without starting the cooldown", async () => {
+  it("chooses the first one freely", async () => {
     const response = await put({ handle: "@Davo" })
     expect(response.status).toBe(200)
-    expect(server.updates).toEqual([{ handle: "davo", handle_changed_at: null }])
-    expect(server.orFilters).toHaveLength(0)
+    expect(server.updates).toEqual([{ handle: "davo" }])
   })
 
-  it("changes an existing one only if the last change was long enough ago", async () => {
+  it("does not let an existing one be changed", async () => {
     server.auth.mockResolvedValue(actor({ handle: "old_name" }))
-    server.result.mockResolvedValue({ data: { handle: "new_name", handle_changed_at: "now" }, error: null })
-    expect((await put({ handle: "new_name" })).status).toBe(200)
-    expect(server.orFilters[0]).toMatch(/^handle_changed_at\.is\.null,handle_changed_at\.lte\./)
+    const locked = await put({ handle: "new_name" })
+    expect(locked.status).toBe(403)
+    expect(await locked.json()).toEqual({ error: "handle_locked" })
+    expect(server.updates).toHaveLength(0)
+  })
+
+  it("does not take a second one when two requests race", async () => {
     server.result.mockResolvedValue({ data: null, error: null })
-    const tooSoon = await put({ handle: "other_name" })
-    expect(tooSoon.status).toBe(429)
-    expect(await tooSoon.json()).toEqual({ error: "handle_change_too_soon" })
+    expect((await put({ handle: "davo" })).status).toBe(403)
   })
 
   it("refuses a taken, invalid or reserved name", async () => {

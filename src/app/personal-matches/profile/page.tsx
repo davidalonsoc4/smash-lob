@@ -34,6 +34,8 @@ export default function PersonalProfilePage() {
         <PlayerProfileIdentityCard
           player={{ displayName, avatarUrl: profile?.avatarUrl ?? null }}
           positionLabel={playerPositionLabel}
+          handle={profile?.handle ?? null}
+          showHandle={false}
           context="global"
           trailing={<PersonalRatingChip />}
         />

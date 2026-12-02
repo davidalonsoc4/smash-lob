@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useAccountProfile } from "@/context/AccountProfileProvider"
 import { useLeagueScreenScope } from "@/hooks/useLeagueScreenScope"
 import { useSessionResource } from "@/hooks/useSessionResource"
@@ -91,6 +91,7 @@ function NavIcon({ icon }: { icon: NavItem["icon"] }) {
 export function BottomNav({ homeOnlyLocked = false }: { homeOnlyLocked?: boolean }) {
   const { tx } = useI18n()
   const pathname = usePathname()
+  const router = useRouter()
   const { t } = useI18n()
   const { activeLeagueId } = useActiveLeague()
   const { isLeagueSpectator, refreshLeagueAccess } = useLeagueAccess()
@@ -267,9 +268,15 @@ export function BottomNav({ homeOnlyLocked = false }: { homeOnlyLocked?: boolean
                 }
 
                 if (pathname === "/league/home") {
-                  void softRefreshHomeData()
-                  event.preventDefault()
-                  window.scrollTo({ top: 0, behavior: "smooth" })
+                  // Scrolled down: the first touch goes back to the top. Already at the top: leave for Mis competiciones.
+                  if (window.scrollY > 40) {
+                    void softRefreshHomeData()
+                    event.preventDefault()
+                    window.scrollTo({ top: 0, behavior: "smooth" })
+                  } else {
+                    event.preventDefault()
+                    router.push("/leagues")
+                  }
                 } else if (Date.now() - (lastSoftRefreshAtRef.current ?? 0) >= 30_000) {
                   void softRefreshHomeData()
                 }

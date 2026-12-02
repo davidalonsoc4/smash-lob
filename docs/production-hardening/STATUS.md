@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.5 — @usuario fijo y copiable (02/12/2026)
+Solo PRE. Sin migraciones.
+- El @usuario ya no se puede cambiar: `PUT /api/account/handle` solo lo concede a una cuenta que aún no tiene (condición `handle is null` en la actualización) y responde 403 `handle_locked` si ya lo tiene. Se retira el botón «Cambiar» de Ajustes y el texto de la pantalla inicial deja de prometer cambios. El código de espera de 30 días queda sin uso.
+- Tocar el nombre en un perfil global (propio o ajeno) o el @usuario en Ajustes lo copia al portapapeles y avisa con el aviso verde.
+- En Amigos, las solicitudes enviadas tienen una X para cancelar (con confirmación).
+- Inicio de la liga: con la pantalla desplazada, el toque vuelve arriba y refresca; ya arriba, un nuevo toque lleva a Mis competiciones.
+
 ## v1.23.0-pre.4 — Favoritos y cabeceras de perfil (02/12/2026)
 Solo PRE.
 - Migración `20261202150000_friend_favorites.sql` (aplicada en PRE; **pendiente en PROD tras las anteriores**): `favorite_low` y `favorite_high` en `friendships`, una marca por lado; solo cuenta la propia.

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { requireAuthenticatedAppUser } from "@/lib/serverAuth"
 import { parseJsonBody } from "@/lib/serverRequest"
 import { enforceRequestRateLimit } from "@/lib/serverRateLimit"
-import { HANDLE_CHANGE_COOLDOWN_DAYS, handleProblem, normalizeHandle } from "@/lib/accountHandle"
+import { handleProblem, normalizeHandle } from "@/lib/accountHandle"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   return NextResponse.json(data ? { available: false, reason: "taken" } : { available: true })
 }
 
-// Chooses or changes the @username. The first choice is free; after a change there is a cooldown.
+// Chooses the @username. It is chosen once and then stays: changing it later is not offered (for now).
 export async function PUT(request: Request) {
   const rateLimited = await enforceRequestRateLimit({ request, scope: "account_handle_update", limit: 10, windowMs: 60_000 })
   if (rateLimited) return rateLimited
@@ -38,24 +38,15 @@ export async function PUT(request: Request) {
 
   const { user, supabase } = authResult.actor
   if (handle === user.handle) return NextResponse.json({ handle, handleChangedAt: user.handleChangedAt })
+  if (user.handle !== null) return NextResponse.json({ error: "handle_locked" }, { status: 403 })
 
-  const now = new Date()
-  // Choosing the first one does not start the cooldown; changing an existing one does.
-  const changing = user.handle !== null
-  let update = supabase
-    .from("app_users")
-    .update({ handle, handle_changed_at: changing ? now.toISOString() : user.handleChangedAt })
-    .eq("id", user.id)
-  if (changing) {
-    const limit = new Date(now.getTime() - HANDLE_CHANGE_COOLDOWN_DAYS * 86_400_000).toISOString()
-    update = update.or(`handle_changed_at.is.null,handle_changed_at.lte.${limit}`)
-  }
-  const { data, error } = await update.select("handle,handle_changed_at").maybeSingle()
+  // Only an account that still has none can take one, so two requests at once cannot replace it.
+  const { data, error } = await supabase.from("app_users").update({ handle }).eq("id", user.id).is("handle", null).select("handle,handle_changed_at").maybeSingle()
 
   if (error) {
     if (error.code === "23505") return NextResponse.json({ error: "taken" }, { status: 409 })
     return NextResponse.json({ error: "handle_update_failed" }, { status: 500 })
   }
-  if (!data) return NextResponse.json({ error: "handle_change_too_soon" }, { status: 429 })
+  if (!data) return NextResponse.json({ error: "handle_locked" }, { status: 403 })
   return NextResponse.json({ handle: data.handle, handleChangedAt: data.handle_changed_at })
 }

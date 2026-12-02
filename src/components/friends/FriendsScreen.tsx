@@ -9,7 +9,7 @@ import { AppCard } from "@/components/ui/AppCard"
 import { BackButton } from "@/components/ui/BackButton"
 import { useI18n } from "@/i18n/I18nProvider"
 import { handleProblem, normalizeHandle } from "@/lib/accountHandle"
-import { answerFriend, personCardPath, type FoundPerson, type FriendPerson, type FriendsOverview } from "@/lib/friendsClient"
+import { answerFriend, personCardPath, removeFriend, type FoundPerson, type FriendPerson, type FriendsOverview } from "@/lib/friendsClient"
 
 const small = "flex items-center justify-center rounded-2xl bg-stone-200 px-3 py-1.5 text-center text-xs font-black text-neutral-900 disabled:opacity-60"
 
@@ -82,10 +82,10 @@ export function FriendsScreen() {
     }
   }
 
-  async function answer(userId: string, action: "accept" | "decline" | "unblock" | "favorite" | "unfavorite") {
+  async function answer(userId: string, action: "accept" | "decline" | "unblock" | "favorite" | "unfavorite" | "cancel") {
     if (busyId) return
     setBusyId(userId)
-    await answerFriend(userId, action)
+    await (action === "cancel" ? removeFriend(userId) : answerFriend(userId, action))
     await load()
     setBusyId(null)
   }
@@ -133,7 +133,13 @@ export function FriendsScreen() {
               </button>
             )}
           </Section>
-          <Section title={tx("Solicitudes enviadas")} people={overview.outgoing} />
+          <Section title={tx("Solicitudes enviadas")} people={overview.outgoing}>
+            {(person) => (
+              <button type="button" disabled={busyId !== null} onClick={() => { if (window.confirm(tx("¿Cancelar la solicitud de amistad?"))) void answer(person.userId, "cancel") }} aria-label={tx("Cancelar solicitud")} title={tx("Cancelar solicitud")} data-cancel-request className="flex h-9 w-9 items-center justify-center rounded-2xl bg-neutral-100 text-center text-neutral-600 disabled:opacity-60">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" className="h-5 w-5"><path d="m6 6 12 12M18 6 6 18" /></svg>
+              </button>
+            )}
+          </Section>
           <Section title={tx("Bloqueados")} people={overview.blocked}>
             {(person) => <button type="button" disabled={busyId !== null} onClick={() => void answer(person.userId, "unblock")} className={small}>{tx("Desbloquear")}</button>}
           </Section>

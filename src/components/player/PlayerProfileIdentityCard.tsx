@@ -5,6 +5,7 @@ import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialo
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
 import { StreakArrows } from "@/components/player/StreakArrows"
 import { useI18n } from "@/i18n/I18nProvider"
+import { useCopyHandle } from "@/hooks/useCopyHandle"
 import { getIntlLocale } from "@/i18n/localeFormatting"
 import { useResource } from "@/lib/clientResource"
 import { leaguePlayerRatingPath } from "@/lib/playerProfileData"
@@ -15,6 +16,8 @@ type PlayerProfileIdentityCardProps = {
   positionLabel?: string | null
   /** @username shown under the name (global profile). */
   handle?: string | null
+  /** Show the @username under the name; tapping the name copies it either way. */
+  showHandle?: boolean
   context: "global" | "league"
   leagueName?: string
   contextDetails?: ReactNode
@@ -26,12 +29,14 @@ export function PlayerProfileIdentityCard({
   player,
   positionLabel,
   handle,
+  showHandle = true,
   context,
   leagueName,
   contextDetails,
   trailing,
 }: PlayerProfileIdentityCardProps) {
   const { tx } = useI18n()
+  const copyHandle = useCopyHandle()
   // The global profile needs no title; a league profile says which league it is.
   const contextLabel = context === "global" ? null : leagueName ?? tx("Liga")
 
@@ -45,8 +50,8 @@ export function PlayerProfileIdentityCard({
               {contextLabel}
             </p>
           ) : null}
-          <h1 className="type-player-name-hero break-words">{player.displayName}</h1>
-          {handle ? <p className="mt-0.5 truncate text-sm font-black text-neutral-600" data-card-handle>@{handle}</p> : null}
+          <h1 className="type-player-name-hero break-words">{handle ? <button type="button" onClick={() => void copyHandle(handle)} aria-label={`${player.displayName} · ${tx("Copiar @usuario")}`} className="text-left">{player.displayName}</button> : player.displayName}</h1>
+          {handle && showHandle ? <p className="mt-0.5 truncate text-sm font-black text-neutral-600" data-card-handle>@{handle}</p> : null}
           {positionLabel ? (
             <p className="mt-1 type-caption font-bold text-neutral-500">
               {positionLabel}

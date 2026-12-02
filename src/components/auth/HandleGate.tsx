@@ -20,7 +20,7 @@ export function HandleGate({ children }: { children: ReactNode }) {
           <p className="text-xs font-black uppercase tracking-[0.18em] text-neutral-500">{tx("Último paso")}</p>
           <h1 className="mt-2 text-2xl font-black tracking-tight">{tx("Elige tu @usuario")}</h1>
           <p className="mt-2 text-sm font-semibold leading-6 text-neutral-500">
-            {tx("Es tu nombre único en Smash & Lob: otras personas podrán encontrarte escribiéndolo tal cual. Podrás cambiarlo una vez cada 30 días.")}
+            {tx("Es tu nombre único en Smash & Lob: otras personas podrán encontrarte escribiéndolo tal cual. Después no se puede cambiar, así que elígelo bien.")}
           </p>
           <div className="mt-4">
             <HandleForm

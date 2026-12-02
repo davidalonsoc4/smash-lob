@@ -61,7 +61,7 @@ test("an account that already has one is not asked, and sees it in its settings"
   await page.goto("/settings/profile")
   await expect(page.locator("[data-handle-current]")).toHaveText("@jose_luis")
   await expect(page.getByRole("heading", { name: "Elige tu @usuario" })).toHaveCount(0)
-  // Changed yesterday: the next change is 30 days later.
-  await expect(page.getByText("Podrás cambiarlo de nuevo el")).toBeVisible()
+  // Fixed once chosen: no change offered, only copying it.
+  await expect(page.getByText("No se puede cambiar.", { exact: false })).toBeVisible()
   await expect(page.getByRole("button", { name: "Cambiar", exact: true })).toHaveCount(0)
 })
