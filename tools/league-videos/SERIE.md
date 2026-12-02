@@ -106,3 +106,6 @@ Orden de entrega (renumerado: 04b pasa a 05). Margen: último vídeo hecho el 16
 | 11 | Clasificación, desempate y MVP | Mar 15-dic |
 | 12 | Partidos normales | Mié 16-dic |
 Zip: `scripts/build_zip_liga.py` → `out/videos-liga-pro.zip` (01-12, manifest con destino «genérico» y todos en borrador, sin liga ni fecha; NO usar destino «ligas» sin liga: bloquea la subida y los publica visibles. Después se edita cada vídeo: quién lo ve = ligas + liga, y se programa la publicación según esta tabla).
+
+## Reel 4 · Presentación «¿Conoces Smash & Lob?» (2-dic-2026, genérico, para compartir)
+`Reel4Presentacion` (`src/Reel4.tsx`, voz `voiceApp4.ts`, toma `assets/app-reel4/`, 40 s) → `out/listos-para-subir/ig3-presentacion-conoces-smash-lob.mp4` + miniatura. Guion aprobado: presenta la app para organizar una liga con tu grupo, el formato individual con parejas que rotan, la clasificación personal y lo que automatiza la app; cierre «Síguenos en Instagram para saber más» (@smashandlob en pantalla) y el eslogan con el logo. Sin mención al Nivel ni a «Próximamente». Para quien quiera una liga: de momento la monta el administrador (no se ofrece «crea tu liga»).

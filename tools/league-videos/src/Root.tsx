@@ -22,6 +22,7 @@ import { Gen26Roles, GEN26_FRAMES } from "./Gen26";
 import { Gen27Cierre, GEN27_FRAMES } from "./Gen27";
 import { Gen28Kit, GEN28_FRAMES } from "./Gen28";
 import { Gen29Nivel, GEN29_FRAMES } from "./Gen29";
+import { Reel4, REEL4_FRAMES } from "./Reel4";
 import { Gen02Puntuacion, GEN02_FRAMES } from "./Gen02";
 import { Liga08Resultado, LIGA08_FRAMES } from "./Liga08";
 import { Liga09Cuenta, LIGA09_FRAMES } from "./Liga09";
@@ -105,6 +106,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Gen27Cierre" component={Gen27Cierre} durationInFrames={GEN27_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Gen28Kit" component={Gen28Kit} durationInFrames={GEN28_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Gen29Nivel" component={Gen29Nivel} durationInFrames={GEN29_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="Reel4Presentacion" component={Reel4} durationInFrames={REEL4_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Gen02Puntuacion" component={Gen02Puntuacion} durationInFrames={GEN02_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Liga08Resultado" component={Liga08Resultado} durationInFrames={LIGA08_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Liga09Cuenta" component={Liga09Cuenta} durationInFrames={LIGA09_FRAMES} fps={30} width={1080} height={1920} />
