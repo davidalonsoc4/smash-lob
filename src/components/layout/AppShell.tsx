@@ -174,6 +174,7 @@ export function AppShell({ children }: AppShellProps) {
     isSettingsRoute ||
     pathname === "/availability" ||
     pathname === "/leagues" ||
+    pathname === "/friends" ||
     pathname === "/payments" ||
     pathname === "/activity" ||
     pathname === "/help" ||

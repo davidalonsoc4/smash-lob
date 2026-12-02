@@ -9,6 +9,8 @@ type BackButtonProps = {
   returnToParam?: string
   alwaysFallback?: boolean
   iconOnly?: boolean
+  /** Go back one step in the history whatever the previous screen was; the fallback only applies with no history. */
+  preferHistory?: boolean
 }
 
 function getSafeInternalReturnTo(value: string | null) {
@@ -25,7 +27,7 @@ function getSafeInternalReturnTo(value: string | null) {
   return value
 }
 
-export function BackButton({ fallbackHref, label, returnToParam, alwaysFallback = false, iconOnly = false }: BackButtonProps) {
+export function BackButton({ fallbackHref, label, returnToParam, alwaysFallback = false, iconOnly = false, preferHistory = false }: BackButtonProps) {
   const router = useRouter()
 
   function handleBack(event: MouseEvent<HTMLAnchorElement>) {
@@ -33,6 +35,11 @@ export function BackButton({ fallbackHref, label, returnToParam, alwaysFallback 
 
     if (alwaysFallback) {
       router.replace(fallbackHref)
+      return
+    }
+
+    if (preferHistory && window.history.length > 1) {
+      router.back()
       return
     }
 

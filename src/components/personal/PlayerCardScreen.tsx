@@ -29,22 +29,22 @@ export function PlayerCardScreen({ userId }: { userId: string }) {
             player={{ displayName: person?.displayName ?? tx("Jugador"), avatarUrl: person?.avatarUrl ?? null }}
             positionLabel={person ? getPlayerSideAndHandLabel(person.preferredSide, person.dominantHand) : null}
             context="global"
-            trailing={loading ? <RatingSlot /> : card.elo ? (
-              <RatingSlot>
-                <EloChip elo={card.elo} differenceToViewer={card.differenceToViewer}>
-                  {card.detail ? <PlayerRatingEvents rating={card.detail.rating} labels={card.detail.labels} /> : null}
-                </EloChip>
-              </RatingSlot>
-            ) : undefined}
+            trailing={loading ? <RatingSlot /> : (
+              <div className="flex flex-col items-end gap-1.5">
+                {card.elo ? (
+                  <RatingSlot>
+                    <EloChip elo={card.elo} differenceToViewer={card.differenceToViewer}>
+                      {card.detail ? <PlayerRatingEvents rating={card.detail.rating} labels={card.detail.labels} /> : null}
+                    </EloChip>
+                  </RatingSlot>
+                ) : null}
+                <FriendButton userId={userId} relation={card.relation} canRequest={card.canRequest} />
+              </div>
+            )}
           />
         )}
       </header>
-      {card ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          {card.player.handle ? <p className="text-sm font-black text-neutral-600" data-card-handle>@{card.player.handle}</p> : <span />}
-          <FriendButton userId={userId} relation={card.relation} canRequest={card.canRequest} />
-        </div>
-      ) : null}
+      {card?.player.handle ? <p className="px-1 text-sm font-black text-neutral-600" data-card-handle>@{card.player.handle}</p> : null}
       {card === null ? (
         <AppCard><p className="text-sm font-bold text-red-700">{tx("No se ha podido abrir este perfil.")}</p></AppCard>
       ) : (

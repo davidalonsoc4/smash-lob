@@ -3204,6 +3204,8 @@ const FINAL_OVERRIDES = {
     "Privacidad": "Pribatutasuna",
     "Elige quién te encuentra y qué pueden ver de ti.": "Aukeratu nork aurkitzen zaituen eta zer ikus dezakeen zutaz.",
     "Esta persona no recibe solicitudes de amistad.": "Pertsona honek ez du lagun-eskaerarik jasotzen.",
+    "¿Quitar a esta persona de tus amigos?": "Pertsona hau zure lagunetatik kendu nahi duzu?",
+    "¿Cancelar la solicitud de amistad?": "Lagun-eskaera bertan behera utzi nahi duzu?",
     "No se ha podido completar. Inténtalo de nuevo.": "Ezin izan da burutu. Saiatu berriro.",
     "Quitar amistad": "Kendu laguna",
     "Solicitud enviada": "Eskaera bidali da",

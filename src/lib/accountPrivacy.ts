@@ -13,7 +13,7 @@ export type AccountPrivacy = {
   leagues: ShareLevel
 }
 
-export const DEFAULT_PRIVACY: AccountPrivacy = { find: "everyone", friendRequests: "everyone", stats: "private", friendlies: "private", leagueMatches: "private", leagues: "private" }
+export const DEFAULT_PRIVACY: AccountPrivacy = { find: "everyone", friendRequests: "everyone", stats: "public", friendlies: "public", leagueMatches: "public", leagues: "public" }
 
 export const PRIVACY_COLUMNS = "privacy_find,privacy_friend_requests,privacy_stats,privacy_friendlies,privacy_league_matches,privacy_leagues"
 

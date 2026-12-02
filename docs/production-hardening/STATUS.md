@@ -4106,6 +4106,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.3 — Ajustes tras la primera prueba (02/12/2026)
+Solo PRE.
+- Migración `20261202130000_privacy_open_by_default.sql` (aplicada en PRE; **pendiente en PROD tras las dos anteriores**): la privacidad por defecto pasa a «todos» en nivel, amistosos, partidos de liga y ligas; las filas aún sin tocar se abren. Encontrar por @ y recibir solicitudes ya eran abiertos.
+- `/friends` es ruta de ajustes: sin barra inferior de liga, y «Volver» (también en Privacidad) retrocede un paso en el historial.
+- Botón de amistad como icono (añadir, pendiente, amigos) bajo el Elo en la tarjeta global y en el perfil de liga; quitar amigo o cancelar pide confirmación. Amigos y Privacidad también en Ajustes de jugador.
+- En «MVPs de jornada» el nombre abre el perfil.
+- Datos solo de PRE (no en PROD): @usuario asignado a las cuentas sin él (nombre_apellido), amistad aceptada con Unai García y cuenta de prueba `marta_prueba` sin relación.
+
 ## v1.23.0-pre.2 — Amigos y privacidad (02/12/2026)
 Solo PRE. Fases 2 y 3 de la apertura al público (`docs/product/APERTURA_AL_PUBLICO.md`).
 - Migración `20261202110000_friends_and_privacy.sql` (aplicada y verificada en PRE; **pendiente en PROD y debe ir antes del código**): seis columnas `privacy_*` en `app_users` (por defecto: te encuentran por @usuario, el resto privado), tablas `friendships` (un par por fila, id menor primero) y `user_blocks`, ambas con RLS y permisos retirados a anon/authenticated.

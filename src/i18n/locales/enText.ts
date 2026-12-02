@@ -3207,6 +3207,8 @@ const FINAL_OVERRIDES = {
     "Privacidad": "Privacy",
     "Elige quién te encuentra y qué pueden ver de ti.": "Choose who finds you and what they can see of you.",
     "Esta persona no recibe solicitudes de amistad.": "This person does not receive friend requests.",
+    "¿Quitar a esta persona de tus amigos?": "Remove this person from your friends?",
+    "¿Cancelar la solicitud de amistad?": "Cancel the friend request?",
     "No se ha podido completar. Inténtalo de nuevo.": "It could not be completed. Try again.",
     "Quitar amistad": "Remove friend",
     "Solicitud enviada": "Request sent",

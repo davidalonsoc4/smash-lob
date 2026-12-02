@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest"
 import { DEFAULT_PRIVACY, levelAllows, parsePrivacy, privacyFromRow } from "@/lib/accountPrivacy"
 
 describe("account privacy", () => {
-  it("starts private, findable and open to friend requests", () => {
+  it("starts open: findable, open to friend requests and everything visible", () => {
     expect(privacyFromRow(null)).toEqual(DEFAULT_PRIVACY)
-    expect(DEFAULT_PRIVACY).toMatchObject({ find: "everyone", stats: "private", friendlies: "private", leagueMatches: "private", leagues: "private" })
+    expect(DEFAULT_PRIVACY).toMatchObject({ find: "everyone", friendRequests: "everyone", stats: "public", friendlies: "public", leagueMatches: "public", leagues: "public" })
   })
 
   it("falls back to the stricter value for anything unknown", () => {

@@ -604,6 +604,8 @@ function PlayerSettingsPage({ tournamentId }: { tournamentId?: string }) {
           description={t.settings.myProfileDescription}
           leading={<PlayerAvatar player={currentUser} size="md" />}
         />
+        <SettingsLinkRow href="/friends" id="friends" title={tx("Amigos")} description={tx("Busca por @usuario, acepta solicitudes y monta amistosos con ellos.")} icon="join" />
+        <SettingsLinkRow href="/settings/privacy" id="privacy" title={tx("Privacidad")} description={tx("Elige quién te encuentra y qué pueden ver de ti.")} icon="admin" />
         <SettingsStaticRow
           id="language"
           title={t.settings.language}

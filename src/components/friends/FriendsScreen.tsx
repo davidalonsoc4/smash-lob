@@ -92,7 +92,7 @@ export function FriendsScreen() {
   return (
     <div className="compact-page space-y-3">
       <header className="app-page-header">
-        <BackButton fallbackHref="/settings" label={tx("Volver")} />
+        <BackButton fallbackHref="/settings" label={tx("Volver")} preferHistory />
         <h1 className="type-page-title font-black tracking-tight">{tx("Amigos")}</h1>
         <p className="mt-0.5 text-sm font-medium text-neutral-500">{tx("Con tus amigos puedes montar amistosos sin compartir liga.")}</p>
       </header>
@@ -109,7 +109,7 @@ export function FriendsScreen() {
         {found === null ? <p className="mt-3 text-sm font-bold text-neutral-700" data-search-empty>{tx("No hay nadie con ese @usuario.")}</p> : null}
         {found ? (
           <ul className="mt-2" data-search-result>
-            <PersonRow person={found}><FriendButton key={found.userId} userId={found.userId} relation={found.relation} canRequest={found.canRequest} /></PersonRow>
+            <PersonRow person={found}><FriendButton key={found.userId} userId={found.userId} relation={found.relation} canRequest={found.canRequest} labeled /></PersonRow>
           </ul>
         ) : null}
       </AppCard>

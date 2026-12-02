@@ -67,7 +67,7 @@ export function PrivacySettings() {
   return (
     <div className="compact-page space-y-3">
       <header className="app-page-header">
-        <BackButton fallbackHref="/settings" label={tx("Volver")} />
+        <BackButton fallbackHref="/settings" label={tx("Volver")} preferHistory />
         <h1 className="type-page-title font-black tracking-tight">{tx("Privacidad")}</h1>
         <p className="mt-0.5 text-sm font-medium text-neutral-500">{tx("Quien comparte una liga o un amistoso contigo siempre te ve como hasta ahora. Esto decide lo que ve el resto.")}</p>
       </header>

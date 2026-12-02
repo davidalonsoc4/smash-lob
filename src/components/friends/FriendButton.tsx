@@ -4,12 +4,36 @@ import { useState } from "react"
 import { useI18n } from "@/i18n/I18nProvider"
 import type { Relation } from "@/lib/accountPrivacy"
 import { showActionFeedback } from "@/lib/actionFeedback"
-import { answerFriend, removeFriend, requestFriend } from "@/lib/friendsClient"
+import { useResource } from "@/lib/clientResource"
+import { answerFriend, removeFriend, requestFriend, type FriendsOverview } from "@/lib/friendsClient"
 
-const button = "flex items-center justify-center rounded-2xl px-4 py-2 text-center text-sm font-black disabled:opacity-60"
+type IconName = "add" | "pending" | "friend" | "decline"
 
-// Friendship state with another person, and the one action that makes sense from it.
-export function FriendButton({ userId, relation: initial, canRequest }: { userId: string; relation: Relation; canRequest: boolean }) {
+function FriendIcon({ name }: { name: IconName }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0">
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 20c.7-3.6 3-5.4 6-5.4s5.3 1.8 6 5.4" />
+      {name === "add" ? <path d="M18 8v6M15 11h6" /> : null}
+      {name === "friend" ? <path d="m15.5 11.5 2 2 3.5-4" /> : null}
+      {name === "pending" ? <><circle cx="18" cy="11" r="3.5" /><path d="M18 9.5V11l1 .8" /></> : null}
+      {name === "decline" ? <path d="m16 9 4 4m0-4-4 4" /> : null}
+    </svg>
+  )
+}
+
+const base = "flex h-9 items-center justify-center gap-1.5 rounded-2xl text-center text-xs font-black disabled:opacity-60"
+
+function Button({ icon, label, labeled, tone, busy, onClick }: { icon: IconName; label: string; labeled: boolean; tone: "dark" | "light" | "good"; busy: boolean; onClick: () => void }) {
+  const colors = tone === "dark" ? "bg-neutral-950 text-white" : tone === "good" ? "bg-neutral-100 text-emerald-700" : "bg-neutral-100 text-neutral-700"
+  return (
+    <button type="button" disabled={busy} onClick={onClick} aria-label={label} title={label} className={`${base} ${colors} ${labeled ? "px-3" : "w-9"}`}>
+      <FriendIcon name={icon} />{labeled ? <span>{label}</span> : null}
+    </button>
+  )
+}
+
+function FriendButtonFor({ userId, relation: initial, canRequest, labeled }: { userId: string; relation: Relation; canRequest: boolean; labeled: boolean }) {
   const { tx } = useI18n()
   const [relation, setRelation] = useState<Relation>(initial)
   const [busy, setBusy] = useState(false)
@@ -25,29 +49,35 @@ export function FriendButton({ userId, relation: initial, canRequest }: { userId
 
   if (relation === "self") return null
   if (relation === "friend") {
-    return (
-      <div className="flex items-center gap-2">
-        <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-900" data-friend-state="friend">{tx("Amigos")}</span>
-        <button type="button" disabled={busy} onClick={() => void run(() => removeFriend(userId), "none")} className={`${button} bg-stone-200 text-neutral-900`}>{tx("Quitar amistad")}</button>
-      </div>
-    )
+    return <span data-friend-state="friend"><Button icon="friend" tone="good" labeled={labeled} busy={busy} label={tx("Amigos")} onClick={() => { if (window.confirm(tx("¿Quitar a esta persona de tus amigos?"))) void run(() => removeFriend(userId), "none") }} /></span>
   }
   if (relation === "pending_out") {
-    return (
-      <div className="flex items-center gap-2">
-        <span className="rounded-full bg-stone-200 px-3 py-1 text-xs font-black text-neutral-700" data-friend-state="pending">{tx("Solicitud enviada")}</span>
-        <button type="button" disabled={busy} onClick={() => void run(() => removeFriend(userId), "none")} className={`${button} bg-stone-200 text-neutral-900`}>{tx("Cancelar")}</button>
-      </div>
-    )
+    return <span data-friend-state="pending"><Button icon="pending" tone="light" labeled={labeled} busy={busy} label={tx("Solicitud enviada")} onClick={() => { if (window.confirm(tx("¿Cancelar la solicitud de amistad?"))) void run(() => removeFriend(userId), "none") }} /></span>
   }
   if (relation === "pending_in") {
     return (
-      <div className="flex items-center gap-2">
-        <button type="button" disabled={busy} onClick={() => void run(() => answerFriend(userId, "accept"), "friend")} className={`${button} bg-neutral-950 text-white`}>{tx("Aceptar solicitud")}</button>
-        <button type="button" disabled={busy} onClick={() => void run(() => answerFriend(userId, "decline"), "none")} className={`${button} bg-stone-200 text-neutral-900`}>{tx("Rechazar")}</button>
-      </div>
+      <span className="flex items-center gap-1.5" data-friend-state="incoming">
+        <Button icon="friend" tone="dark" labeled={labeled} busy={busy} label={tx("Aceptar solicitud")} onClick={() => void run(() => answerFriend(userId, "accept"), "friend")} />
+        <Button icon="decline" tone="light" labeled={false} busy={busy} label={tx("Rechazar")} onClick={() => void run(() => answerFriend(userId, "decline"), "none")} />
+      </span>
     )
   }
   if (!canRequest) return null
-  return <button type="button" disabled={busy} onClick={() => void run(() => requestFriend(userId), "pending_out")} className={`${button} bg-neutral-950 text-white`}>{tx("Añadir amigo")}</button>
+  return <Button icon="add" tone="dark" labeled={labeled} busy={busy} label={tx("Añadir amigo")} onClick={() => void run(() => requestFriend(userId), "pending_out")} />
+}
+
+function FriendButtonLookup({ userId, canRequest, labeled }: { userId: string; canRequest: boolean; labeled: boolean }) {
+  const overview = useResource<FriendsOverview>("/api/friends")
+  if (!overview) return null
+  const known: Relation = overview.friends.some((person) => person.userId === userId) ? "friend"
+    : overview.incoming.some((person) => person.userId === userId) ? "pending_in"
+    : overview.outgoing.some((person) => person.userId === userId) ? "pending_out" : "none"
+  return <FriendButtonFor key={`${userId}:${known}`} userId={userId} relation={known} canRequest={canRequest} labeled={labeled} />
+}
+
+// Friendship with another person as one small icon (add, pending, friends). Without a known relation it reads it from
+// the friends list, so any screen that only knows the person's account can offer it.
+export function FriendButton({ userId, relation, canRequest = true, labeled = false }: { userId: string; relation?: Relation; canRequest?: boolean; labeled?: boolean }) {
+  if (relation) return <FriendButtonFor userId={userId} relation={relation} canRequest={canRequest} labeled={labeled} />
+  return <FriendButtonLookup userId={userId} canRequest={canRequest} labeled={labeled} />
 }

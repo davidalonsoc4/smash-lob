@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useParams } from "next/navigation"
 import { MatchCard } from "@/components/matches/MatchCard"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
@@ -59,7 +60,7 @@ export default function PlayerMvpMatchesPage() {
             <h1 className="type-page-title text-2xl font-black tracking-tight">
               {tx("MVPs de jornada")}{" "}</h1>
             <p className="mt-1 max-w-full truncate whitespace-nowrap text-sm text-neutral-500">
-              {player ? player.displayName : tx("Jugador no encontrado")}
+              {player ? <Link href={`/player/${player.slug ?? player.id}`} className="font-bold underline-offset-2 active:underline">{player.displayName}</Link> : tx("Jugador no encontrado")}
             </p>
           </div>
         </div>

@@ -11,6 +11,7 @@ import { PlayerStatsPanel } from "@/components/player/PlayerStatsPanel"
 import { PersonalProfileStatistics } from "@/components/personal/PersonalProfileStatistics"
 import type { PersonalProfileSection } from "@/components/player/ProfileSectionTabs"
 import { AppCard } from "@/components/ui/AppCard"
+import { FriendButton } from "@/components/friends/FriendButton"
 import { BackButton } from "@/components/ui/BackButton"
 import { ClickableChevron } from "@/components/ui/ClickableChevron"
 import { useMatchData } from "@/context/MatchDataProvider"
@@ -101,6 +102,8 @@ export function PlayerProfileScreen({ playerIdOrSlug, mode }: PlayerProfileScree
   const playerPositionLabel = getPlayerSideAndHandLabel(player?.preferredSide, player?.dominantHand)
   // Only members see levels, and only players with an account have one: known now, so no room is kept otherwise.
   const hasLevel = player?.userId !== null && !isLeagueSpectator(activeLeague.id)
+  // Friendship is offered with other people who have an account, so the link outlives the league.
+  const canBefriend = Boolean(player?.userId) && player?.userId !== currentUserId && !isSelf && !isLeagueSpectator(activeLeague.id)
   const mvpSystemBySeasonId = Object.fromEntries(
     seasonSettings.map((settings) => [settings.seasonId, settings.mvpSystem]),
   )
@@ -237,7 +240,12 @@ export function PlayerProfileScreen({ playerIdOrSlug, mode }: PlayerProfileScree
               <SeasonContextLine seasonName={latestSeason.name} statusLabel={seasonStatusLabel} className="mt-0.5" />
               {playerPositionLabel ? <p className="mt-0.5 type-caption font-bold text-neutral-500">{playerPositionLabel}</p> : null}
             </div>
-            {hasLevel ? <div className="shrink-0 self-start"><LeaguePlayerRatingChip leagueId={activeLeague.id} playerId={player.id} /></div> : null}
+            {hasLevel || canBefriend ? (
+              <div className="flex shrink-0 flex-col items-end gap-1.5 self-start">
+                {hasLevel ? <LeaguePlayerRatingChip leagueId={activeLeague.id} playerId={player.id} /> : null}
+                {canBefriend && player.userId ? <FriendButton userId={player.userId} /> : null}
+              </div>
+            ) : null}
           </div>
         )}
       </header>
