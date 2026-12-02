@@ -4106,6 +4106,16 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.1 — Tu @usuario (02/12/2026)
+Solo PRE. Fase 1 de la apertura al público (`docs/product/APERTURA_AL_PUBLICO.md`).
+- Migración `20261202100000_account_handle.sql`: columnas `handle` y `handle_changed_at` en `app_users`, formato por restricción (3-20, minúsculas, números y guion bajo entre medias, al menos una letra) e índice único. **Debe aplicarse antes de publicar el código**, porque la autenticación ya lee las columnas.
+- `GET /api/account/handle?handle=` responde solo si el nombre está libre (nunca de quién es) y `PUT` lo elige o cambia; ambas con límite de peticiones. La primera elección es libre y no inicia espera; cada cambio posterior solo cada 30 días (condición en la propia actualización, sin carreras; un duplicado devuelve 409).
+- `HandleGate` pide el `@usuario` a las cuentas que no lo tienen en su próxima visita (con propuesta a partir del nombre). Estrictamente `null`: un perfil sin el campo, como los de pruebas antiguas, no lo activa. Ajustes muestra el `@usuario` y permite cambiarlo.
+- Nombres reservados (admin, soporte, smashandlob, etc.).
+- Pruebas: unitarias de reglas y de la ruta (primera elección libre, espera, duplicado, límite, sin sesión) y de navegador del filtro obligatorio y de Ajustes.
+- Presupuestos: líneas de src de 137500 a 137800 y componentes cliente de 219 a 222.
+- Sin cambios de permisos en ligas. No se muestra aún en perfiles ajenos (siguiente fase: privacidad y búsqueda).
+
 ## v1.22.18 — Nivel en las ligas, perfiles y pantallas al momento (02/12/2026)
 Autorizado por el usuario el 02/12/2026 («Vale, pues lo subimos a producción… si no hay nada a medias, directamente sube»), tras probarlo en PRE como 1.22.18-pre.9 («funciona bastante bien»). Reúne 1.22.17-pre.1 a 1.22.18-pre.9: partidos de temporadas anteriores, nivel y rachas en perfiles de liga, temporadas sin recargar, límite de peticiones compartido, perfiles y demás pantallas con identificador al momento, y arranque en frío con el perfil y las ligas pedidos a la vez que la sesión. La fase secreta (1.22.17) ya estaba en PROD con el mismo contenido.
 - Migración `20261130100000_shared_request_rate_limit.sql` (tabla y función nuevas, sin tocar datos existentes), aplicada en PROD antes de publicar.

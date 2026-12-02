@@ -10,6 +10,8 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/account/availability` | PUT | Protegido | requireAuthenticatedAppUser |
 | `/api/account/delete` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/account/export` | GET | Protegido | requireAuthenticatedAppUser |
+| `/api/account/handle` | GET | Protegido | requireAuthenticatedAppUser |
+| `/api/account/handle` | PUT | Protegido | requireAuthenticatedAppUser |
 | `/api/account/profile` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/account/profile` | PUT | Protegido | requireAuthenticatedAppUser |
 | `/api/account/profile` | PATCH | Protegido | requireAuthenticatedAppUser |

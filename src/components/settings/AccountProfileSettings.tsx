@@ -4,6 +4,7 @@ import { ChangeEvent, FormEvent, useState } from "react"
 import { useSession } from "next-auth/react"
 import { ImageCropDialog } from "@/components/images/ImageCropDialog"
 import { ProfileCardSkeleton } from "@/components/loading/PageSkeletons"
+import { HandleSettings } from "@/components/account/HandleSettings"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
 import { useAccountProfile } from "@/context/AccountProfileProvider"
 import { useCurrentUser } from "@/context/CurrentUserProvider"
@@ -353,9 +354,12 @@ export function AccountProfileSettings() {
   }
 
   return (
-    <AccountProfileForm
-      key={`${profile.firstName}\u0000${profile.lastName}\u0000${profile.preferredSide ?? ""}\u0000${profile.dominantHand ?? ""}\u0000${profile.avatarUrl ?? ""}\u0000${currentUser.id}`}
-      initialProfile={profile}
-    />
+    <div className="space-y-4">
+      <AccountProfileForm
+        key={`${profile.firstName}\u0000${profile.lastName}\u0000${profile.preferredSide ?? ""}\u0000${profile.dominantHand ?? ""}\u0000${profile.avatarUrl ?? ""}\u0000${currentUser.id}`}
+        initialProfile={profile}
+      />
+      <HandleSettings />
+    </div>
   )
 }

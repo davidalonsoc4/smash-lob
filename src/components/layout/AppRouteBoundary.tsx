@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { AuthGate } from "@/components/auth/AuthGate"
 import { LeagueEntryGate } from "@/components/auth/LeagueEntryGate"
 import { ProfileCompletionGate } from "@/components/auth/ProfileCompletionGate"
+import { HandleGate } from "@/components/auth/HandleGate"
 import { AppShell } from "@/components/layout/AppShell"
 import { OfflineGate } from "@/components/layout/OfflineGate"
 import { PwaInstallPrompt } from "@/components/layout/PwaInstallPrompt"
@@ -63,6 +64,7 @@ export function AppRouteBoundary({ children }: { children: ReactNode }) {
               <MatchDataProvider>
                 <LeagueAccessProvider>
                   <ProfileCompletionGate>
+                    <HandleGate>
                     <MvpProvider>
                       <ActiveLeagueProvider>
                         <CurrentUserProvider>
@@ -77,6 +79,7 @@ export function AppRouteBoundary({ children }: { children: ReactNode }) {
                         </CurrentUserProvider>
                       </ActiveLeagueProvider>
                     </MvpProvider>
+                    </HandleGate>
                   </ProfileCompletionGate>
                 </LeagueAccessProvider>
               </MatchDataProvider>

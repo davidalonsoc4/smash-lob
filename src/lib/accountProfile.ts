@@ -20,6 +20,9 @@ export type AccountProfile = {
   standardAvailabilityWeeklySlots: WeeklyAvailability
   isComplete: boolean
   isSuperuser: boolean
+  // null until the person chooses one; absent only in data saved before it existed.
+  handle?: string | null
+  handleChangedAt?: string | null
 }
 
 const PROFILE_NAME_LOCALE = "es-ES"

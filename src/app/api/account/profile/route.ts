@@ -52,6 +52,8 @@ function mapProfile(user: {
   preferredSide: ReturnType<typeof normalizePreferredPlayerSide>
   dominantHand: ReturnType<typeof normalizeDominantHand>
   isSuperuser: boolean
+  handle: string | null
+  handleChangedAt: string | null
 }) {
   const firstName = user.firstName ?? ""
   const lastName = user.lastName ?? ""
@@ -79,6 +81,8 @@ function mapProfile(user: {
         normalizeDominantHand(user.dominantHand),
     ),
     isSuperuser: user.isSuperuser,
+    handle: user.handle,
+    handleChangedAt: user.handleChangedAt,
   }
 }
 
@@ -192,6 +196,8 @@ export async function PUT(request: Request) {
       preferredSide,
       dominantHand,
       isSuperuser: authResult.actor.user.isSuperuser,
+      handle: authResult.actor.user.handle,
+      handleChangedAt: authResult.actor.user.handleChangedAt,
     },
   })
 }
