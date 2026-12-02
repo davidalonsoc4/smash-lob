@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+import { takeEarlyProfile } from "@/lib/earlyProfile"
 import { useSession } from "next-auth/react"
 import type { AccountProfile, DominantHand, PreferredPlayerSide } from "@/lib/accountProfile"
 import type { WeeklyAvailability } from "@/lib/playerAvailability"
@@ -188,10 +189,11 @@ export function AccountProfileProvider({ children }: { children: React.ReactNode
     let isActive = true
     const controller = new AbortController()
 
-    void fetch("/api/account/profile", {
-      cache: "no-store",
-      signal: controller.signal,
-    })
+    void (takeEarlyProfile() ?? Promise.resolve(null))
+      .then((early) => early ?? fetch("/api/account/profile", {
+        cache: "no-store",
+        signal: controller.signal,
+      }))
       .then(readProfileResponse)
       .then((nextProfile) => {
         if (!isActive) return

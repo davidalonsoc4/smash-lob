@@ -4106,6 +4106,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.22.18-pre.9 — Arranque en frío más corto (02/12/2026)
+Solo PRE. Avisado por el usuario con un vídeo: al abrir la app desde una notificación pasaban unos 8-9 s hasta ver el chat.
+- Causa: `AuthGate` no monta el resto hasta leer la sesión, así que el perfil (`/api/account/profile`) y las ligas (`/api/access`) se pedían después de la sesión, en cadena.
+- Ahora `AuthSessionProvider` lanza las dos peticiones a la vez que la sesión (van por la cookie, no por el nombre). `src/lib/earlyProfile.ts` y `src/lib/earlyLeagueAccess.ts` guardan la petición, que se usa una sola vez y solo si tiene menos de 30 s y es del mismo tipo; si no, se pide como antes. Solo se guarda una respuesta correcta del perfil. No se lanzan en páginas públicas (invitaciones, espectador, avisos legales). Sin sesión, una petición rechazada se ignora.
+- Prueba nueva con la sesión retrasada 1,5 s: perfil y ligas salen antes de que responda y cada una se pide una sola vez.
+- Presupuesto de líneas de src de 137400 a 137500.
+- Sin migraciones, sin cambios de API ni de permisos. No medido en PRE real: el ahorro esperado es una ida y vuelta al servidor (la duración de la sesión).
+
 ## v1.22.18-pre.8 — Los torneos también cambian de pantalla al momento (02/12/2026)
 Solo PRE. Mismo layout con `generateStaticParams` y `Suspense` en `tournaments/[id]`; sus páginas son envoltorios sin datos de componentes cliente, así que cubre resumen, calendario, jugadores, clasificación y ajustes. Quedan fuera por no ser aplicables: invitaciones (`invite`, `tournament-invite`, `spectate`, que se abren desde enlaces externos) y `tournaments/new` (lee parámetros de la dirección en el servidor). Sin migraciones ni cambios de API o permisos.
 

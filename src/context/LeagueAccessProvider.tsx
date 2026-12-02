@@ -13,6 +13,7 @@ import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { useMatchData } from "@/context/MatchDataProvider";
 import { useSeasonSettings } from "@/context/SeasonSettingsProvider";
+import { takeEarlyLeagueAccess } from "@/lib/earlyLeagueAccess";
 import { useLeagueSnapshotPreload } from "@/hooks/useLeagueSnapshotPreload";
 import type { LeagueOverview } from "@/lib/competitionOverview";
 import { LEAGUE_ACCESS_REFRESH_EVENT } from "@/lib/appRefreshEvents";
@@ -606,7 +607,7 @@ export function LeagueAccessProvider({ children }: LeagueAccessProviderProps) {
       if (isLoadingSnapshot) return;
       isLoadingSnapshot = true;
       try {
-        const preloaded = requiredScope === "full" ? await takePreloadedAccess() : null;
+        const preloaded = (await takeEarlyLeagueAccess({ adminContext: adminSnapshotContext, overview: requiredScope === "overview" })) ?? (requiredScope === "full" ? await takePreloadedAccess() : null);
         if (isCancelled) return;
         const snapshot = preloaded ?? await fetchSupabaseLeagueSnapshot({ adminContext: adminSnapshotContext, overview: requiredScope === "overview" });
 

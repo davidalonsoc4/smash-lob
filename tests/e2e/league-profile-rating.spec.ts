@@ -169,3 +169,20 @@ test("opening the chat of a friendly changes screen at once, without the server"
   await link.click()
   await expect(page).toHaveURL(/qa-friendly\/chat/, { timeout: 3000 })
 })
+
+test("a cold start asks for the leagues while the session is still being read", async ({ page }) => {
+  await mockLeague(page)
+  const events: string[] = []
+  const session = { user: { name: "QA v1.1", email: "qa-v1-1@example.test", image: null }, expires: "2099-01-01T00:00:00Z" }
+  await page.route("**/api/auth/session", async route => { events.push("session asked"); await new Promise(resolve => setTimeout(resolve, 1500)); events.push("session answered"); await route.fulfill({ json: session }) })
+  page.on("request", request => { if (/\/api\/access/.test(request.url())) events.push("access asked") })
+  await page.goto("/league/home")
+  await expect(page.locator("main")).toBeVisible()
+  await expect.poll(() => events.includes("access asked")).toBe(true)
+  expect(events.indexOf("access asked")).toBeLessThan(events.indexOf("session answered"))
+  expect(events.indexOf("profile asked")).toBeLessThan(events.indexOf("session answered"))
+  // Asked once: the early request is the one used.
+  await page.waitForLoadState("networkidle")
+  expect(events.filter(event => event === "access asked")).toHaveLength(1)
+  expect(events.filter(event => event === "profile asked")).toHaveLength(1)
+})
