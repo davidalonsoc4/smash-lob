@@ -29,6 +29,7 @@ export function PlayerCardScreen({ userId }: { userId: string }) {
             player={{ displayName: person?.displayName ?? tx("Jugador"), avatarUrl: person?.avatarUrl ?? null }}
             positionLabel={person ? getPlayerSideAndHandLabel(person.preferredSide, person.dominantHand) : null}
             handle={card?.player.handle ?? null}
+            showHandle={false}
             context="global"
             trailing={loading ? <RatingSlot /> : (
               <>

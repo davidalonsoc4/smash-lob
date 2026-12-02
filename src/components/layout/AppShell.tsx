@@ -8,6 +8,8 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from "react"
 import { PendingAccessIntentNotice } from "@/components/invite/PendingAccessIntentNotice"
 import { GlobalLeagueSearch } from "@/components/league/GlobalLeagueSearch"
 import { FloatingSpectatorShareButton } from "@/components/spectator/FloatingSpectatorShareButton"
+import { useResource } from "@/lib/clientResource"
+import { playerCardPath, type PackedImages, type PlayerCardPayload } from "@/lib/playerProfileData"
 import { GlobalSettingsSearch } from "@/components/settings/GlobalSettingsSearch"
 import { isCompetitionOverviewRoute } from "@/lib/competitionNavigation"
 import { PersonalMatchesNav } from "@/components/personal/PersonalMatchesNav"
@@ -112,7 +114,13 @@ function getPreproductionBadgeLeft() {
   return "max(4px, calc((100vw - var(--app-shell-width, 448px)) / 2 + 4px))"
 }
 
-function SpectatorFloatingControls({ inLeagueContext, personalMatchId }: { inLeagueContext: boolean; personalMatchId?: string }) {
+function ProfileShareControls({ userId }: { userId: string }) {
+  const card = useResource<PackedImages<PlayerCardPayload>>(playerCardPath(userId))
+  const profile = card ? { userId, handle: card.body.player.handle ?? null, displayName: card.body.player.displayName } : undefined
+  return <SpectatorFloatingControls inLeagueContext={false} profile={profile} />
+}
+
+function SpectatorFloatingControls({ inLeagueContext, personalMatchId, profile }: { inLeagueContext: boolean; personalMatchId?: string; profile?: { userId: string; handle: string | null; displayName: string } }) {
   const { canShareSpectatorInvite, isLeagueAdmin, regenerateLeagueInviteCode, userLeagues } = useLeagueAccess()
   const { activeLeagueId } = useActiveLeague()
   const activeLeague = inLeagueContext ? userLeagues.find(league => league.id === activeLeagueId) : undefined
@@ -123,6 +131,7 @@ function SpectatorFloatingControls({ inLeagueContext, personalMatchId }: { inLea
       leagueName={activeLeague?.name ?? "Smash & Lob"}
       canShareLeague={Boolean(activeLeague && canShareSpectatorInvite(activeLeague.id))}
       personalMatchId={personalMatchId}
+      profile={profile}
       onGeneratePlayerInvite={activeLeague && isLeagueAdmin(activeLeague.id) ? () => regenerateLeagueInviteCode(activeLeague.id) : undefined}
     />
   )
@@ -346,6 +355,9 @@ export function AppShell({ children }: AppShellProps) {
   const sharePersonalMatchId = pathname.match(/^\/personal-matches\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i)?.[1]
   const shareTournamentId = areTournamentsEnabled() ? tournamentNavId ?? searchParams.get("returnTo")?.match(/^\/tournaments\/([^/]+)/)?.[1] : null
   const hasSpectatorShareControl = shouldShowSpectatorShareButton
+  // The global profile of another person (their user id in the address) also offers "Compartir perfil".
+  const shareProfileUserId = pathname.match(/^\/personal-matches\/player\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i)?.[1]
+  const spectatorShareControl = shareTournamentId ? <TournamentShareButton tournamentId={shareTournamentId} /> : shareProfileUserId ? <ProfileShareControls userId={shareProfileUserId} /> : <SpectatorFloatingControls inLeagueContext={shouldShowBottomNav} personalMatchId={sharePersonalMatchId} />
   const hasFloatingTopControls = shouldShowActionBar
   const floatingTopControlWidth = 4 * 42 - 8
   const activeLeague = leagues.find((league) => league.id === activeLeagueId)
@@ -405,14 +417,14 @@ export function AppShell({ children }: AppShellProps) {
               <summary aria-label={tx("Más opciones")} title={tx("Más opciones")} className="app-floating-control flex h-[34px] w-[34px] cursor-pointer list-none items-center justify-center rounded-full border border-neutral-200 bg-white/90 text-neutral-600 shadow-sm [&::-webkit-details-marker]:hidden"><span aria-hidden="true" className="text-xl leading-none">⋮</span></summary>
               <div className="absolute right-0 top-full mt-2 flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl dark:border-neutral-700 dark:bg-neutral-900">
                 {shouldShowHelpButton ? <FloatingHelpButton /> : null}
-                {hasSpectatorShareControl ? (shareTournamentId ? <TournamentShareButton tournamentId={shareTournamentId} /> : <SpectatorFloatingControls inLeagueContext={shouldShowBottomNav} personalMatchId={sharePersonalMatchId} />) : null}
+                {hasSpectatorShareControl ? spectatorShareControl : null}
                 {shouldShowNotificationsButton ? <Link href="/notifications" data-tour="floating-notifications" aria-label={tx("Notificaciones")} title={tx("Notificaciones")} className="app-floating-control flex h-[34px] w-[34px] items-center justify-center rounded-full border border-neutral-200 bg-white/90 text-neutral-600 shadow-sm"><NotificationsIcon /></Link> : null}
                 {shouldShowSettingsButton ? <Link href={`/settings?returnTo=${encodeURIComponent(pathname)}`} data-tour="floating-settings" aria-label={t.appHeader.settingsLabel} title={t.appHeader.settingsLabel} className="app-floating-control flex h-[34px] w-[34px] items-center justify-center rounded-full border border-neutral-200 bg-white/90 text-neutral-600 shadow-sm"><SettingsIcon /></Link> : null}
               </div>
             </details> : <>
             {shouldShowHelpButton ? <FloatingHelpButton /> : null}
 
-            {hasSpectatorShareControl ? (shareTournamentId ? <TournamentShareButton tournamentId={shareTournamentId} /> : <SpectatorFloatingControls inLeagueContext={shouldShowBottomNav} personalMatchId={sharePersonalMatchId} />) : null}
+            {hasSpectatorShareControl ? spectatorShareControl : null}
 
             {shouldShowNotificationsButton ? (
               <Link

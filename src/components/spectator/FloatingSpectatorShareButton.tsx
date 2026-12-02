@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n/I18nProvider"
 import { DEFAULT_SPECTATOR_INVITE_APPEARANCE } from "@/lib/spectatorTheme"
 import { getPublicAppBaseUrl, getPublicInviteUrl } from "@/lib/inviteUrls"
 import { createOrGetPersonalMatchShareLink } from "@/lib/personalMatchShare"
+import { useCopyHandle } from "@/hooks/useCopyHandle"
 
 type FloatingSpectatorShareButtonProps = {
   leagueId: string
@@ -17,10 +18,12 @@ type FloatingSpectatorShareButtonProps = {
   tournamentName?: string
   /** Friendly match currently open: enables the read-only "Compartir partido" link. */
   personalMatchId?: string
+  /** Global profile of another person currently open: enables "Compartir perfil" (link, QR and @username). */
+  profile?: { userId: string; handle: string | null; displayName: string }
   inline?: boolean
 }
 
-type ShareType = "spectator" | "player" | "app" | "match"
+type ShareType = "spectator" | "player" | "app" | "match" | "profile"
 
 const QR_CELL_SIZE = 12
 const QR_QUIET_ZONE = QR_CELL_SIZE * 4
@@ -185,7 +188,7 @@ function ShareIcon() {
 }
 
 export function FloatingSpectatorShareButton(props: FloatingSpectatorShareButtonProps) {
-  return <FloatingSpectatorShareButtonForLeague key={`${props.leagueId}:${props.personalMatchId ?? ""}`} {...props} />
+  return <FloatingSpectatorShareButtonForLeague key={`${props.leagueId}:${props.personalMatchId ?? ""}:${props.profile?.userId ?? ""}`} {...props} />
 }
 
 function FloatingSpectatorShareButtonForLeague({
@@ -196,9 +199,11 @@ function FloatingSpectatorShareButtonForLeague({
   tournamentId,
   tournamentName,
   personalMatchId,
+  profile,
   inline = false,
 }: FloatingSpectatorShareButtonProps) {
   const { tx } = useI18n()
+  const copyHandle = useCopyHandle()
   const qrRequestIdRef = useRef(0)
   const [isOpen, setIsOpen] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
@@ -213,9 +218,10 @@ function FloatingSpectatorShareButtonForLeague({
   const urls = useRef<Partial<Record<ShareType, string>>>({})
   const isTournament = Boolean(tournamentId)
   const entityName = isTournament ? (tournamentName ?? leagueName) : leagueName
-  const heading = shareType === "match" ? "Sigue este partido" : shareType === "spectator" ? (isTournament ? "Seguir este torneo" : "Sigue nuestra liga") : shareType === "player" ? (isTournament ? "Participar en este torneo" : "Únete a nuestra liga") : "Descubre Smash & Lob"
-  const description = shareType === "match" ? "Escanea el QR para ver este partido: resultado, jugadores, fecha y lugar." : shareType === "spectator" ? (isTournament ? "Disponible próximamente para seguir este torneo." : "Escanea el QR para seguir los partidos y la clasificación de esta liga.") : shareType === "player" ? (isTournament ? "Escanea el QR, entra con tu cuenta y elige tu perfil de jugador." : "Escanea el QR y entra con tu cuenta para unirte a esta liga como jugador.") : "Escanea el QR para descubrir Smash & Lob y crear tu cuenta."
+  const heading = shareType === "profile" ? "Perfil de jugador" : shareType === "match" ? "Sigue este partido" : shareType === "spectator" ? (isTournament ? "Seguir este torneo" : "Sigue nuestra liga") : shareType === "player" ? (isTournament ? "Participar en este torneo" : "Únete a nuestra liga") : "Descubre Smash & Lob"
+  const description = shareType === "profile" ? "Escanea el QR para abrir este perfil en Smash & Lob." : shareType === "match" ? "Escanea el QR para ver este partido: resultado, jugadores, fecha y lugar." : shareType === "spectator" ? (isTournament ? "Disponible próximamente para seguir este torneo." : "Escanea el QR para seguir los partidos y la clasificación de esta liga.") : shareType === "player" ? (isTournament ? "Escanea el QR, entra con tu cuenta y elige tu perfil de jugador." : "Escanea el QR y entra con tu cuenta para unirte a esta liga como jugador.") : "Escanea el QR para descubrir Smash & Lob y crear tu cuenta."
   const options = ([
+    { type: "profile", label: tx("Compartir perfil"), description: tx("Enlace y QR de este perfil, con su @usuario. Quien lo abra entra con su cuenta y ve lo que la privacidad permita."), available: Boolean(profile), disabled: false },
     { type: "match", label: tx("Compartir partido"), description: tx("Cualquiera con el enlace puede ver resultado, jugadores, fecha y lugar. No puede editar nada."), available: Boolean(personalMatchId), disabled: false },
     { type: "spectator", label: tx(isTournament ? "Invitar a seguir el torneo" : "Invitar a seguir la liga"), description: tx(isTournament ? "Disponible próximamente." : "Cualquiera con el enlace puede seguir los partidos y la clasificación. No puede editar nada."), available: canShareLeague, disabled: isTournament },
     { type: "player", label: tx(isTournament ? "Invitar a jugar en el torneo" : "Invitar a jugar en la liga"), description: tx(isTournament ? "Quien lo abra entra con su cuenta y elige su perfil de jugador." : "Quien lo abra entra con su cuenta y se une a la liga como jugador."), available: canShareLeague && Boolean(onGeneratePlayerInvite), disabled: false },
@@ -235,13 +241,14 @@ function FloatingSpectatorShareButtonForLeague({
     setIsGenerating(false)
     setError(false)
     setStatusMessage(null)
-    if (!type || (type === "match" ? !personalMatchId : type !== "app" && !canShareLeague) || (type === "player" && !onGeneratePlayerInvite)) return
+    if (!type || (type === "match" ? !personalMatchId : type === "profile" ? !profile : type !== "app" && !canShareLeague) || (type === "player" && !onGeneratePlayerInvite)) return
     setIsGenerating(true)
 
     try {
       let url = urls.current[type]
       if (!url) {
         if (type === "app") url = getPublicAppBaseUrl()
+        else if (type === "profile") url = new URL(`/personal-matches/player/${encodeURIComponent(profile!.userId)}`, getPublicAppBaseUrl()).toString()
         else if (type === "match") {
           const link = await createOrGetPersonalMatchShareLink(personalMatchId!)
           url = link.url
@@ -280,7 +287,7 @@ function FloatingSpectatorShareButtonForLeague({
     const link = document.createElement("a")
     const leagueSlug = leagueName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
     link.href = blobUrl
-    link.download = `smash-lob-${shareType === "app" ? "app" : shareType === "match" ? "partido" : leagueSlug || "liga"}-qr-${shareType}.${png ? "png" : "svg"}`
+    link.download = `smash-lob-${shareType === "app" ? "app" : shareType === "match" ? "partido" : shareType === "profile" ? "perfil" : leagueSlug || "liga"}-qr-${shareType}.${png ? "png" : "svg"}`
     document.body.append(link)
     link.click()
     link.remove()
@@ -344,10 +351,10 @@ function FloatingSpectatorShareButtonForLeague({
 
       <GeneratedImagePreviewModal
         open={isOpen}
-        title={shareType === "app" || (!canShareLeague && shareType !== "match") ? "Smash & Lob" : shareType === "match" ? (matchTitle ?? tx("Partido amistoso")) : entityName}
+        title={shareType === "profile" && profile ? profile.displayName : shareType === "app" || (!canShareLeague && shareType !== "match") ? "Smash & Lob" : shareType === "match" ? (matchTitle ?? tx("Partido amistoso")) : entityName}
         description={shareType ? tx(description) : tx("Elige qué quieres compartir.")}
         qrHeading={shareType ? tx(heading) : tx("Compartir")}
-        qrCaption={tx(shareType === "app" ? "Escanea para abrir Smash & Lob" : shareType === "match" ? "Escanea para abrir el partido" : isTournament ? "Escanea para abrir el torneo" : "Escanea para abrir la liga")}
+        qrCaption={tx(shareType === "app" ? "Escanea para abrir Smash & Lob" : shareType === "match" ? "Escanea para abrir el partido" : shareType === "profile" ? "Escanea para abrir el perfil" : isTournament ? "Escanea para abrir el torneo" : "Escanea para abrir la liga")}
         showActions={Boolean(shareType)}
         beforePreview={!shareType ? <div className="space-y-3" role="group" aria-label={tx("Qué quieres compartir")}>
           {options.map((option) => (
@@ -355,13 +362,13 @@ function FloatingSpectatorShareButtonForLeague({
               <span><span className="block font-black">{option.label}</span><span id={`share-${option.type}-description`} className="mt-1 block text-xs leading-5 text-neutral-500">{option.description}</span></span><span aria-hidden="true">›</span>
             </button>
           ))}
-        </div> : shareType === "player" ? <p className="mb-3 text-xs text-neutral-500">{tx("Se renueva el enlace de jugadores; las invitaciones anteriores dejan de ser válidas.")}</p> : null}
+        </div> : shareType === "profile" && profile?.handle ? <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2" data-share-handle><span className="min-w-0 truncate text-sm font-black text-neutral-950">@{profile.handle}</span><button type="button" onClick={() => void copyHandle(profile.handle!)} className="shrink-0 rounded-xl bg-neutral-100 px-3 py-1.5 text-center text-xs font-black text-neutral-900 flex items-center justify-center">{tx("Copiar @usuario")}</button></div> : shareType === "player" ? <p className="mb-3 text-xs text-neutral-500">{tx("Se renueva el enlace de jugadores; las invitaciones anteriores dejan de ser válidas.")}</p> : null}
         previewUrl={qrSvg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}` : null}
         loading={isGenerating}
         error={error}
         errorMessage={tx("No se ha podido generar el código QR.")}
         statusMessage={statusMessage}
-        previewAlt={`${tx(heading)} · ${shareType === "app" ? "Smash & Lob" : shareType === "match" ? tx("Partido amistoso") : entityName}`}
+        previewAlt={`${tx(heading)} · ${shareType === "profile" && profile ? profile.displayName : shareType === "app" ? "Smash & Lob" : shareType === "match" ? tx("Partido amistoso") : entityName}`}
         variant="spectator-qr"
         portalToBody
         busyAction={null}

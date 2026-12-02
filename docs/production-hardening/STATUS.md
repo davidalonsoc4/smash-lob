@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.8 — Compartir perfil con @usuario y flotante con borde (03/12/2026)
+Solo PRE. Tras ver pre.7 en el móvil: el @ junto al nombre no convencía y el flotante se confundía con fondos del color de acento.
+- El perfil global de otra persona vuelve a mostrar solo nombre, posición y Elo (el @ ya no se pinta; tocar el nombre sigue copiándolo).
+- El icono de compartir de arriba ofrece «Compartir perfil» en ese perfil: nombre de la persona, fila compacta con su @usuario y «Copiar @usuario», QR y enlace (`/personal-matches/player/<id>`, que al abrirse aplica la privacidad de siempre). Los datos salen de la misma ficha ya cargada.
+- `FriendFab` pasa a 44 px (el del chat mide 40) y usa el borde de los flotantes de la app (`app-floating-primary-control app-floating-outline`, icono con `getFloatingIconStroke`).
+- Presupuesto de líneas de src de 138700 a 138750. Sin migraciones ni cambios de API.
+
 ## v1.23.0-pre.7 — Botón flotante de amistad en el perfil ajeno (02/12/2026)
 Solo PRE. La opción F1 elegida por el usuario tras ver pre.6 en el móvil: el botón junto al @usuario no convencía.
 - Nuevo `FriendFab`: círculo flotante abajo a la derecha (misma posición que los otros flotantes) en el perfil global de otra persona. Añadir, solicitud enviada (reloj; cancelar con confirmación), solicitud recibida (aceptar/rechazar) y, si ya sois amigos, un tic verde que abre una hoja con «Marcar como favorito» y «Quitar de amigos» (con confirmación).
