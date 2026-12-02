@@ -4106,6 +4106,12 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.22.18 — Nivel en las ligas, perfiles y pantallas al momento (02/12/2026)
+Autorizado por el usuario el 02/12/2026 («Vale, pues lo subimos a producción… si no hay nada a medias, directamente sube»), tras probarlo en PRE como 1.22.18-pre.9 («funciona bastante bien»). Reúne 1.22.17-pre.1 a 1.22.18-pre.9: partidos de temporadas anteriores, nivel y rachas en perfiles de liga, temporadas sin recargar, límite de peticiones compartido, perfiles y demás pantallas con identificador al momento, y arranque en frío con el perfil y las ligas pedidos a la vez que la sesión. La fase secreta (1.22.17) ya estaba en PROD con el mismo contenido.
+- Migración `20261130100000_shared_request_rate_limit.sql` (tabla y función nuevas, sin tocar datos existentes), aplicada en PROD antes de publicar.
+- Se fusionó `main` (v1.22.17) en el código de staging resolviendo solo versión, service worker y changelog a favor de staging; el diff final contra `main` se revisó fichero a fichero (63 ficheros, todos de lo aprobado).
+- Sin variables de entorno nuevas.
+
 ## v1.22.18-pre.9 — Arranque en frío más corto (02/12/2026)
 Solo PRE. Avisado por el usuario con un vídeo: al abrir la app desde una notificación pasaban unos 8-9 s hasta ver el chat.
 - Causa: `AuthGate` no monta el resto hasta leer la sesión, así que el perfil (`/api/account/profile`) y las ligas (`/api/access`) se pedían después de la sesión, en cadena.
@@ -4135,3 +4141,5 @@ Solo PRE. Avisado por el usuario: al tocar un nombre en el detalle de un partido
 - Presupuestos: líneas de src de 137200 a 137300 y componentes cliente de 218 a 219.
 - Quedan igual, y siguen esperando al servidor, las demás rutas con identificador (partido, jornada, chats, partidos y MVP del jugador, torneos).
 - Sin migraciones.
+## v1.22.17 — Fase secreta en una sola pantalla (01/12/2026)
+Autorizado por el usuario el 01/12/2026 («Perfecto, sube eso a PROD. Solo esto»), tras verlo en PRE como 1.22.18-pre.4. Sobre `main` (v1.22.16) van únicamente los dos commits de la pantalla de fase secreta: tarjeta única sin datos repetidos ni scroll, aviso de que ya se puede añadir la Jornada 1 al calendario y los colores del tema, con fecha, hora y lugar legibles en Competition. Sin migraciones ni cambios de API. Lo demás que sigue en `staging` (1.22.17-pre.1 y pre.2, ahora 1.22.18) no se publica.
