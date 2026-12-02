@@ -30,8 +30,9 @@ export function PlayerCardScreen({ userId }: { userId: string }) {
             positionLabel={person ? getPlayerSideAndHandLabel(person.preferredSide, person.dominantHand) : null}
             handle={card?.player.handle ?? null}
             context="global"
+            handleAction={loading ? null : <FriendButton userId={userId} relation={card.relation} canRequest={card.canRequest} compact />}
             trailing={loading ? <RatingSlot /> : (
-              <div className="flex flex-col items-end gap-1.5">
+              <>
                 {card.elo ? (
                   <RatingSlot>
                     <EloChip elo={card.elo} differenceToViewer={card.differenceToViewer}>
@@ -39,8 +40,7 @@ export function PlayerCardScreen({ userId }: { userId: string }) {
                     </EloChip>
                   </RatingSlot>
                 ) : null}
-                <FriendButton userId={userId} relation={card.relation} canRequest={card.canRequest} />
-              </div>
+              </>
             )}
           />
         )}

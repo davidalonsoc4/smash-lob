@@ -4106,6 +4106,11 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.6 — Botón de amistad en la línea del @usuario (02/12/2026)
+Solo PRE. En el perfil global de otra persona, el botón de amistad pasa de la columna del Elo a la línea del @usuario (alternativa A elegida por el usuario). La cabecera mide lo mismo que la propia.
+- `FriendButton` gana la variante `compact` (28 px); `PlayerProfileIdentityCard` gana `handleAction`. Quitar amistad sigue pidiendo confirmación.
+- Sin migraciones ni cambios de API.
+
 ## v1.23.0-pre.5 — @usuario fijo y copiable (02/12/2026)
 Solo PRE. Sin migraciones.
 - El @usuario ya no se puede cambiar: `PUT /api/account/handle` solo lo concede a una cuenta que aún no tiene (condición `handle is null` en la actualización) y responde 403 `handle_locked` si ya lo tiene. Se retira el botón «Cambiar» de Ajustes y el texto de la pantalla inicial deja de prometer cambios. El código de espera de 30 días queda sin uso.
