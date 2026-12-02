@@ -34,7 +34,7 @@ describe("personal matches navigation", () => {
     expect(nav).toContain('label: "Competiciones"')
     expect(nav).toContain("grid-cols-4")
     expect(nav.match(/href: /g)).toHaveLength(4)
-    expect(identity).toContain('tx("Perfil global")')
+    expect(identity).not.toContain('tx("Perfil global")')
     expect(identity).not.toContain("Mis partidos · Perfil global")
     expect(profilePage).toContain("Todos los partidos")
     expect(profilePage).toContain("Partidos de liga")

@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { FormEvent, useCallback, useEffect, useState } from "react"
 import { FriendButton } from "@/components/friends/FriendButton"
+import { FavoriteStar } from "@/components/friends/FriendBadges"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
 import { AppCard } from "@/components/ui/AppCard"
 import { BackButton } from "@/components/ui/BackButton"
@@ -81,7 +82,7 @@ export function FriendsScreen() {
     }
   }
 
-  async function answer(userId: string, action: "accept" | "decline" | "unblock") {
+  async function answer(userId: string, action: "accept" | "decline" | "unblock" | "favorite" | "unfavorite") {
     if (busyId) return
     setBusyId(userId)
     await answerFriend(userId, action)
@@ -125,7 +126,13 @@ export function FriendsScreen() {
               </span>
             )}
           </Section>
-          <Section title={tx("Tus amigos")} people={overview.friends} empty={tx("Todavía no tienes amigos. Busca a alguien por su @usuario.")} />
+          <Section title={tx("Tus amigos")} people={overview.friends} empty={tx("Todavía no tienes amigos. Busca a alguien por su @usuario.")}>
+            {(person) => (
+              <button type="button" disabled={busyId !== null} onClick={() => void answer(person.userId, person.favorite ? "unfavorite" : "favorite")} aria-pressed={person.favorite === true} aria-label={person.favorite ? tx("Quitar de favoritos") : tx("Marcar como favorito")} title={person.favorite ? tx("Quitar de favoritos") : tx("Marcar como favorito")} data-favorite={person.favorite ? "on" : "off"} className="flex h-9 w-9 items-center justify-center rounded-2xl bg-neutral-100 text-center disabled:opacity-60">
+                <FavoriteStar filled={person.favorite === true} className={`h-5 w-5 ${person.favorite ? "text-amber-500" : "text-neutral-500"}`} />
+              </button>
+            )}
+          </Section>
           <Section title={tx("Solicitudes enviadas")} people={overview.outgoing} />
           <Section title={tx("Bloqueados")} people={overview.blocked}>
             {(person) => <button type="button" disabled={busyId !== null} onClick={() => void answer(person.userId, "unblock")} className={small}>{tx("Desbloquear")}</button>}

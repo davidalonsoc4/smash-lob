@@ -59,6 +59,8 @@ export type PersonalMatchPerson = {
   sourceLeagueNames: string[]
   isSelf: boolean
   isFriend?: boolean
+  isFavorite?: boolean
+  handle?: string | null
 }
 
 export type PersonalMatchParticipantDraft = {

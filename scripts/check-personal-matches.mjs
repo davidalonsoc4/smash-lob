@@ -248,7 +248,7 @@ assert(personalNav.includes('root.dataset.bottomNavVisible = "true"'), "La NAVBA
 assert(personalNav.includes('paddingBottom: "env(safe-area-inset-bottom)"'), "La NAVBAR personal debe respetar el safe area inferior")
 assert(appShell.includes('href={`/settings?returnTo=${encodeURIComponent(pathname)}`}'), "Ajustes debe conservar la ruta personal de origen")
 assert(appShell.includes("const isSettingsRoute ="), "El shell debe tratar Ajustes como contexto neutral")
-assert(personalProfilePage.includes('context="global"') && profileIdentityCard.includes('tx("Perfil global")'), "Debe existir un perfil global dentro de Mis partidos")
+assert(personalProfilePage.includes('context="global"') && profileIdentityCard.includes('context === "global"'), "Debe existir un perfil global dentro de Mis partidos")
 assert(personalProfilePage.includes("<PersonalProfileView") && profileViewBody.includes("filterPersonalProfileMatches(items") && profileViewBody.includes("Todos los partidos") && profileViewBody.includes("Partidos de liga"), "El perfil global debe filtrar por origen")
 assert(profileViewBody.includes("Todas las ligas") && profileViewBody.includes("Todas las temporadas"), "El perfil global debe filtrar por liga y temporada")
 assert(personalProfileStats.includes("filterPersonalProfileMatches") && personalProfileStats.includes("getPersonalProfileStats"), "Las estadísticas globales deben calcularse desde el historial personal")

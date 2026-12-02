@@ -13,6 +13,8 @@ import { STREAK_MIN_MATCHES, type PlayerRating, type RatingSummary } from "@/lib
 type PlayerProfileIdentityCardProps = {
   player: { displayName: string; avatarUrl: string | null }
   positionLabel?: string | null
+  /** @username shown under the name (global profile). */
+  handle?: string | null
   context: "global" | "league"
   leagueName?: string
   contextDetails?: ReactNode
@@ -23,29 +25,34 @@ type PlayerProfileIdentityCardProps = {
 export function PlayerProfileIdentityCard({
   player,
   positionLabel,
+  handle,
   context,
   leagueName,
   contextDetails,
   trailing,
 }: PlayerProfileIdentityCardProps) {
   const { tx } = useI18n()
-  const contextLabel = context === "global" ? tx("Perfil global") : leagueName ?? tx("Liga")
+  // The global profile needs no title; a league profile says which league it is.
+  const contextLabel = context === "global" ? null : leagueName ?? tx("Liga")
 
   return (
     <div data-profile-identity={context} className="min-w-0">
       <div className="flex min-w-0 items-center gap-3">
         <PlayerAvatar player={player} size="md" previewable />
         <div className="min-w-0 flex-1">
-          <p className="type-caption truncate font-black uppercase tracking-[0.14em] text-neutral-500">
-            {contextLabel}
-          </p>
+          {contextLabel ? (
+            <p className="type-caption truncate font-black uppercase tracking-[0.14em] text-neutral-500">
+              {contextLabel}
+            </p>
+          ) : null}
           <h1 className="type-player-name-hero break-words">{player.displayName}</h1>
-          {contextDetails ? <div className="mt-0.5 min-w-0">{contextDetails}</div> : null}
+          {handle ? <p className="mt-0.5 truncate text-sm font-black text-neutral-600" data-card-handle>@{handle}</p> : null}
           {positionLabel ? (
             <p className="mt-1 type-caption font-bold text-neutral-500">
               {positionLabel}
             </p>
           ) : null}
+          {contextDetails ? <div className="mt-1 min-w-0">{contextDetails}</div> : null}
         </div>
         {trailing ? <div className="shrink-0 self-start">{trailing}</div> : null}
       </div>

@@ -36,6 +36,13 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
       if (result.error) return NextResponse.json({ error: "friend_update_failed" }, { status: 500 })
       return NextResponse.json({ relation: body.action === "accept" ? "friend" : "none" })
     }
+    if (body?.action === "favorite" || body?.action === "unfavorite") {
+      if ((await loadRelation(supabase, user.id, other)) !== "friend") return NextResponse.json({ error: "not_friends" }, { status: 404 })
+      const favorite = body.action === "favorite"
+      const result = await supabase.from("friendships").update(user.id === low ? { favorite_low: favorite } : { favorite_high: favorite }).eq("user_low", low).eq("user_high", high).eq("status", "accepted")
+      if (result.error) return NextResponse.json({ error: "friend_update_failed" }, { status: 500 })
+      return NextResponse.json({ relation: "friend", favorite })
+    }
     if (body?.action === "block") {
       const target = await supabase.from("app_users").select("id").eq("id", other).maybeSingle()
       if (target.error || !target.data) return NextResponse.json({ error: "not_found" }, { status: 404 })

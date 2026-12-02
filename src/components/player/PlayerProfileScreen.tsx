@@ -230,18 +230,18 @@ export function PlayerProfileScreen({ playerIdOrSlug, mode }: PlayerProfileScree
         {isSelf ? (
           <PlayerProfileIdentityCard player={{ displayName: player.displayName, avatarUrl: player.avatarUrl ?? null }} positionLabel={playerPositionLabel} context="league" leagueName={activeLeague.name} contextDetails={<SeasonContextLineSelector leagueId={activeLeague.id} season={activeSeason} seasons={seasons} onChange={setSelectedScopeId} />} trailing={<PersonalRatingChip />} />
         ) : (
-          <div className="flex items-start gap-3">
+          <div className="flex items-center gap-3">
             <PlayerAvatar player={player} size="md" previewable />
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <h1 className="type-page-title league-profile-name min-w-0 w-full break-words text-2xl font-black tracking-tight">{player.displayName}</h1>
                 {showSeasonSelector && visibleSeasonScopes.length > 1 ? <PlayerSeasonScopeSelector inline title={t.playerProfile.scopeSelectorTitle} description={t.playerProfile.scopeSelectorDescription} value={selectedScope.id} scopes={visibleSeasonScopes} onChange={setSelectedScopeId} /> : null}
               </div>
-              <SeasonContextLine seasonName={latestSeason.name} statusLabel={seasonStatusLabel} className="mt-0.5" />
               {playerPositionLabel ? <p className="mt-0.5 type-caption font-bold text-neutral-500">{playerPositionLabel}</p> : null}
+              <SeasonContextLine seasonName={latestSeason.name} statusLabel={seasonStatusLabel} className="mt-0.5" />
             </div>
             {hasLevel || canBefriend ? (
-              <div className="flex shrink-0 flex-col items-end gap-1.5 self-start">
+              <div className="flex shrink-0 flex-col items-end gap-1.5">
                 {hasLevel ? <LeaguePlayerRatingChip leagueId={activeLeague.id} playerId={player.id} /> : null}
                 {canBefriend && player.userId ? <FriendButton userId={player.userId} /> : null}
               </div>

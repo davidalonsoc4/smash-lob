@@ -28,6 +28,7 @@ export function PlayerCardScreen({ userId }: { userId: string }) {
           <PlayerProfileIdentityCard
             player={{ displayName: person?.displayName ?? tx("Jugador"), avatarUrl: person?.avatarUrl ?? null }}
             positionLabel={person ? getPlayerSideAndHandLabel(person.preferredSide, person.dominantHand) : null}
+            handle={card?.player.handle ?? null}
             context="global"
             trailing={loading ? <RatingSlot /> : (
               <div className="flex flex-col items-end gap-1.5">
@@ -44,7 +45,6 @@ export function PlayerCardScreen({ userId }: { userId: string }) {
           />
         )}
       </header>
-      {card?.player.handle ? <p className="px-1 text-sm font-black text-neutral-600" data-card-handle>@{card.player.handle}</p> : null}
       {card === null ? (
         <AppCard><p className="text-sm font-bold text-red-700">{tx("No se ha podido abrir este perfil.")}</p></AppCard>
       ) : (

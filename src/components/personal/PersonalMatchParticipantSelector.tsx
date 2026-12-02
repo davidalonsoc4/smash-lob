@@ -2,6 +2,8 @@
 
 import { useMemo, useRef, useState } from "react"
 import { useI18n } from "@/i18n/I18nProvider"
+import { FriendBadges } from "@/components/friends/FriendBadges"
+import { filterPickerPeople } from "@/lib/personalMatchPeople"
 import { FloatingDialog, DialogCloseButton } from "@/components/ui/FloatingDialog"
 import type {
   PersonalMatchParticipantDraft,
@@ -32,18 +34,8 @@ export function PersonalMatchParticipantSelector({
   const selectedPerson = participant.personKey
     ? people.find((person) => person.key === participant.personKey) ?? null
     : null
-  const filteredPeople = useMemo(() => {
-    const cleanQuery = query.trim().toLocaleLowerCase("es-ES")
-    return people
-      .filter((person) => !person.isSelf)
-      .filter((person) => {
-        if (!cleanQuery) return true
-        return [person.displayName, ...person.sourceLeagueNames]
-          .join(" ")
-          .toLocaleLowerCase("es-ES")
-          .includes(cleanQuery)
-      })
-  }, [people, query])
+  const filteredPeople = useMemo(() => filterPickerPeople(people, query), [people, query])
+  const showingFavorites = !query.trim() && people.some((person) => person.isFavorite && !person.isSelf)
 
   function closePicker() {
     setIsOpen(false)
@@ -173,6 +165,7 @@ export function PersonalMatchParticipantSelector({
                         >{tx("Introducir nombre manualmente")}</span>
                       </button>
 
+                      {showingFavorites ? <p className="px-1 pt-1 type-caption font-semibold text-neutral-500">{tx("Tus favoritos. Escribe para buscar entre todos.")}</p> : null}
                       {filteredPeople.map((person) => {
                         const unavailable =
                           usedKeys.has(person.key) &&
@@ -197,17 +190,18 @@ export function PersonalMatchParticipantSelector({
                                 : "border-neutral-200 bg-white text-neutral-900 active:bg-neutral-100"
                             }`}
                           >
-                            <span className="block truncate text-xs font-black">
-                              {person.displayName}
+                            <span className="flex items-center gap-1.5 truncate text-xs font-black">
+                              <span className="truncate">{person.displayName}</span>
+                              <FriendBadges isFriend={person.isFriend} isFavorite={person.isFavorite} />
                             </span>
                             <span
                               className={`mt-0.5 block truncate type-caption font-semibold ${
                                 selected ? "text-neutral-300" : "text-neutral-500"
                               }`}
                             >
-                              {person.sourceLeagueNames.length > 0
+                              {[person.handle ? `@${person.handle}` : null, person.sourceLeagueNames.length > 0
                                 ? person.sourceLeagueNames.join(" · ")
-                                : person.isFriend ? tx("Amigo") : tx("Jugador conocido")}
+                                : person.isFriend ? tx("Amigo") : tx("Jugador conocido")].filter(Boolean).join(" · ")}
                               {unavailable ? " · Ya seleccionado" : ""}
                             </span>
                           </button>

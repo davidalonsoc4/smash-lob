@@ -23,7 +23,7 @@ import {
   sortPersonalMatchParticipants,
 } from "@/lib/personalMatches"
 import { deduplicatePersonalMatchPeople } from "@/lib/personalMatchPeople"
-import { loadFriendIds, loadPeople } from "@/lib/serverFriends"
+import { loadFavoriteIds, loadFriendIds, loadPeople } from "@/lib/serverFriends"
 import { canManagePersonalMatch } from "@/lib/personalMatchPermissions"
 import {
   normalizeDominantHand,
@@ -150,21 +150,25 @@ function normalizePersonalStatus(value: unknown, sets: PersonalMatchSet[]): Pers
 export async function loadAccessiblePersonalMatchPeople(
   actor: AuthenticatedAppUser,
 ): Promise<PersonalMatchPersonRecord[]> {
-  const [leaguePeople, friendIds] = await Promise.all([
+  const [leaguePeople, friendIds, favoriteIds] = await Promise.all([
     loadLeaguePersonalMatchPeople(actor),
     loadFriendIds(actor.supabase, actor.user.id),
+    loadFavoriteIds(actor.supabase, actor.user.id),
   ])
-  if (friendIds.length === 0) return leaguePeople
-
   const friendSet = new Set(friendIds)
   const known = new Set(leaguePeople.map((person) => person.userId).filter(Boolean))
   const missing = friendIds.filter((id) => !known.has(id))
-  const profiles = await loadPeople(actor.supabase, missing)
-  const people = leaguePeople.map((person) => (person.userId && friendSet.has(person.userId) ? { ...person, isFriend: true } : person))
+  // The @username of everyone listed, so the picker can search by it. League mates and friends are already visible to the person.
+  const knownIds = leaguePeople.flatMap((person) => (person.userId ? [person.userId] : []))
+  const profiles = await loadPeople(actor.supabase, [...knownIds, ...missing])
+  const people = leaguePeople.map((person) => {
+    const friend = Boolean(person.userId && friendSet.has(person.userId))
+    return { ...person, handle: person.userId ? profiles.get(person.userId)?.handle ?? null : null, isFriend: friend, isFavorite: friend && favoriteIds.has(person.userId ?? "") }
+  })
   for (const id of missing) {
     const profile = profiles.get(id)
     if (!profile) continue
-    people.push({ key: `user:${id}`, displayName: profile.displayName, avatarUrl: profile.avatarUrl, sourceLeagueNames: [], isSelf: false, isFriend: true, userId: id, sourcePlayerId: null })
+    people.push({ key: `user:${id}`, displayName: profile.displayName, avatarUrl: profile.avatarUrl, sourceLeagueNames: [], isSelf: false, isFriend: true, isFavorite: favoriteIds.has(id), handle: profile.handle, userId: id, sourcePlayerId: null })
   }
   return people.sort((left, right) => {
     if (left.isSelf !== right.isSelf) return left.isSelf ? -1 : 1
@@ -319,6 +323,8 @@ export function publicPersonalMatchPeople(people: PersonalMatchPersonRecord[]) {
     sourceLeagueNames: person.sourceLeagueNames,
     isSelf: person.isSelf,
     isFriend: person.isFriend === true,
+    isFavorite: person.isFavorite === true,
+    handle: person.handle ?? null,
   }))
 }
 

@@ -37,6 +37,13 @@ export async function loadFriendIds(db: Db, me: string): Promise<string[]> {
   return (data ?? []).map((row) => String(row.user_low === me ? row.user_high : row.user_low))
 }
 
+// Friends the person marked as favourite (only their own marks count).
+export async function loadFavoriteIds(db: Db, me: string): Promise<Set<string>> {
+  const { data, error } = await db.from("friendships").select("user_low,user_high,favorite_low,favorite_high").eq("status", "accepted").or(`user_low.eq.${me},user_high.eq.${me}`)
+  if (error) throw new Error("friend_list_failed")
+  return new Set((data ?? []).filter((row) => (row.user_low === me ? row.favorite_low : row.favorite_high) === true).map((row) => String(row.user_low === me ? row.user_high : row.user_low)))
+}
+
 export async function loadPrivacy(db: Db, userId: string): Promise<AccountPrivacy | null> {
   const { data, error } = await db.from("app_users").select(PRIVACY_COLUMNS).eq("id", userId).maybeSingle()
   if (error) throw new Error("privacy_lookup_failed")

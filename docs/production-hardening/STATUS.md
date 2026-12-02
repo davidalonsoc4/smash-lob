@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.4 — Favoritos y cabeceras de perfil (02/12/2026)
+Solo PRE.
+- Migración `20261202150000_friend_favorites.sql` (aplicada en PRE; **pendiente en PROD tras las anteriores**): `favorite_low` y `favorite_high` en `friendships`, una marca por lado; solo cuenta la propia.
+- `PATCH /api/friends/[userId]` admite `favorite` y `unfavorite` (solo entre amigos). Estrella en la lista de Amigos.
+- Selector de jugadores del amistoso: marca de amigo (y estrella si es favorito) junto al nombre, @usuario en la segunda línea; vacío muestra los favoritos (todos si no hay); escribir busca entre todos por nombre, liga o @usuario (con @ solo usuarios).
+- Perfil global sin el rótulo «Perfil global»: nombre, @usuario y posición. Perfil de liga: avatar y bloque centrados en altura, y posición antes que la temporada.
+
 ## v1.23.0-pre.3 — Ajustes tras la primera prueba (02/12/2026)
 Solo PRE.
 - Migración `20261202130000_privacy_open_by_default.sql` (aplicada en PRE; **pendiente en PROD tras las dos anteriores**): la privacidad por defecto pasa a «todos» en nivel, amistosos, partidos de liga y ligas; las filas aún sin tocar se abren. Encontrar por @ y recibir solicitudes ya eran abiertos.

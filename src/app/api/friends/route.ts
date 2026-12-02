@@ -15,16 +15,16 @@ export async function GET() {
   const { supabase, user } = authResult.actor
   try {
     const [pairs, blocks] = await Promise.all([
-      supabase.from("friendships").select("user_low,user_high,requested_by,status,created_at").or(`user_low.eq.${user.id},user_high.eq.${user.id}`),
+      supabase.from("friendships").select("user_low,user_high,requested_by,status,created_at,favorite_low,favorite_high").or(`user_low.eq.${user.id},user_high.eq.${user.id}`),
       supabase.from("user_blocks").select("blocked_id").eq("blocker_id", user.id),
     ])
     if (pairs.error || blocks.error) return NextResponse.json({ error: "friends_lookup_failed" }, { status: 500 })
-    const rows = (pairs.data ?? []).map((row) => ({ other: String(row.user_low === user.id ? row.user_high : row.user_low), requestedByMe: row.requested_by === user.id, status: String(row.status) }))
+    const rows = (pairs.data ?? []).map((row) => ({ other: String(row.user_low === user.id ? row.user_high : row.user_low), requestedByMe: row.requested_by === user.id, status: String(row.status), favorite: (row.user_low === user.id ? row.favorite_low : row.favorite_high) === true }))
     const blockedIds = (blocks.data ?? []).map((row) => String(row.blocked_id))
     const people = await loadPeople(supabase, [...rows.map((row) => row.other), ...blockedIds])
     const pick = (predicate: (row: (typeof rows)[number]) => boolean) => rows.filter(predicate).flatMap((row) => { const person = people.get(row.other); return person ? [person] : [] })
     return NextResponse.json({
-      friends: pick((row) => row.status === "accepted"),
+      friends: rows.filter((row) => row.status === "accepted").flatMap((row) => { const person = people.get(row.other); return person ? [{ ...person, favorite: row.favorite }] : [] }),
       incoming: pick((row) => row.status === "pending" && !row.requestedByMe),
       outgoing: pick((row) => row.status === "pending" && row.requestedByMe),
       blocked: blockedIds.flatMap((id) => { const person = people.get(id); return person ? [person] : [] }),

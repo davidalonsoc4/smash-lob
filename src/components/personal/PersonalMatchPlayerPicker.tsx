@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react"
 import { useI18n } from "@/i18n/I18nProvider"
+import { FriendBadges } from "@/components/friends/FriendBadges"
+import { filterPickerPeople } from "@/lib/personalMatchPeople"
 import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialog"
 import type { PersonalMatchPerson } from "@/lib/personalMatches"
 
@@ -21,10 +23,8 @@ export function PersonalMatchPlayerPicker({ open, playerName, people, usedKeys, 
   const [query, setQuery] = useState("")
   const [choice, setChoice] = useState<string | "manual" | null>(null)
   const [manualName, setManualName] = useState("")
-  const filtered = useMemo(() => {
-    const clean = query.trim().toLocaleLowerCase("es-ES")
-    return people.filter((person) => !person.isSelf && (!clean || [person.displayName, ...person.sourceLeagueNames].join(" ").toLocaleLowerCase("es-ES").includes(clean)))
-  }, [people, query])
+  const filtered = useMemo(() => filterPickerPeople(people, query), [people, query])
+  const showingFavorites = !query.trim() && people.some((person) => person.isFavorite && !person.isSelf)
   const picked = choice && choice !== "manual" ? people.find((person) => person.key === choice) ?? null : null
   const canConfirm = !saving && (choice === "manual" ? manualName.trim().length >= 2 : Boolean(picked))
   const confirm = () => {
@@ -44,7 +44,7 @@ export function PersonalMatchPlayerPicker({ open, playerName, people, usedKeys, 
         </div>
         <div className="mt-2 flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50 px-2.5 focus-within:border-neutral-400">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-neutral-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tx("Buscar jugador o liga...")} aria-label={tx("Buscar jugador")} className="min-w-0 flex-1 border-0 bg-transparent px-0 py-2.5 text-sm font-semibold outline-none" />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tx("Buscar jugador, liga o @usuario...")} aria-label={tx("Buscar jugador")} className="min-w-0 flex-1 border-0 bg-transparent px-0 py-2.5 text-sm font-semibold outline-none" />
         </div>
       </div>
 
@@ -54,14 +54,15 @@ export function PersonalMatchPlayerPicker({ open, playerName, people, usedKeys, 
           <span className={`mt-0.5 block type-caption font-semibold ${choice === "manual" ? "text-neutral-300" : "text-neutral-500"}`}>{tx("Introducir nombre manualmente")}</span>
         </button>
         {choice === "manual" ? <input autoFocus value={manualName} onChange={(event) => setManualName(event.target.value.slice(0, 60))} placeholder={tx("Nombre del jugador")} aria-label={tx("Nombre del jugador")} className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-semibold outline-none focus:border-neutral-400" /> : null}
+        {showingFavorites ? <p className="px-1 pt-1 type-caption font-semibold text-neutral-500">{tx("Tus favoritos. Escribe para buscar entre todos.")}</p> : null}
         {filtered.map((person) => {
           const unavailable = usedKeys.has(person.key)
           const selected = choice === person.key
           return (
             <button key={person.key} type="button" disabled={unavailable} onClick={() => setChoice(person.key)} className={`w-full rounded-lg border px-2.5 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-40 ${selected ? "border-neutral-950 bg-neutral-950 text-white" : "border-neutral-200 bg-white text-neutral-900 active:bg-neutral-100"}`}>
-              <span className="block truncate text-xs font-black">{person.displayName}</span>
+              <span className="flex items-center gap-1.5 truncate text-xs font-black"><span className="truncate">{person.displayName}</span><FriendBadges isFriend={person.isFriend} isFavorite={person.isFavorite} /></span>
               <span className={`mt-0.5 block truncate type-caption font-semibold ${selected ? "text-neutral-300" : "text-neutral-500"}`}>
-                {person.sourceLeagueNames.length > 0 ? person.sourceLeagueNames.join(" · ") : person.isFriend ? tx("Amigo") : tx("Jugador conocido")}{unavailable ? ` · ${tx("Ya está en el partido")}` : ""}
+                {[person.handle ? `@${person.handle}` : null, person.sourceLeagueNames.length > 0 ? person.sourceLeagueNames.join(" · ") : person.isFriend ? tx("Amigo") : tx("Jugador conocido")].filter(Boolean).join(" · ")}{unavailable ? ` · ${tx("Ya está en el partido")}` : ""}
               </span>
             </button>
           )

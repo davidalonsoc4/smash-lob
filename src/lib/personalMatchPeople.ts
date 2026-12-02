@@ -50,3 +50,19 @@ export function deduplicatePersonalMatchPeople<
 
   return copies.filter((_, index) => !absorbedIndexes.has(index))
 }
+
+// What the player picker lists. With nothing typed it starts with the favourite friends (everyone if there are none);
+// typing searches everyone by name, league or @username (a leading @ looks only at usernames).
+export function filterPickerPeople<T extends PersonalMatchPerson>(people: T[], query: string): T[] {
+  const others = people.filter((person) => !person.isSelf)
+  const clean = query.trim().toLocaleLowerCase("es-ES")
+  if (!clean) {
+    const favorites = others.filter((person) => person.isFavorite)
+    return favorites.length > 0 ? favorites : others
+  }
+  if (clean.startsWith("@")) {
+    const handle = clean.replace(/^@+/, "")
+    return others.filter((person) => Boolean(person.handle) && person.handle!.includes(handle))
+  }
+  return others.filter((person) => [person.displayName, person.handle ?? "", ...person.sourceLeagueNames].join(" ").toLocaleLowerCase("es-ES").includes(clean))
+}
