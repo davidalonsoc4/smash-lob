@@ -49,8 +49,11 @@ type ReservationInput = {
   amount: string
 }
 
-function getPlayerName(playerId: string, players: PlayerProfile[], departed?: { id: string; name: string }) {
-  return players.find((player) => player.id === playerId)?.displayName ?? (departed?.id === playerId ? departed.name : playerId)
+// Someone who left the match is not in the list of players: their name (and @username, to find them) travels in the transfers.
+function getPlayerName(playerId: string, players: PlayerProfile[], departed?: { id: string; name: string; handle?: string | null }) {
+  const player = players.find((item) => item.id === playerId)
+  if (player) return player.displayName
+  return departed?.id === playerId ? `${departed.name}${departed.handle ? ` (@${departed.handle})` : ""}` : playerId
 }
 
 function getInitialReservationInputs({
@@ -292,11 +295,12 @@ export function CourtBookingPanel({
   const paymentSummary = getBookingPaymentSummary(booking, currentUserId, participantIds.includes(currentUserId))
   const paymentTone = paymentSummary.state === "pay" || paymentSummary.state === "both" || paymentSummary.state === "receive" ? "blue" : paymentSummary.state === "settled" || paymentSummary.state === "personal-settled" ? "green" : "neutral"
   const paymentLabel = paymentSummary.state === "incomplete" ? tx("Por completar") : paymentSummary.state === "pay" ? `${tx("Pendiente de pagar")} · ${formatMoney(paymentSummary.toPay)}` : paymentSummary.state === "receive" ? `${tx("Pendiente de cobrar")} · ${formatMoney(paymentSummary.toReceive)}` : paymentSummary.state === "both" ? `${tx("Pagar")} ${formatMoney(paymentSummary.toPay)} · ${tx("Cobrar")} ${formatMoney(paymentSummary.toReceive)}` : paymentSummary.state === "settled" ? tx("Todo saldado") : paymentSummary.state === "personal-settled" ? tx("Tu parte saldada") : tx("Pagos pendientes")
+  const departedById = new Map(booking.transfers.flatMap((transfer) => (transfer.departed ? [[transfer.departed.id, transfer.departed] as const] : [])))
   const savedPayerNames = booking.reservations
-    .map((reservation) => getPlayerName(reservation.playerId, players))
+    .map((reservation) => getPlayerName(reservation.playerId, players, departedById.get(reservation.playerId)))
     .join(", ")
   const savedBallBuyerName = effectiveBallPurchases[0]
-    ? getPlayerName(effectiveBallPurchases[0].playerId, players)
+    ? getPlayerName(effectiveBallPurchases[0].playerId, players, departedById.get(effectiveBallPurchases[0].playerId))
     : ""
   const payerSummary = getPayerSummary(selectedPayerIds, players)
   const ballBuyerSummary = getPayerSummary(

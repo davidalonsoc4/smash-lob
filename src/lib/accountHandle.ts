@@ -7,7 +7,7 @@ export const HANDLE_CHANGE_COOLDOWN_DAYS = 30
 const RESERVED_HANDLES = new Set([
   "admin", "administrador", "administrator", "superadmin", "superusuario", "superuser", "root", "system", "sistema",
   "soporte", "support", "ayuda", "help", "moderador", "moderator", "mod", "staff", "oficial", "official", "equipo", "team",
-  "smash", "lob", "smashlob", "smash_lob", "smashandlob", "smash_and_lob", "smashylob", "davo_wololo", "app", "api", "www", "web",
+  "smash", "lob", "smashlob", "smash_lob", "smashandlob", "smash_and_lob", "smashylob", "davo_wololo", "davidalonsoc4", "davidalonsoc", "app", "api", "www", "web",
   "null", "undefined", "anonimo", "anonymous", "jugador", "player", "usuario", "user", "creador", "creator", "liga", "league",
 ])
 

@@ -1,7 +1,9 @@
 import "server-only"
 
 import type { CourtBooking, CourtBookingReservation } from "@/context/MatchDataProvider"
-import { buildCourtBooking, handOverPayments, getEmptyCourtBooking, normalizeCourtBooking, refundsForDeparted } from "@/lib/courtBooking"
+import { buildCourtBooking, departedPayersOf, handOverPayments, getEmptyCourtBooking, normalizeCourtBooking, refundsForDeparted } from "@/lib/courtBooking"
+import { loadPeople } from "@/lib/serverFriends"
+import { getParticipantPersonKey } from "@/lib/serverPersonalMatches"
 import type { AuthenticatedAppUser } from "@/lib/serverAuth"
 
 type PersonalMatchBookingAccess = {
@@ -132,10 +134,15 @@ export async function savePersonalMatchBooking(
 // After the people of a friendly change, the money follows the people: the ones who stay keep what they paid and
 // owe their share, and whoever replaces a person who had paid takes over that payment (the share is split again
 // between the current players, so the debts move from one person to another). Returns what the editor should know.
+// What to do with what a person who leaves had paid: hand it over to one of the players (by person key), or keep the
+// debt with them (they stay as the one who paid and the current players owe them their share).
+export type PayerChoice = { mode: "keep" } | { mode: "transfer"; toPersonKey: string }
+
 export async function rebalancePersonalMatchBooking(
   actor: AuthenticatedAppUser,
   matchId: string,
   change: { removed: Array<{ id: string; displayName: string; userId?: string | null }>; added: Array<{ id: string; displayName: string }> },
+  payerChoice?: PayerChoice,
 ): Promise<string[]> {
   if (!change.removed.length && !change.added.length) return []
   const [bookingResult, participantsResult] = await Promise.all([
@@ -144,7 +151,7 @@ export async function rebalancePersonalMatchBooking(
       .select("is_reserved,booking_reservations,booking_transfers,booking_updated_at")
       .eq("match_id", matchId)
       .maybeSingle(),
-    actor.supabase.from("personal_match_participants").select("id").eq("match_id", matchId),
+    actor.supabase.from("personal_match_participants").select("id,user_id,source_player_id,display_name").eq("match_id", matchId),
   ])
   if (bookingResult.error || participantsResult.error) throw new Error("personal_match_booking_lookup_failed")
   if (!bookingResult.data) return []
@@ -160,16 +167,41 @@ export async function rebalancePersonalMatchBooking(
   })
   if (current.reservations.length + current.ballPurchases.length === 0) return []
 
-  const reservations = handOverPayments(current.reservations, change.removed, change.added)
-  const ballPurchases = handOverPayments(current.ballPurchases, change.removed, change.added)
+  const participantRows = participantsResult.data ?? []
+  const participantIds = participantRows.map((participant) => String(participant.id))
+  const payerIds = new Set([...current.reservations, ...current.ballPurchases].map((payment) => payment.playerId))
+  const removedPayers = change.removed.filter((person) => payerIds.has(person.id))
+  const kept = new Set(payerChoice?.mode === "keep" ? removedPayers.map((person) => person.id) : [])
+  const chosen = new Map<string, { id: string; displayName: string }>()
+  if (payerChoice?.mode === "transfer") {
+    const target = participantRows.find((row) => getParticipantPersonKey({ userId: row.user_id, sourcePlayerId: row.source_player_id, displayName: row.display_name }) === payerChoice.toPersonKey)
+    if (target) removedPayers.forEach((person) => chosen.set(person.id, { id: String(target.id), displayName: target.display_name }))
+  }
+
+  const handedOver = change.removed.filter((person) => !kept.has(person.id))
+  const reservations = handOverPayments(current.reservations, handedOver, change.added, chosen)
+  const ballPurchases = handOverPayments(current.ballPurchases, handedOver, change.added, chosen)
   const notes = [...reservations.notes, ...ballPurchases.notes]
 
-  const participantIds = (participantsResult.data ?? []).map((participant) => String(participant.id))
+  // Whoever paid and leaves can keep being the creditor: their payment stays, with their name and @username so the
+  // newcomer knows who to pay.
+  const keptPeople = removedPayers.filter((person) => kept.has(person.id))
+  const people = keptPeople.some((person) => person.userId) ? await loadPeople(actor.supabase, keptPeople.flatMap((person) => (person.userId ? [person.userId] : []))) : new Map()
+  const departedPayers = [
+    ...departedPayersOf(current, participantIds),
+    ...keptPeople.map((person) => ({ id: person.id, name: person.displayName, userId: person.userId ?? null, ...(person.userId && people.get(person.userId)?.handle ? { handle: people.get(person.userId)!.handle! } : {}) })),
+  ]
+  keptPeople.forEach((person) => {
+    const handle = person.userId ? people.get(person.userId)?.handle : null
+    notes.push(`${person.displayName}${handle ? ` (@${handle})` : ""} sigue figurando como quien pagó: los jugadores actuales le deben su parte.`)
+  })
+
   const built = buildCourtBooking({
     participantIds,
     reservations: reservations.payments,
     ballPurchases: ballPurchases.payments,
     previousTransfers: current.transfers,
+    departedPayers,
   })
   // Whoever leaves after paying gets their money back from whoever collected it; the newcomer owes it again.
   const { refunds, notes: refundNotes } = refundsForDeparted(current.transfers, change.removed, new Set(participantIds))

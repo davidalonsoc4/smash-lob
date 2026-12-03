@@ -16,7 +16,7 @@ describe("@username rules", () => {
   })
 
   it("reserves names that could pass for the app or its team", () => {
-    for (const reserved of ["admin", "soporte", "smashandlob", "superadmin", "davo_wololo"]) expect(handleProblem(reserved)).toBe("reserved_handle")
+    for (const reserved of ["admin", "soporte", "smashandlob", "superadmin", "davo_wololo", "davidalonsoc4", "davidalonsoc"]) expect(handleProblem(reserved)).toBe("reserved_handle")
   })
 
   it("proposes a valid handle from the name, without accents", () => {

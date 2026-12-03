@@ -25,6 +25,19 @@ function normalizeAmount(value: number) {
   return roundMoney(value)
 }
 
+export type DepartedPerson = NonNullable<CourtBookingTransfer["departed"]>
+
+/** People who paid part of the booking and are no longer in the match (their identity travels in the transfers they are owed). */
+export function departedPayersOf(booking: CourtBooking, participantIds: ReadonlyArray<string>): DepartedPerson[] {
+  const payers = new Set([...booking.reservations, ...booking.ballPurchases].map((payment) => payment.playerId))
+  const playing = new Set(participantIds)
+  const found = new Map<string, DepartedPerson>()
+  for (const transfer of booking.transfers) {
+    if (transfer.departed && payers.has(transfer.departed.id) && !playing.has(transfer.departed.id)) found.set(transfer.departed.id, transfer.departed)
+  }
+  return [...found.values()]
+}
+
 export function getEmptyCourtBooking(): CourtBooking {
   return {
     isReserved: false,
@@ -37,9 +50,9 @@ export function getEmptyCourtBooking(): CourtBooking {
 
 export function normalizeDeparted(value: unknown): CourtBookingTransfer["departed"] | null {
   if (!value || typeof value !== "object") return null
-  const candidate = value as { id?: unknown; name?: unknown; userId?: unknown }
+  const candidate = value as { id?: unknown; name?: unknown; userId?: unknown; handle?: unknown }
   if (typeof candidate.id !== "string" || !candidate.id) return null
-  return { id: candidate.id, name: typeof candidate.name === "string" && candidate.name ? candidate.name : "Jugador", userId: typeof candidate.userId === "string" ? candidate.userId : null }
+  return { id: candidate.id, name: typeof candidate.name === "string" && candidate.name ? candidate.name : "Jugador", userId: typeof candidate.userId === "string" ? candidate.userId : null, ...(typeof candidate.handle === "string" && candidate.handle ? { handle: candidate.handle } : {}) }
 }
 
 export function normalizeCourtBooking(value: Partial<CourtBooking> | null | undefined): CourtBooking {
@@ -105,13 +118,17 @@ export function buildCourtBooking({
   reservations,
   ballPurchases = [],
   previousTransfers = [],
+  departedPayers = [],
 }: {
   participantIds: string[]
   reservations: CourtBookingReservation[]
   ballPurchases?: CourtBookingReservation[]
   previousTransfers?: CourtBookingTransfer[]
+  /** People who paid and then left the match: they keep what they paid and the current players owe them their share. */
+  departedPayers?: DepartedPerson[]
 }): CourtBooking {
   const uniqueParticipantIds = Array.from(new Set(participantIds))
+  const departedById = new Map(departedPayers.filter((person) => !uniqueParticipantIds.includes(person.id)).map((person) => [person.id, person]))
   const cleanPayments = (payments: CourtBookingReservation[]) =>
     payments
       .map((payment) => ({
@@ -120,7 +137,7 @@ export function buildCourtBooking({
       }))
       .filter(
         (payment) =>
-          uniqueParticipantIds.includes(payment.playerId) && payment.amount > 0
+          (uniqueParticipantIds.includes(payment.playerId) || departedById.has(payment.playerId)) && payment.amount > 0
       )
   const cleanReservations = cleanPayments(reservations)
   const cleanBallPurchases = cleanPayments(ballPurchases)
@@ -137,6 +154,7 @@ export function buildCourtBooking({
   const paidByPlayer = new Map<string, number>()
 
   uniqueParticipantIds.forEach((playerId) => paidByPlayer.set(playerId, 0))
+  departedById.forEach((_person, playerId) => paidByPlayer.set(playerId, 0))
   allPayments.forEach((payment) => {
     paidByPlayer.set(
       payment.playerId,
@@ -144,10 +162,10 @@ export function buildCourtBooking({
     )
   })
 
-  const creditors = uniqueParticipantIds
+  const creditors = [...uniqueParticipantIds, ...departedById.keys()]
     .map((playerId) => ({
       playerId,
-      amount: roundMoney((paidByPlayer.get(playerId) ?? 0) - share),
+      amount: roundMoney((paidByPlayer.get(playerId) ?? 0) - (departedById.has(playerId) ? 0 : share)),
     }))
     .filter((item) => item.amount > 0.009)
   const debtors = uniqueParticipantIds
@@ -182,6 +200,7 @@ export function buildCourtBooking({
         amount,
         isPaid: previousTransfer?.isPaid ?? false,
         paidAt: previousTransfer?.paidAt ?? null,
+        ...(departedById.has(creditor.playerId) ? { departed: departedById.get(creditor.playerId)! } : {}),
       })
     }
 
@@ -200,7 +219,8 @@ export function buildCourtBooking({
   // Refunds owed to people who left the match are kept as they are (while the other side still plays).
   const refunds = previousTransfers.filter((transfer) => {
     const departed = transfer.departed
-    if (!departed) return false
+    // Only refunds: what the current players owe a payer who left is rebuilt above.
+    if (!departed || !transfer.id.startsWith("refund--")) return false
     const other = departed.id === transfer.toPlayerId ? transfer.fromPlayerId : transfer.toPlayerId
     return uniqueParticipantIds.includes(other)
   })
@@ -265,8 +285,10 @@ export function handOverPayments(
   payments: CourtBookingReservation[],
   removed: ReadonlyArray<{ id: string; displayName: string }>,
   added: ReadonlyArray<{ id: string; displayName: string }>,
+  /** Whoever takes over what someone paid, when it was chosen instead of following the order of the swaps. */
+  chosen?: ReadonlyMap<string, { id: string; displayName: string }>,
 ): { payments: CourtBookingReservation[]; notes: string[] } {
-  const successor = new Map(removed.map((person, index) => [person.id, added[index] ?? null]))
+  const successor = new Map(removed.map((person, index) => [person.id, chosen?.get(person.id) ?? added[index] ?? null]))
   const merged = new Map<string, number>()
   const notes: string[] = []
   for (const payment of payments) {

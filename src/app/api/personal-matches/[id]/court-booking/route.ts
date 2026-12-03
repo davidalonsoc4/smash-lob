@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { buildCourtBooking, getEmptyCourtBooking } from "@/lib/courtBooking"
+import { buildCourtBooking, departedPayersOf, getEmptyCourtBooking } from "@/lib/courtBooking"
 import { requireAuthenticatedAppUser } from "@/lib/serverAuth"
 import {
   getPersonalMatchBookingAccess,
@@ -73,11 +73,15 @@ export async function PUT(
       return NextResponse.json({ error: "forbidden" }, { status: 403 })
     }
 
+    // What someone who left the match paid stays (the editor only lists the people who play).
+    const departedPayers = departedPayersOf(access.booking, access.participantIds)
+    const departedIds = new Set(departedPayers.map((person) => person.id))
     const booking = buildCourtBooking({
       participantIds: access.participantIds,
-      reservations,
-      ballPurchases,
+      reservations: [...reservations, ...access.booking.reservations.filter((payment) => departedIds.has(payment.playerId))],
+      ballPurchases: [...ballPurchases, ...access.booking.ballPurchases.filter((payment) => departedIds.has(payment.playerId))],
       previousTransfers: access.booking.transfers,
+      departedPayers,
     })
     await savePersonalMatchBooking(authResult.actor, matchId, booking)
     await dispatchPersonalMatchPush({

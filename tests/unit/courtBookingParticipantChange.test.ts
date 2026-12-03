@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildCourtBooking, handOverPayments, refundsForDeparted } from "@/lib/courtBooking"
+import { buildCourtBooking, departedPayersOf, handOverPayments, refundsForDeparted } from "@/lib/courtBooking"
 
 describe("court booking when the players of a friendly change", () => {
   const ids = ["a", "b", "c", "d"]
@@ -53,5 +53,48 @@ describe("refund to someone who leaves after paying", () => {
     const { refunds } = refundsForDeparted([paid], dani, playing)
     const booking = buildCourtBooking({ participantIds: ["a", "b", "c", "e"], reservations: [{ playerId: "a", amount: 40 }], previousTransfers: refunds })
     expect(booking.transfers.some((transfer) => transfer.departed?.id === "d")).toBe(true)
+  })
+})
+
+describe("the one who paid the court leaves the friendly", () => {
+  const dani = { id: "d", name: "Dani", userId: "u-d", handle: "dani_r" }
+  const stay = ["a", "b", "c", "e"]
+
+  it("hands the payment to the player the editor chose, not to whoever arrives", () => {
+    const chosen = new Map([["d", { id: "b", displayName: "Bea" }]])
+    const { payments, notes } = handOverPayments([{ playerId: "d", amount: 40 }], [{ id: "d", displayName: "Dani" }], [{ id: "e", displayName: "Eva" }], chosen)
+    expect(payments).toEqual([{ playerId: "b", amount: 40 }])
+    expect(notes[0]).toContain("Bea")
+    const booking = buildCourtBooking({ participantIds: stay, reservations: payments })
+    expect(booking.transfers.every((transfer) => transfer.toPlayerId === "b")).toBe(true)
+    expect(booking.transfers.map((transfer) => transfer.fromPlayerId).sort()).toEqual(["a", "c", "e"])
+  })
+
+  it("keeps the debt with him: the four players owe him their share and nobody else is the creditor", () => {
+    const booking = buildCourtBooking({ participantIds: stay, reservations: [{ playerId: "d", amount: 40 }], departedPayers: [dani] })
+    expect(booking.reservations).toEqual([{ playerId: "d", amount: 40 }])
+    expect(booking.transfers.map((transfer) => [transfer.fromPlayerId, transfer.toPlayerId, transfer.amount]).sort()).toEqual([["a", "d", 10], ["b", "d", 10], ["c", "d", 10], ["e", "d", 10]])
+    expect(booking.transfers.every((transfer) => transfer.departed?.handle === "dani_r" && transfer.departed.name === "Dani")).toBe(true)
+  })
+
+  it("is still the same debt after the booking is rebuilt and keeps what was already paid", () => {
+    const first = buildCourtBooking({ participantIds: stay, reservations: [{ playerId: "d", amount: 40 }], departedPayers: [dani] })
+    const settled = first.transfers.map((transfer) => (transfer.fromPlayerId === "a" ? { ...transfer, isPaid: true, paidAt: "2026-12-03T10:00:00Z" } : transfer))
+    const again = buildCourtBooking({ participantIds: stay, reservations: [{ playerId: "d", amount: 40 }], previousTransfers: settled, departedPayers: [dani] })
+    expect(again.transfers).toHaveLength(4)
+    expect(again.transfers.find((transfer) => transfer.fromPlayerId === "a")?.isPaid).toBe(true)
+    expect(departedPayersOf(again, stay)).toEqual([dani])
+  })
+
+  it("lets someone else pay part of it while his payment stays", () => {
+    const booking = buildCourtBooking({ participantIds: stay, reservations: [{ playerId: "d", amount: 40 }], ballPurchases: [{ playerId: "a", amount: 8 }], departedPayers: [dani] })
+    const owed = (id: string) => booking.transfers.filter((transfer) => transfer.fromPlayerId === id).reduce((sum, transfer) => sum + transfer.amount, 0)
+    expect(booking.transfers.reduce((sum, transfer) => sum + transfer.amount, 0)).toBeCloseTo(40, 5)
+    expect(owed("b")).toBeCloseTo(12, 5)
+    expect(owed("a")).toBeCloseTo(4, 5)
+  })
+
+  it("ignores a payment of someone who left when it is not kept as a debt", () => {
+    expect(buildCourtBooking({ participantIds: stay, reservations: [{ playerId: "d", amount: 40 }] }).isReserved).toBe(false)
   })
 })

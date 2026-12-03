@@ -81,7 +81,7 @@ export type CourtBookingTransfer = {
   isPaid: boolean;
   paidAt: string | null;
   /** Refund owed to someone who left the match: they are no longer a participant, so their name and account travel here. */
-  departed?: { id: string; name: string; userId: string | null };
+  departed?: { id: string; name: string; userId: string | null; handle?: string | null };
 };
 
 export type CourtBooking = {

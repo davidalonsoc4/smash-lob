@@ -9,6 +9,7 @@ import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialo
 import { StreakArrows } from "@/components/player/StreakArrows"
 import { bestBalanced, pairId, pairingGap, shouldSwapBySide, shufflePairs, winChance } from "@/lib/pairingBalance"
 import { PersonalMatchPlayerPicker, type PickedPlayer } from "@/components/personal/PersonalMatchPlayerPicker"
+import { formatMoney } from "@/lib/courtBooking"
 import { sortPersonalMatchParticipants, type PersonalMatchItem, type PersonalMatchParticipant, type PersonalMatchPerson } from "@/lib/personalMatches"
 
 type Chip = { id: string; name: string; avatarUrl: string | null; personKey: string | null; locked: boolean; side: PersonalMatchParticipant["preferredSide"] }
@@ -24,6 +25,9 @@ function toChip(participant: PersonalMatchParticipant, index: number): Chip {
     side: participant.preferredSide ?? null,
   }
 }
+// Same key the server gives a person (names typed by hand are matched by their normalised name).
+const externalKey = (name: string) => `external:${name.trim().toLocaleLowerCase("es-ES").replace(/\s+/g, " ") || "jugador"}`
+type PayerPrompt = { pick: PickedPlayer; removedName: string; handle: string | null; paid: number }
 type Stat = { personKey: string; elo: number | null; matches: number; provisional: boolean; streak?: number }
 
 // Court seen from above, drawn wider than the real 10 x 20 m so the cards have room for the names, with the net across the middle.
@@ -106,6 +110,10 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
   const [loadingPeople, setLoadingPeople] = useState(false)
   const [pickerSaving, setPickerSaving] = useState(false)
   const [pickerError, setPickerError] = useState<string | null>(null)
+  // Whoever paid the court or the balls is being taken out: say what happens to that payment before changing anything.
+  const [payerPrompt, setPayerPrompt] = useState<PayerPrompt | null>(null)
+  const [payerMode, setPayerMode] = useState<"transfer" | "keep">("transfer")
+  const [payerTarget, setPayerTarget] = useState<string>("")
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setEntered(true))
@@ -177,7 +185,21 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
     }
   }
 
-  async function changePlayer(pick: PickedPlayer) {
+  function requestChange(pick: PickedPlayer) {
+    if (pickerIndex === null) return
+    const leaving = order[pickerIndex]
+    const participant = match.participants.find((item) => item.displayName === leaving.name && (leaving.personKey ? item.personKey === leaving.personKey : item.personKey?.startsWith("external:")))
+    const booking = match.courtBooking
+    const paid = participant?.bookingParticipantId && booking
+      ? [...booking.reservations, ...booking.ballPurchases].filter((payment) => payment.playerId === participant.bookingParticipantId).reduce((sum, payment) => sum + payment.amount, 0)
+      : 0
+    if (paid <= 0) { void changePlayer(pick); return }
+    setPayerMode("transfer")
+    setPayerTarget(pick.personKey ?? externalKey(pick.displayName))
+    setPayerPrompt({ pick, removedName: leaving.name, handle: people.find((person) => person.key === leaving.personKey)?.handle ?? null, paid })
+  }
+
+  async function changePlayer(pick: PickedPlayer, payerChoice?: { mode: "keep" } | { mode: "transfer"; toPersonKey: string }) {
     if (pickerIndex === null) return
     setPickerSaving(true)
     setPickerError(null)
@@ -186,7 +208,7 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
       const response = await fetch(`/api/personal-matches/${encodeURIComponent(match.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "participants", participants: next.map((entry, index) => ({ team: index < 2 ? 1 : 2, slot: (index % 2) + 1, personKey: entry.personKey, displayName: entry.name })) }),
+        body: JSON.stringify({ action: "participants", participants: next.map((entry, index) => ({ team: index < 2 ? 1 : 2, slot: (index % 2) + 1, personKey: entry.personKey, displayName: entry.name })), ...(payerChoice ? { payerChoice } : {}) }),
       })
       const payload = (await response.json()) as { item?: PersonalMatchItem; coinTossReset?: boolean; coinToss?: CoinToss | null; bookingNotes?: string[] }
       if (!response.ok || !payload.item) throw new Error("change_failed")
@@ -439,8 +461,44 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
           saving={pickerSaving}
           error={pickerError}
           onClose={() => setPickerIndex(null)}
-          onConfirm={(player) => void changePlayer(player)}
+          onConfirm={requestChange}
         />
+        </div>
+      ) : null}
+      {payerPrompt && pickerIndex !== null ? (
+        <div className="contents" onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
+          <FloatingDialog open onClose={() => setPayerPrompt(null)} title={tx("Quien pagó se va del partido")} variant="content" busy={pickerSaving}>
+            <div data-payer-prompt className="space-y-3 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="type-caption font-black uppercase tracking-[0.14em] text-neutral-500">{tx("Quien pagó se va del partido")}</p>
+                <DialogCloseButton onClick={() => setPayerPrompt(null)} disabled={pickerSaving} />
+              </div>
+              <p className="text-sm font-semibold leading-5 text-neutral-700"><span className="font-black text-neutral-950">{payerPrompt.removedName}</span> {tx("pagó")} {formatMoney(payerPrompt.paid)}. {tx("¿Qué quieres hacer con ese pago?")}</p>
+              <button type="button" data-payer-mode="transfer" aria-pressed={payerMode === "transfer"} onClick={() => setPayerMode("transfer")} className={`w-full rounded-xl border px-3 py-2.5 text-left ${payerMode === "transfer" ? "border-neutral-950 bg-neutral-950 text-white" : "border-neutral-200 bg-white text-neutral-900"}`}>
+                <span className="block text-sm font-black">{tx("Trasladar el pago")}</span>
+                <span className={`mt-0.5 block type-caption font-semibold ${payerMode === "transfer" ? "text-neutral-300" : "text-neutral-500"}`}>{tx("Pasa a otro jugador, que será quien cobre a los demás.")}</span>
+              </button>
+              {payerMode === "transfer" ? (
+                <div className="space-y-1.5 pl-2" role="radiogroup" aria-label={tx("¿A quién se lo trasladas?")}>
+                  <p className="type-caption font-black text-neutral-500">{tx("¿A quién se lo trasladas?")}</p>
+                  {[...order.flatMap((chip, index) => (index === pickerIndex ? [] : [{ key: chip.personKey ?? externalKey(chip.name), name: chip.name, isNew: false }])), { key: payerPrompt.pick.personKey ?? externalKey(payerPrompt.pick.displayName), name: payerPrompt.pick.displayName, isNew: true }].map((target) => (
+                    <button key={target.key} type="button" role="radio" aria-checked={payerTarget === target.key} data-payer-target onClick={() => setPayerTarget(target.key)} className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-sm font-black ${payerTarget === target.key ? "border-neutral-950 bg-neutral-100 text-neutral-950" : "border-neutral-200 bg-white text-neutral-800"}`}>
+                      <span className="min-w-0 truncate">{target.name}</span>{target.isNew ? <span className="shrink-0 type-caption font-bold text-neutral-500">{tx("nuevo")}</span> : null}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <button type="button" data-payer-mode="keep" aria-pressed={payerMode === "keep"} onClick={() => setPayerMode("keep")} className={`w-full rounded-xl border px-3 py-2.5 text-left ${payerMode === "keep" ? "border-neutral-950 bg-neutral-950 text-white" : "border-neutral-200 bg-white text-neutral-900"}`}>
+                <span className="block text-sm font-black">{tx("Mantener la deuda")}</span>
+                <span className={`mt-0.5 block type-caption font-semibold ${payerMode === "keep" ? "text-neutral-300" : "text-neutral-500"}`}>{tx("Sigue figurando como quien pagó y los jugadores actuales le deben su parte. Verán su nombre y @usuario para poder identificarlo.")}</span>
+              </button>
+              {payerMode === "keep" ? <p className="rounded-xl bg-neutral-100 px-3 py-2 text-sm font-black text-neutral-900" data-payer-identity>{payerPrompt.removedName}{payerPrompt.handle ? <span className="ml-1.5 font-semibold text-neutral-600">@{payerPrompt.handle}</span> : null}</p> : null}
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setPayerPrompt(null)} disabled={pickerSaving} className="flex items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-center text-sm font-black text-neutral-800">{tx("Cancelar")}</button>
+                <button type="button" data-payer-confirm disabled={pickerSaving || (payerMode === "transfer" && !payerTarget)} onClick={() => { const pending = payerPrompt; setPayerPrompt(null); void changePlayer(pending.pick, payerMode === "keep" ? { mode: "keep" } : { mode: "transfer", toPersonKey: payerTarget }) }} className="flex items-center justify-center rounded-xl bg-neutral-950 px-3 py-2.5 text-center text-sm font-black text-white disabled:bg-neutral-300">{tx("Confirmar")}</button>
+              </div>
+            </div>
+          </FloatingDialog>
         </div>
       ) : null}
     </div>

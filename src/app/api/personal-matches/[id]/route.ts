@@ -23,7 +23,7 @@ import { normalizePersonalMatchParticipantDrafts } from "@/lib/serverPersonalMat
 import { broadcastPersonalMatchChatRefresh } from "@/lib/serverChatRealtime"
 import { isMissingPersonalLocationColumnsError } from "@/lib/serverPersonalLocationSchema"
 import { dispatchPersonalMatchPush } from "@/lib/serverPersonalMatchPush"
-import { rebalancePersonalMatchBooking } from "@/lib/serverPersonalMatchBooking"
+import { rebalancePersonalMatchBooking, type PayerChoice } from "@/lib/serverPersonalMatchBooking"
 import { loadCoinToss } from "@/lib/serverMatchCoinToss"
 
 export const runtime = "nodejs"
@@ -35,6 +35,16 @@ type UpdatePersonalMatchBody = {
   locationName?: unknown
   sets?: unknown
   participants?: unknown
+  payerChoice?: unknown
+}
+
+// What to do with what a leaving payer had paid: hand it to a player (by person key) or keep the debt with them.
+function parsePayerChoice(value: unknown): PayerChoice | undefined {
+  if (!value || typeof value !== "object") return undefined
+  const { mode, toPersonKey } = value as { mode?: unknown; toPersonKey?: unknown }
+  if (mode === "keep") return { mode: "keep" }
+  if (mode === "transfer" && typeof toPersonKey === "string" && toPersonKey.length > 0 && toPersonKey.length <= 200) return { mode: "transfer", toPersonKey }
+  return undefined
 }
 
 // Who is in team 1 (ignoring the order inside it): if the pairs stay the same but swap sides, the toss has to follow the pair.
@@ -231,7 +241,7 @@ export async function PATCH(
       const teamOneBefore = await readTeamOneSignature(authResult.actor.supabase, matchId)
       const replaced = await replacePersonalMatchParticipants(authResult.actor, matchId, drafts)
       // The money follows the people: debts move from whoever leaves to whoever arrives.
-      bookingNotes = await rebalancePersonalMatchBooking(authResult.actor, matchId, replaced).catch(() => [])
+      bookingNotes = await rebalancePersonalMatchBooking(authResult.actor, matchId, replaced, parsePayerChoice(body?.payerChoice)).catch(() => [])
       // New pairs mean the toss no longer says anything: it is removed so the coin can be tossed again.
       if (pairsBefore !== (await readPairSignature(authResult.actor.supabase, matchId))) {
         const removed = await authResult.actor.supabase.from("match_coin_tosses").delete().eq("personal_match_id", matchId)

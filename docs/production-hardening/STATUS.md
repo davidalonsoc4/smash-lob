@@ -4106,6 +4106,15 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.10 — El que pagó la pista se va del amistoso; borrar ligas de parejas fijas (03/12/2026)
+Solo PRE. Resuelve el pendiente del «pagador fantasma» con la decisión del usuario y desbloquea el borrado de ligas de parejas fijas.
+- Al cambiar un jugador del amistoso (pulsación larga en «Gestionar jugadores») que había pagado la pista o las bolas, sale un aviso («Quien pagó se va del partido») con dos opciones. **Trasladar el pago**: se elige entre los otros tres jugadores o el nuevo, y esa persona pasa a ser quien cobra. **Mantener la deuda**: la persona que se va sigue figurando como quien pagó y los cuatro jugadores actuales le deben su parte; se muestra con nombre y @usuario para que el nuevo pueda identificarla (y buscarla o añadirla como amiga).
+- Servidor: `PATCH /api/personal-matches/[id]` acepta `payerChoice` (`keep` o `transfer` + `toPersonKey`); sin él se mantiene el comportamiento anterior (el pago pasa al sustituto por orden). `buildCourtBooking` admite `departedPayers`: el pago de quien se fue se conserva y genera transferencias hacia él con su identidad (`departed`, ahora con `handle`). Al guardar la reserva desde el panel se conserva lo que pagó quien ya no juega (`departedPayersOf`). El libro de pagos ya mostraba esas deudas a la cuenta del pagador; marcar cobrado lo hace el creador.
+- El panel de pista y pagos muestra «Pista pagada por» y «Recibe» con nombre y @usuario de quien se fue.
+- Migración `20261203100000_fixed_pairs_cascade_delete` (aplicada solo en PRE): el trigger `guard_season_pair_number` deja pasar las actualizaciones que solo cambian `replaces_player_id` / `replaced_by_player_id` (el borrado en cascada de una liga las provocaba y lanzaba `invalid_fixed_pairs`). Reproducido en PRE con datos de prueba dentro de una transacción deshecha y comprobado después de aplicarla; no quedó nada. Los demás casos siguen con las mismas comprobaciones.
+- Tests: pagador que se va con traslado elegido, deuda mantenida, reconstrucción y pago de otra persona.
+- Sin cambios de permisos.
+
 ## v1.23.0-pre.9 — QR de perfil con logo, copiar con icono, amigos y «Pista y pagos» en el flotante (03/12/2026)
 Solo PRE. Tras ver pre.8 en el móvil.
 - El QR de «Compartir perfil» no llevaba el logo: la dirección (`/personal-matches/player/<uuid>`) daba un QR grande con un patrón de alineación en el centro, y el logo se omite para no taparlo. Ahora el QR usa una dirección corta `/p/<id>` (el UUID en 22 caracteres base64url, `src/lib/profileShortLink.ts`) que redirige al perfil; el QR es de versión 6 y lleva el logo. Con test unitario de ida y vuelta.

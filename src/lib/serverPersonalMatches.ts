@@ -497,7 +497,7 @@ export async function replacePersonalMatchParticipants(
   throw new Error("personal_match_participants_update_failed")
 }
 
-function getParticipantPersonKey({
+export function getParticipantPersonKey({
   userId,
   sourcePlayerId,
   displayName,
