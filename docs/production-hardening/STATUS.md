@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.19 — Programar partido en hoja y ELO precargado (03/12/2026)
+Solo PRE.
+- **Programar partido**: en un partido de liga sin programación (estado «programando», sin coordinación de reserva pendiente) desaparece el panel «Programación manual» y encima de «Registrar resultado» aparece el botón «Programar partido» (borde, estilo secundario; pasa a principal si no hay botón de resultado). Abre una hoja con el mismo formulario (fecha, lugar, guardar), sin tarjeta ni título propios. Mismos permisos que el panel (`canManageSchedule`). Con programación, el panel se mantiene como antes; aplazadas y pendientes de coordinación siguen con el panel.
+- **ELO precargado**: el nivel propio (`/api/rating/me`) se lee por adelantado desde la barra inferior en cualquier pantalla, y la clasificación precarga el nivel de los 6 primeros jugadores, para que el perfil abra con el ELO ya cargado.
+- Pendiente: mover «Editar programación» y «Aplazar» al menú ⋯ y quitar el desplegable del panel.
+- Sin migraciones.
+
 ## v1.23.0-pre.18 — Atrás cierra el menú ⋯ y hoja de resultado con más vida (03/12/2026)
 Solo PRE.
 - **Menú ⋯**: al abrirlo añade una entrada de historial; «atrás» solo lo cierra (sin salir de la pantalla). Si se cierra de otra forma, la entrada se retira.

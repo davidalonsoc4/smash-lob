@@ -75,6 +75,8 @@ type MatchScheduleFormProps = {
   availabilityRecommendationsEnabled?: boolean;
   allowPostpone?: boolean;
   actions?: MatchScheduleActions;
+  /** Inside a bottom sheet: no card and no heading of its own, the sheet title is the heading. */
+  embedded?: boolean;
 };
 
 const otherLocationValue = "__other__";
@@ -99,6 +101,7 @@ export function MatchScheduleForm({
   availabilityRecommendationsEnabled = false,
   allowPostpone = true,
   actions,
+  embedded = false,
 }: MatchScheduleFormProps) {
   const { tx, t, locale } = useI18n();
   const { updateMatchSchedule, postponeMatch, clearMatchSchedule } = useMatchData();
@@ -668,9 +671,9 @@ export function MatchScheduleForm({
   }
 
 
-  return (
-    <AppCard accentStrip className="app-schedule-card overflow-hidden !p-0">
-      {canExpandScheduleActions ? (
+  const content = (
+    <>
+      {embedded ? null : canExpandScheduleActions ? (
         <button
           type="button"
           onClick={togglePanel}
@@ -701,7 +704,7 @@ export function MatchScheduleForm({
         </div>
       )}
 
-      {hasSchedule || displayedLocationText ? (
+      {!embedded && (hasSchedule || displayedLocationText) ? (
         <div className="px-3 pb-3">
           <div className="rounded-lg bg-neutral-100 px-2.5 py-2 text-sm">
             <p className="text-xs font-semibold leading-5 text-neutral-600">
@@ -734,7 +737,7 @@ export function MatchScheduleForm({
 
       {isPanelOpen ? (
         <div
-          className="px-3 pb-3"
+          className={embedded ? "pb-3" : "px-3 pb-3"}
         >
           {canManage && !isEditing ? (
             <div className="flex flex-wrap justify-end gap-1.5">
@@ -1016,6 +1019,8 @@ export function MatchScheduleForm({
           ) : null}
         </div>
       ) : null}
-    </AppCard>
+    </>
   );
+
+  return embedded ? <div data-schedule-sheet-form>{content}</div> : <AppCard accentStrip className="app-schedule-card overflow-hidden !p-0">{content}</AppCard>;
 }

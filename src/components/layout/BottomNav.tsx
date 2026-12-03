@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useAccountProfile } from "@/context/AccountProfileProvider"
 import { useLeagueScreenScope } from "@/hooks/useLeagueScreenScope"
+import { useProfilePreload } from "@/hooks/useProfilePreload"
 import { useSessionResource } from "@/hooks/useSessionResource"
 import { useActiveLeague } from "@/context/ActiveLeagueProvider"
 import { useLeagueAccess } from "@/context/LeagueAccessProvider"
@@ -97,6 +98,8 @@ export function BottomNav({ homeOnlyLocked = false }: { homeOnlyLocked?: boolean
   const { isLeagueSpectator, refreshLeagueAccess } = useLeagueAccess()
   const { activeSeason } = useCurrentLeagueData()
   const spectatorMode = isLeagueSpectator(activeLeagueId)
+  // Your own level is read ahead on every screen, so the profile opens with it already there.
+  useProfilePreload(spectatorMode ? [] : ["/api/rating/me"])
   const { leagueScreenData } = useAccountProfile()
   const scope = useLeagueScreenScope(activeLeagueId)
   const chatResource = leagueScreenData.chats.get(scope, activeLeagueId, activeSeason.id)

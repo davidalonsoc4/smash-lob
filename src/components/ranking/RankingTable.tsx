@@ -5,6 +5,10 @@ import type { ReactNode } from "react"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
 import { AppCard } from "@/components/ui/AppCard"
 import { useI18n } from "@/i18n/I18nProvider"
+import { useActiveLeague } from "@/context/ActiveLeagueProvider"
+import { useLeagueAccess } from "@/context/LeagueAccessProvider"
+import { useProfilePreload } from "@/hooks/useProfilePreload"
+import { leaguePlayerRatingPath } from "@/lib/playerProfileData"
 import { getRankingDisplayPosition, sortRankingRows } from "@/lib/rankingOrder"
 
 type RankingPlayer = {
@@ -46,6 +50,10 @@ export function RankingTable({ players, showAvatars = true, paired = false }: Ra
   const { t } = useI18n()
 
   const sortedPlayers = sortRankingRows(players)
+  const { activeLeagueId } = useActiveLeague()
+  const { isLeagueSpectator } = useLeagueAccess()
+  // The level of the first players is read ahead, so their profile opens with it already there.
+  useProfilePreload(paired || !activeLeagueId || isLeagueSpectator(activeLeagueId) ? [] : sortedPlayers.slice(0, 6).map((player) => leaguePlayerRatingPath(activeLeagueId, player.id)))
 
   return (
     <AppCard accentStrip className="app-ranking-list overflow-hidden !p-0">

@@ -31,8 +31,12 @@ for (const theme of ["light", "dark"]) {
     }, { theme, matches: fixtureMatches.map(match => match.id === "season-2-round-5-match-2" ? { ...match, scheduledAt: "2026-08-09T12:00:00Z", location: "Club QA" } : match.id === "season-2-round-5-match-1" ? { ...match, location: JSON.stringify({ id: "qa-derio", name: "Padel Derio", town: "Derio" }), courtBooking: { isReserved: true, reservations: [{ playerId: "davo", amount: 40 }], ballPurchases: [], transfers: [{ id: "fixture-transfer", fromPlayerId: "bea", toPlayerId: "davo", amount: 10, isPaid: false, paidAt: null }], updatedAt: null } } : match) })
 
     await page.goto("/match/season-2-round-4-match-1")
-    await expect(page.getByRole("button", { name: "Guardar programación", exact: true })).toBeVisible()
+    await expect(page.getByText("Programación manual", { exact: true })).toHaveCount(0)
     await page.screenshot({ path: testInfo.outputPath(`match-unscheduled-${theme}.png`), fullPage: true, scale: "css" })
+    await page.getByRole("button", { name: "Programar partido", exact: true }).click()
+    await expect(page.locator("[data-schedule-sheet]").getByRole("button", { name: "Guardar programación", exact: true })).toBeVisible()
+    await page.screenshot({ path: testInfo.outputPath(`match-schedule-sheet-${theme}.png`), fullPage: true, scale: "css" })
+    await page.getByRole("button", { name: "Cerrar", exact: true }).click()
 
     await page.goto("/match/season-2-round-5-match-1")
     const scheduleHeader = page.locator(".app-schedule-card > button")

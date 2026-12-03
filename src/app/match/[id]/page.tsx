@@ -65,6 +65,7 @@ export default function MatchDetailPage() {
     resultConfirmations,
     setMatchResultLocked,
     setMatchResultConfirmation,
+    updateMatchSchedule,
     matches: storedMatches,
   } = useMatchData()
   const { playerProfiles, seasonPlayers, getSeasonRoundSettings } = useSeasonSettings()
@@ -89,6 +90,7 @@ export default function MatchDetailPage() {
   const [clearResultError, setClearResultError] = useState<string | null>(null)
   const [matchActionsMenuOpen, setMatchActionsMenuOpen] = useState(false)
   const [resultSheet, setResultSheet] = useState<"register" | "manage" | "vote" | null>(null)
+  const [scheduleOpen, setScheduleOpen] = useState(false)
   const [courtOpen, setCourtOpen] = useState(() => searchParams.get("focus") === "booking")
   const [openMatchActionPanel, setOpenMatchActionPanel] =
     useState<MatchActionPanel>(null)
@@ -367,6 +369,14 @@ export default function MatchDetailPage() {
   )
   const shouldShowSchedulePanel =
     match.status !== "finished" || hasSchedule || isAdmin
+  // Without a schedule the panel gives way to a button that opens it in a sheet (same permissions as the panel).
+  const scheduleInSheet =
+    shouldShowSchedulePanel &&
+    canManageSchedule &&
+    match.status === "scheduling" &&
+    !hasSchedule &&
+    !(canMutateSeason && coordination?.status === "awaiting_booking")
+  const scheduleFormProps = { matchId: match.id, leagueId: activeLeague.id, seasonId: activeSeason.id, status: match.status, scheduledAt: match.scheduledAt, dateLabel: match.dateLabel, location: match.location, availableLocations: activeLeague.locations, playerIds: [...match.teamA, ...match.teamB], players, roundStartsAt: round?.startsAt ?? null, roundEndsAt: round?.endsAt ?? null, canManage: canManageSchedule, availabilityRecommendationsEnabled: roundSettings.availabilityRecommendationsEnabled }
   const canReportIncident =
     canMutateSeason &&
     !isPlayerSeasonLocked &&
@@ -564,13 +574,18 @@ export default function MatchDetailPage() {
         </>
       }
       resultAction={
-        isMatchParticipant || isAdmin
-          ? canEnterResult
-            ? <MatchResultButton tour="match-result-button" label={tx("Registrar resultado")} onClick={() => setResultSheet("register")} />
-            : confirmationPending
-              ? <MatchResultButton tour="match-result-button" label={tx("Confirmar resultado")} onClick={() => { setIsEditingResult(false); setResultSheet("manage") }} />
-              : null
-          : null
+        (() => {
+          const resultButton = isMatchParticipant || isAdmin
+            ? canEnterResult
+              ? <MatchResultButton tour="match-result-button" label={tx("Registrar resultado")} onClick={() => setResultSheet("register")} />
+              : confirmationPending
+                ? <MatchResultButton tour="match-result-button" label={tx("Confirmar resultado")} onClick={() => { setIsEditingResult(false); setResultSheet("manage") }} />
+                : null
+            : null
+          // Scheduling goes before the result, outlined while the result button is the main action.
+          const scheduleButton = scheduleInSheet ? <MatchResultButton tour="match-schedule" variant={resultButton ? "secondary" : "primary"} label={tx("Programar partido")} onClick={() => setScheduleOpen(true)} /> : null
+          return scheduleButton || resultButton ? <div className="space-y-2">{scheduleButton}{resultButton}</div> : null
+        })()
       }
       pairing={{
         showPositionHelp: match.status !== "finished",
@@ -682,23 +697,16 @@ export default function MatchDetailPage() {
         </AppCard>
       ) : null}
 
-      {shouldShowSchedulePanel ? (
+      {scheduleOpen && scheduleInSheet ? (
+        <BottomSheet title={tx("Programar partido")} onClose={() => setScheduleOpen(false)} heightClass="h-[88dvh]" dataAttribute="data-schedule-sheet">
+          <MatchScheduleForm embedded {...scheduleFormProps} actions={{ update: async (input) => { const saved = await updateMatchSchedule(match.id, input); if (saved) setScheduleOpen(false); return saved } }} />
+        </BottomSheet>
+      ) : null}
+
+      {shouldShowSchedulePanel && !scheduleInSheet ? (
         <div data-tour="match-schedule"><MatchScheduleForm
-          matchId={match.id}
-          leagueId={activeLeague.id}
-          seasonId={activeSeason.id}
-          status={match.status}
-          scheduledAt={match.scheduledAt}
-          dateLabel={match.dateLabel}
-          location={match.location}
-          availableLocations={activeLeague.locations}
-          playerIds={[...match.teamA, ...match.teamB]}
-          players={players}
-          roundStartsAt={round?.startsAt ?? null}
-          roundEndsAt={round?.endsAt ?? null}
-          canManage={canManageSchedule}
+          {...scheduleFormProps}
           canClearSchedule={mutableAdmin && !hasOpenIncident}
-          availabilityRecommendationsEnabled={roundSettings.availabilityRecommendationsEnabled}
           coordinationAction={
             canMutateSeason && coordination?.status === "awaiting_booking" ? (
               <MatchReservationConfirmation
