@@ -997,12 +997,13 @@ async function loadHistoryIndex(
   actor: AuthenticatedAppUser,
   offset: number,
   limit: number,
+  exclude: Set<string>,
 ) {
   // Keep using the server RPC for completed Liga/friendly history, but augment it
   // with past scheduled friendlies directly. This makes the gap-free dashboard
   // work even during the short deployment window before the v1.10.18 migration
   // reaches the linked database.
-  const requiredRpcRows = Math.max(1, offset + limit)
+  const requiredRpcRows = Math.max(1, offset + limit + exclude.size)
   const rpcRows: HistoryIndexRow[] = []
   let rpcOffset = 0
 
@@ -1024,6 +1025,7 @@ async function loadHistoryIndex(
   const scheduledPastRows = await loadScheduledFriendlyIndex(actor, "past")
   const mergedByKey = new Map<string, HistoryIndexRow>()
   for (const row of [...rpcRows, ...scheduledPastRows]) {
+    if (exclude.has(`${row.source}:${row.match_id}`)) continue
     mergedByKey.set(`${row.source}:${row.match_id}`, row)
   }
 
@@ -1053,13 +1055,12 @@ export async function loadPersonalMatchesDashboard(
 ) {
   const safeOffset = Math.max(0, Math.floor(options.offset))
   const safeLimit = Math.min(50, Math.max(1, Math.floor(options.limit)))
-  const [indexRows, memberships, upcomingRows] = await Promise.all([
-    loadHistoryIndex(actor, safeOffset, safeLimit + 1),
-    loadLeagueMemberships(actor),
-    options.includeUpcoming ? loadUpcomingIndex(actor) : Promise.resolve([]),
-  ])
-  const now = Date.now(), liveFrom = now - MATCH_IN_PROGRESS_WINDOW_MS // ended without a result: own section for a week
-  const [liveRows, pendingRows] = options.includeUpcoming ? await Promise.all([loadWindowIndex(actor, memberships, [liveFrom, now]), loadWindowIndex(actor, memberships, [now - PENDING_RESULT_WINDOW_MS, liveFrom])]) : [[], []]
+  const memberships = await loadLeagueMemberships(actor)
+  const now = Date.now(), liveFrom = now - MATCH_IN_PROGRESS_WINDOW_MS // in play or pending: own section, never in the history too
+  const [windowRows, upcomingRows] = await Promise.all([loadWindowIndex(actor, memberships, [now - PENDING_RESULT_WINDOW_MS, now]), options.includeUpcoming ? loadUpcomingIndex(actor) : Promise.resolve([])])
+  const indexRows = await loadHistoryIndex(actor, safeOffset, safeLimit + 1, new Set(windowRows.map((row) => `${row.source}:${row.match_id}`)))
+  const inWindow = (live: boolean) => options.includeUpcoming ? windowRows.filter((row) => (Date.parse(row.event_at ?? "") >= liveFrom) === live) : []
+  const liveRows = inWindow(true), pendingRows = inWindow(false)
   const pageRows = indexRows.slice(0, safeLimit)
   const hasMore = indexRows.length > safeLimit
   const idsOf = (source: string) => [...pageRows, ...liveRows, ...pendingRows].filter((row) => row.source === source).map((row) => row.match_id)

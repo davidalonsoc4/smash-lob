@@ -4106,6 +4106,11 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.24 — Mis partidos sin duplicados (03/12/2026)
+Solo PRE.
+- Un partido en juego o pendiente de resultado salía también en el historial (el índice del servidor lo devolvía). Ahora el historial excluye lo que está en «En juego» o «Pendiente de resultado», también al cargar más partidos: cada partido sale una sola vez en la pantalla.
+- Sin migraciones.
+
 ## v1.23.0-pre.23 — Sorteo del saque tras el tiempo de juego (03/12/2026)
 Solo PRE.
 - Pasadas las dos horas de juego sin que se haya tirado la moneda, el panel «Sorteo del saque» deja de mostrarse en el detalle (liga y amistoso).
