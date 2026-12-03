@@ -4106,6 +4106,11 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.26 — Mis partidos: partido destacado con el estilo dorado de la home (03/12/2026)
+Solo PRE.
+- **Mis partidos**: el partido que sale primero en el carrusel de la home (en juego, pendiente de resultado o próximo) lleva aquí la barra superior dorada y los nombres sobre fondo de acento, con los mismos estilos de la home. Solo uno, y nunca uno del historial. Reutiliza el selector del carrusel (`selectCompetitionHighlights`) y las clases de `CompetitionsOverview.module.css`.
+- Sin migraciones.
+
 ## v1.23.0-pre.25 — Programación sin desplegable en liga y amistoso, carrusel con el partido en juego y menú con velo (03/12/2026)
 Solo PRE.
 - **Panel de programación**: ya no es desplegable en ningún caso (liga ni amistoso) y no lleva botones de editar o aplazar. Si hay fecha pero falta el lugar, muestra «Lugar pendiente» y, junto al botón de calendario, un botón «Completar programación» que abre la hoja «Gestionar programación».

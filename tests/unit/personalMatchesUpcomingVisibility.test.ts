@@ -8,7 +8,7 @@ describe("personal matches upcoming visibility", () => {
     expect(source).toContain("!loading && dashboard.upcoming.length > 0 ? (")
     expect(source).toContain("Próximos partidos")
     expect(source).toContain("dashboard.upcoming.map")
-    expect(source).toContain('key={`upcoming-${match.id}`}')
+    expect(source).toContain("`upcoming-${match.id}`")
     expect(source).not.toContain("Sin partidos programados")
     expect(source).not.toContain("Buscando tu próximo partido...")
   })

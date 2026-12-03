@@ -10,6 +10,8 @@ import { FloatingCreateButton } from "@/components/ui/FloatingCreateButton"
 import { useI18n } from "@/i18n/I18nProvider"
 import type { PersonalMatchesDashboardPayload } from "@/lib/personalMatches"
 import { cardListEntrance } from "@/lib/cardListEntrance"
+import { selectCompetitionHighlights } from "@/lib/competitionOverview"
+import styles from "@/components/competitions/CompetitionsOverview.module.css"
 
 const pageSize = 10
 const emptyDashboard: PersonalMatchesDashboardPayload = { items: [], hasMore: false, nextOffset: null, upcoming: [] }
@@ -24,6 +26,11 @@ export default function PersonalMatchesPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [paginationError, setError] = useState<string | null>(null)
   const error = paginationError ?? (failed ? "No se ha podido cargar tu historial de partidos." : null)
+
+  // The match of the home carousel that comes first gets the same gold strip and name tiles here (never one of the history).
+  const first = selectCompetitionHighlights([...(dashboard.live ?? []), ...(dashboard.pending ?? []), ...dashboard.upcoming, ...dashboard.items], new Date())[0]
+  const featured = first && first.kind !== "last" ? `${first.match.origin}-${first.match.id}` : null
+  const card = (match: PersonalMatchesDashboardPayload["items"][number], key: string) => <div key={key} className={featured === `${match.origin}-${match.id}` ? styles.overview : undefined}><div className={featured === `${match.origin}-${match.id}` ? styles.activityHero : undefined}><PersonalMatchCard match={match} compactBadges /></div></div>
 
   async function loadMore() {
     if (refreshing || loadingMore || !dashboard.hasMore || dashboard.nextOffset === null) return
@@ -63,7 +70,7 @@ export default function PersonalMatchesPage() {
       {([["live", tx("En juego")], ["pending", tx("Pendiente de resultado")]] as const).map(([key, title]) => !loading && dashboard[key]?.length ? (
         <section key={key} data-tour={`personal-${key}`} className="space-y-2">
           <p className="px-1 type-caption font-black uppercase tracking-[0.2em] text-neutral-400">{title}</p>
-          {dashboard[key].map((match) => <PersonalMatchCard key={`${key}-${match.origin}-${match.id}`} match={match} compactBadges />)}
+          {dashboard[key].map((match) => card(match, `${key}-${match.origin}-${match.id}`))}
         </section>
       ) : null)}
 
@@ -76,9 +83,7 @@ export default function PersonalMatchesPage() {
             </span>
           </div>
           <div className="space-y-2">
-            {dashboard.upcoming.map((match) => (
-              <PersonalMatchCard key={`upcoming-${match.id}`} match={match} compactBadges />
-            ))}
+            {dashboard.upcoming.map((match) => card(match, `upcoming-${match.id}`))}
           </div>
         </section>
       ) : null}
