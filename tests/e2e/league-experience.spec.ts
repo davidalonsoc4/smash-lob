@@ -1655,7 +1655,7 @@ for (const theme of ["light", "dark"]) for (const style of ["classic", "competit
     await page.goto(`/match/${match.id}`)
     await page.getByRole("button", { name: "Registrar resultado", exact: true }).click()
     await expect(page.locator('[data-result-highlight="true"]')).toHaveCount(1)
-    await expect(page.locator('[data-result-highlight="true"]')).toContainText("Registrar resultado")
+    await expect(page.locator("[data-result-sheet]")).toContainText("Registrar resultado")
   })
   test(`home personal result matches competitions activity styling (${theme},${style})`, async ({ page }) => {
     await setup(page, theme, style)

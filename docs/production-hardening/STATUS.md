@@ -4106,6 +4106,12 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.18 — Atrás cierra el menú ⋯ y hoja de resultado con más vida (03/12/2026)
+Solo PRE.
+- **Menú ⋯**: al abrirlo añade una entrada de historial; «atrás» solo lo cierra (sin salir de la pantalla). Si se cierra de otra forma, la entrada se retira.
+- **Hoja de resultado**: filas de pareja con borde y sombra, casillas más grandes, resultado grande; la pareja que va ganando se tiñe con el color de acento y el set ganado marca su casilla. Solo en la hoja; el formulario fuera de hojas no cambia.
+- Sin migraciones.
+
 ## v1.23.0-pre.17 — Menú ⋯ que se cierra solo, formulario de resultado adaptado a la hoja y e2e al día (03/12/2026)
 Solo PRE.
 - **Menú ⋯**: se cierra al tocar fuera, hacer scroll, pulsar Escape o volver atrás.

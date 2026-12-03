@@ -30,20 +30,32 @@ export function ActionsMenuShell({ chatHref, items, menuOpen, onMenuOpenChange, 
   const { tx } = useI18n()
   const menuRef = useRef<HTMLDivElement | null>(null)
   // The menu closes when you tap elsewhere, scroll, press Escape or go back.
+  const entryRef = useRef(false)
+  // Opening adds a history entry so that "back" only closes the menu; closing another way takes that entry away again.
+  useEffect(() => {
+    if (menuOpen && !entryRef.current) {
+      entryRef.current = true
+      window.history.pushState({ ...(window.history.state ?? {}), smashMenu: true }, "", window.location.href)
+    } else if (!menuOpen && entryRef.current) {
+      entryRef.current = false
+      window.setTimeout(() => { if (window.history.state?.smashMenu) window.history.back() }, 0)
+    }
+  }, [menuOpen])
   useEffect(() => {
     if (!menuOpen) return
     const close = () => onMenuOpenChange(false)
+    const back = () => { entryRef.current = false; close() }
     const outside = (event: Event) => { if (!menuRef.current?.contains(event.target as Node)) close() }
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") close() }
     document.addEventListener("pointerdown", outside, true)
     window.addEventListener("scroll", close, { capture: true, passive: true })
     window.addEventListener("keydown", escape)
-    window.addEventListener("popstate", close)
+    window.addEventListener("popstate", back)
     return () => {
       document.removeEventListener("pointerdown", outside, true)
       window.removeEventListener("scroll", close, true)
       window.removeEventListener("keydown", escape)
-      window.removeEventListener("popstate", close)
+      window.removeEventListener("popstate", back)
     }
   }, [menuOpen, onMenuOpenChange])
   if (items.length === 0 && !chatHref) return null

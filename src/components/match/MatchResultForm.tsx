@@ -264,7 +264,7 @@ export function MatchResultForm({
         </div>
 
         <div className="mt-3 space-y-1.5">
-          <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,2rem)_4.5rem] items-center gap-1 px-2">
+          <div className={`grid items-center px-2 ${embedded ? "grid-cols-[minmax(0,1fr)_repeat(3,2.25rem)_4rem] gap-1.5" : "grid-cols-[minmax(0,1fr)_repeat(3,2rem)_4.5rem] gap-1"}`}>
             <span />
             {sets.map((_, index) => <span key={index} className="text-center type-caption font-semibold text-neutral-500">{t.matchResult.set} {index + 1}</span>)}
             <span className="text-center text-sm font-bold text-neutral-950">{t.matchResult.resultLabel}</span>
@@ -273,7 +273,11 @@ export function MatchResultForm({
             const names = team === "a" ? teamAPlayers : teamBPlayers
             const label = team === "a" ? teamALabel : teamBLabel
             const title = team === "a" ? t.matchResult.teamA : t.matchResult.teamB
-            return <div key={team} role="group" aria-label={title} className="grid grid-cols-[minmax(0,1fr)_repeat(3,2rem)_4.5rem] items-center gap-1 rounded-xl bg-neutral-100 px-2 py-2.5">
+            const myPoints = team === "a" ? pointsA : pointsB
+            const rivalPoints = team === "a" ? pointsB : pointsA
+            const leading = embedded && myPoints > rivalPoints
+            const accentTint = "color-mix(in srgb, var(--app-accent, #b8860b) 16%, transparent)"
+            return <div key={team} role="group" aria-label={title} data-leading={leading ? "true" : undefined} style={leading ? { borderColor: "var(--app-accent, #b8860b)", background: accentTint } : undefined} className={`grid items-center gap-1 rounded-xl bg-neutral-100 px-2 py-2.5 ${embedded ? "grid-cols-[minmax(0,1fr)_repeat(3,2.25rem)_4rem] gap-1.5 rounded-2xl border border-neutral-200 py-3 shadow-sm transition-colors" : "grid-cols-[minmax(0,1fr)_repeat(3,2rem)_4.5rem]"}`}>
               <div className="min-w-0 pr-1 text-sm font-bold leading-5 text-neutral-950">
                 {(names?.length ? names : [label || title]).map((name, index) => <FitText key={index} noWrap minFontSize={10}>{name}</FitText>)}
               </div>
@@ -285,10 +289,11 @@ export function MatchResultForm({
                   value={set[team]} disabled={isSaving}
                   onChange={event => updateSet(index, team, event.target.value)}
                   onBlur={() => setBlurredFields(fields => [...new Set([...fields, index * 2 + teamIndex])])}
-                  className="h-9 w-full rounded-lg border border-neutral-300 bg-white p-0 text-center text-base font-bold text-neutral-900 outline-none focus:border-neutral-950 focus:ring-1 focus:ring-current disabled:opacity-50"
+                  style={embedded && setWinners[index] === (team === "a" ? "A" : "B") ? { borderColor: "var(--app-accent, #b8860b)", boxShadow: "0 0 0 1px var(--app-accent, #b8860b)" } : undefined}
+                  className={`w-full border border-neutral-300 bg-white p-0 text-center font-bold text-neutral-900 outline-none focus:border-neutral-950 focus:ring-1 focus:ring-current disabled:opacity-50 ${embedded ? "h-11 rounded-xl text-lg" : "h-9 rounded-lg text-base"}`}
                 />
               </label>)}
-              <span className="text-center text-2xl font-black text-neutral-950">{team === "a" ? pointsA : pointsB}</span>
+              <span style={leading ? { color: "var(--app-accent, #b8860b)" } : undefined} className={`text-center font-black text-neutral-950 transition-colors ${embedded ? "text-4xl" : "text-2xl"}`}>{myPoints}</span>
             </div>
           })}
         </div>
