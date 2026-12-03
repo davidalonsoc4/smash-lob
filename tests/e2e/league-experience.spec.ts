@@ -1217,13 +1217,14 @@ test("saving a league result updates warmed ranking, matches and profile on retu
   const beforePoints = Number(await profilePoints.innerText())
   await go("/matches")
   await page.locator(`a[href="/match/${match.id}"]`).first().click()
-  const result = page.getByRole("region", { name: "Resultado del partido", exact: true })
-  await result.getByRole("button", { name: "Registrar resultado", exact: true }).click()
+  const result = page.locator("[data-result-sheet]")
+  await page.getByRole("button", { name: "Registrar resultado", exact: true }).click()
   for (const team of ["A", "B"]) for (const set of [1, 2, 3]) {
     await result.getByRole("textbox", { name: `Pareja ${team} Set ${set}`, exact: true }).fill((team === winningTeam) === (set !== 2) ? "6" : "1")
   }
   await result.getByRole("button", { name: "Guardar resultado", exact: true }).click()
-  await expect(result.getByRole("heading", { name: "Resultado registrado", exact: true })).toBeVisible()
+  await expect(result).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Registrar resultado", exact: true })).toHaveCount(0)
   expect(saved).toBe(1)
 
   await go("/ranking")
@@ -1636,7 +1637,8 @@ test("future match result entry is not highlighted", async ({ page }) => {
   const match = matches.find(item => item.teamA.includes("davo") || item.teamB.includes("davo"))! as { id: string; status: string; sets: { a: number; b: number }[]; pointsA: number | null; pointsB: number | null; resultRecordedAt: string | null; scheduledAt: string | null }
   match.status = "scheduled"; match.sets = []; match.pointsA = null; match.pointsB = null; match.resultRecordedAt = null; match.scheduledAt = "2026-10-17T11:30:00Z"
   await page.goto(`/match/${match.id}`)
-  await expect(page.getByText("Registrar resultado", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Registrar resultado", exact: true }).click()
+  await expect(page.locator("[data-result-sheet]")).toBeVisible()
   await expect(page.locator('[data-result-highlight="true"]')).toHaveCount(0)
 })
 
@@ -1651,6 +1653,7 @@ for (const theme of ["light", "dark"]) for (const style of ["classic", "competit
     match.resultRecordedAt = null
     match.scheduledAt = "2026-10-16T11:30:00Z"
     await page.goto(`/match/${match.id}`)
+    await page.getByRole("button", { name: "Registrar resultado", exact: true }).click()
     await expect(page.locator('[data-result-highlight="true"]')).toHaveCount(1)
     await expect(page.locator('[data-result-highlight="true"]')).toContainText("Registrar resultado")
   })
@@ -1798,7 +1801,7 @@ for(const theme of ["light","dark"]){
     const own=fixture.matches.find(match=>match.round===1&&[...match.teamA,...match.teamB].includes("davo"))!
     const other=fixture.matches.find(match=>match.round===1&&![...match.teamA,...match.teamB].includes("davo"))!
     await page.goto(`/match/${own.id}`)
-    await expect(page.getByRole("heading",{name:"Resultado registrado",exact:true})).toBeVisible()
+    await expect(page.locator(".app-match-result-row")).toHaveCount(2)
     const recognition=page.locator("[data-mvp-recognition]").first()
     await expect(recognition.locator("p").first()).toHaveText("MVP de la jornada · Empate técnico")
     await expect(recognition.locator("p").last()).not.toContainText("empate técnico")
@@ -1824,6 +1827,9 @@ for(const theme of ["light","dark"]){
     await expect(page.getByRole("heading",{name:"Resultado registrado",exact:true})).toHaveCount(0)
     await expect(page.getByRole("region",{name:"Resultado del partido",exact:true})).toHaveCount(0)
     fixture.setRole("admin");await page.reload()
+    await page.getByRole("button",{name:"Más acciones del partido",exact:true}).click()
+    await page.getByRole("button",{name:"Editar resultado",exact:true}).click()
+    await page.locator("[data-result-sheet]").getByRole("button",{name:"Cancelar",exact:true}).click()
     await expect(page.getByRole("heading",{name:"Resultado registrado",exact:true})).toBeVisible()
   })
 }

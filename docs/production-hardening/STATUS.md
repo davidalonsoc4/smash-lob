@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.17 — Menú ⋯ que se cierra solo, formulario de resultado adaptado a la hoja y e2e al día (03/12/2026)
+Solo PRE.
+- **Menú ⋯**: se cierra al tocar fuera, hacer scroll, pulsar Escape o volver atrás.
+- **Registrar/editar resultado en la hoja**: el formulario ya no es una tarjeta con su propio título dentro de la hoja; el título de la hoja es el encabezado. Se conserva la estructura de entrada (parejas en filas, Set 1/2/3 y resultado grande a la derecha).
+- **e2e**: `authenticated-screens` y `league-experience` adaptados al botón + hoja y al menú ⋯ (Pista y pagos, Editar resultado); pasan en móvil y escritorio.
+- Sin migraciones.
+
 ## v1.23.0-pre.16 — Resultado en hoja inferior y menú de acciones unificado en liga y amistoso (03/12/2026)
 Solo PRE.
 - **Botón grande bajo el marcador** (color de acento, ancho completo): «Registrar resultado» mientras no haya resultado (sin validar fecha) y «Confirmar resultado» cuando el resultado del otro equipo espera tu respuesta. Abre una hoja inferior con el formulario (antes en línea).

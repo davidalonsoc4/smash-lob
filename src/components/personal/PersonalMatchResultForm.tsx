@@ -43,6 +43,7 @@ export function PersonalMatchResultForm({
       requiresThreeSets={false}
       reportedByPlayerId={null}
       onCancel={onCancel}
+      embedded
       persistResult={persistResult}
       saveErrorMessage={tx("No se ha podido guardar el resultado del amistoso.")}
     />

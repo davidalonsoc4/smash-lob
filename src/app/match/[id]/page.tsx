@@ -614,6 +614,7 @@ export default function MatchDetailPage() {
           <MatchResultForm
             matchId={match.id}
             mode="create"
+            embedded
             highlighted={getMatchDisplayStatus(match) === "in_progress"}
             requiresThreeSets={roundSettings.requiresThreeSets}
             reportedByPlayerId={editorReporterPlayerId}

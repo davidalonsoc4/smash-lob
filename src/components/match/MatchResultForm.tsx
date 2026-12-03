@@ -28,6 +28,8 @@ type MatchResultFormProps = {
   teamBLabel?: string
   initiallyExpanded?: boolean
   highlighted?: boolean
+  /** Inside a bottom sheet: no card and no heading of its own, the sheet title is the heading. */
+  embedded?: boolean
 }
 
 type SetInput = {
@@ -121,6 +123,7 @@ export function MatchResultForm({
   teamBLabel,
   initiallyExpanded = true,
   highlighted = false,
+  embedded = false,
 }: MatchResultFormProps) {
   const { t, tx } = useI18n()
   const { finishMatch } = useMatchData()
@@ -133,7 +136,7 @@ export function MatchResultForm({
   const [actionError, setActionError] = useState<string | null>(null)
   const [expanded, setExpanded] = useState(initiallyExpanded || mode === "edit")
   const [blurredFields, setBlurredFields] = useState<number[]>([])
-  const isExpanded = expanded || initiallyExpanded || mode === "edit"
+  const isExpanded = embedded || expanded || initiallyExpanded || mode === "edit"
 
   const setWinners = useMemo(() => sets.map(getSetWinner), [sets])
   const completedSets = sets.filter(
@@ -243,12 +246,13 @@ export function MatchResultForm({
     onSaved?.()
   }
 
+  const Wrapper = embedded ? "div" : AppCard
   return (
-    <AppCard data-result-highlight={highlighted ? "true" : undefined} className={`!p-0 ${highlighted ? "match-result-in-progress" : ""}`}>
-      {mode === "edit" || initiallyExpanded ? <div className="px-3 py-2.5"><SectionHeader title={mode === "edit" ? t.matchResult.editTitle : t.matchResult.title} /></div> : <button type="button" className="w-full px-3 py-2.5 text-left" aria-expanded={isExpanded} onClick={() => setExpanded(value => !value)}>
+    <Wrapper data-result-highlight={highlighted ? "true" : undefined} className={embedded ? (highlighted ? "match-result-in-progress" : "") : `!p-0 ${highlighted ? "match-result-in-progress" : ""}`}>
+      {embedded ? null : mode === "edit" || initiallyExpanded ? <div className="px-3 py-2.5"><SectionHeader title={mode === "edit" ? t.matchResult.editTitle : t.matchResult.title} /></div> : <button type="button" className="w-full px-3 py-2.5 text-left" aria-expanded={isExpanded} onClick={() => setExpanded(value => !value)}>
         <SectionHeader headingTag="span" title={t.matchResult.title} action={<span aria-hidden="true" className={matchToggleClass}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className={`h-4 w-4 ${isExpanded ? "rotate-180" : ""}`}><path d="m6 8 4 4 4-4" /></svg></span>} />
       </button>}
-      {isExpanded ? <form onSubmit={handleSubmit} className="px-3 pb-3">
+      {isExpanded ? <form onSubmit={handleSubmit} className={embedded ? "pb-3" : "px-3 pb-3"}>
         <div>
           <p className="mt-0.5 text-xs font-semibold leading-5 text-neutral-500">
             {mode === "edit"
@@ -331,6 +335,6 @@ export function MatchResultForm({
           </button>
         </div>
       </form> : null}
-    </AppCard>
+    </Wrapper>
   )
 }
