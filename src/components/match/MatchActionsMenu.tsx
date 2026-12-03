@@ -28,8 +28,7 @@ export type ActionsMenuItem = { key: string; icon: string; label: string; onSele
 // Floating chat link plus the three-dots menu; shared by league matches and friendlies.
 export function ActionsMenuShell({ chatHref, items, menuOpen, onMenuOpenChange, pending: forcedPending = false }: { chatHref?: string | null; items: ActionsMenuItem[]; menuOpen: boolean; onMenuOpenChange: (open: boolean) => void; pending?: boolean }) {
   const { tx } = useI18n()
-  const menuRef = useRef<HTMLDivElement | null>(null)
-  // The menu closes when you tap elsewhere, scroll, press Escape or go back.
+  // The menu closes when you tap the veil (which swallows the tap: nothing underneath is activated), scroll, press Escape or go back.
   const entryRef = useRef(false)
   // Opening adds a history entry so that "back" only closes the menu; closing another way takes that entry away again.
   useEffect(() => {
@@ -45,14 +44,11 @@ export function ActionsMenuShell({ chatHref, items, menuOpen, onMenuOpenChange, 
     if (!menuOpen) return
     const close = () => onMenuOpenChange(false)
     const back = () => { entryRef.current = false; close() }
-    const outside = (event: Event) => { if (!menuRef.current?.contains(event.target as Node)) close() }
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") close() }
-    document.addEventListener("pointerdown", outside, true)
     window.addEventListener("scroll", close, { capture: true, passive: true })
     window.addEventListener("keydown", escape)
     window.addEventListener("popstate", back)
     return () => {
-      document.removeEventListener("pointerdown", outside, true)
       window.removeEventListener("scroll", close, true)
       window.removeEventListener("keydown", escape)
       window.removeEventListener("popstate", back)
@@ -62,9 +58,9 @@ export function ActionsMenuShell({ chatHref, items, menuOpen, onMenuOpenChange, 
   const pending = forcedPending || items.some((item) => item.badge)
   return (
     <>
-    {menuOpen ? <div aria-hidden="true" data-menu-scrim className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[3px]" /> : null}
+    {menuOpen ? <div aria-hidden="true" data-menu-scrim onClick={() => onMenuOpenChange(false)} className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[3px]" /> : null}
     <div className="app-match-actions fixed z-40 flex flex-col items-end gap-2" style={{ right: "max(14px, calc((100vw - var(--app-shell-width, 448px)) / 2 + 14px))", bottom: "calc(84px + env(safe-area-inset-bottom, 0px))" }}>
-      {items.length > 0 ? <div ref={menuRef} data-tour="match-actions-menu" className="relative">
+      {items.length > 0 ? <div data-tour="match-actions-menu" className="relative">
         <button type="button" aria-expanded={menuOpen} aria-label={tx("Más acciones del partido")} title={tx("Más acciones")} onClick={() => onMenuOpenChange(!menuOpen)} className="app-floating-control relative grid h-10 w-10 place-items-center rounded-full border border-neutral-200 bg-white/95 text-neutral-600 shadow-lg backdrop-blur transition active:scale-95 active:bg-neutral-100">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></svg>
           {pending ? <span data-menu-pending aria-label={tx("Hay algo pendiente")} className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-red-600" /> : null}

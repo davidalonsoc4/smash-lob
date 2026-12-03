@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.27 — Hoja «Gestionar programación» con el formulario abierto y menú ⋯ que no deja pasar el toque (03/12/2026)
+Solo PRE.
+- **Hoja «Gestionar programación»** (liga y amistoso, también desde «Completar programación»): ya no hay botón «Editar» ni «Cancelar». Se abre con el formulario desplegado y «Guardar cambios»; encima, el resumen de la programación más grande y con borde de acento (sin «Cómo llegar» ni «Calendario»); debajo, «Aplazar fuera de fecha» y «Quitar programación» cuando corresponden (en amistoso no hay ninguno de los dos).
+- **Menú ⋯**: tocar fuera (el velo) solo lo cierra; el toque ya no llega a lo que hay debajo (la moneda, por ejemplo). Antes el menú se cerraba al empezar el toque y el toque terminaba activando el elemento de debajo.
+- e2e `authenticated-screens` adaptado a la hoja con el formulario abierto.
+- Sin migraciones.
+
 ## v1.23.0-pre.26 — Mis partidos: partido destacado con el estilo dorado de la home (03/12/2026)
 Solo PRE.
 - **Mis partidos**: el partido que sale primero en el carrusel de la home (en juego, pendiente de resultado o próximo) lleva aquí la barra superior dorada y los nombres sobre fondo de acento, con los mismos estilos de la home. Solo uno, y nunca uno del historial. Reutiliza el selector del carrusel (`selectCompetitionHighlights`) y las clases de `CompetitionsOverview.module.css`.

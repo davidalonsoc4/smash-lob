@@ -204,7 +204,7 @@ export function MatchScheduleForm({
   const [isPanelOpen, setIsPanelOpen] = useState(
     isUnscheduled || manage || (isPostponed && canManage),
   );
-  const [editingRequested, setIsEditing] = useState(isUnscheduled && canManage);
+  const [editingRequested, setIsEditing] = useState((isUnscheduled || manage) && canManage);
   const [manualScheduleRequested, setManualScheduleRequested] = useState(false);
   const isEditing = editingRequested && (!coordinationAction || manualScheduleRequested);
   const [scheduledAtValue, setScheduledAtValue] = useState(
@@ -662,6 +662,67 @@ export function MatchScheduleForm({
   }
 
 
+  const actionButtons = (
+    <>{canManage && (manage || !isEditing) ? (
+        <div className="flex flex-wrap justify-end gap-1.5">
+          {isPostponed ? (
+            <button
+              type="button"
+              onClick={() => { setManualScheduleRequested(true); setIsEditing(true) }}
+              disabled={isSaving}
+              className={matchPrimaryButton}
+            >
+              {t.matchDetail.rescheduleButton}
+            </button>
+          ) : hasSchedule ? (
+            <>
+              {manage ? null : <button
+                type="button"
+                onClick={() => { setManualScheduleRequested(true); setIsEditing(true) }}
+                disabled={isSaving}
+                className={matchSecondaryButton}
+              >
+                {t.matchDetail.editScheduleButton}
+              </button>}
+              {!isFinished && allowPostpone ? (
+                <button
+                  type="button"
+                  onClick={handlePostpone}
+                  disabled={!canPostpone}
+                  className={matchSecondaryButton}
+                >
+                  {isSaving
+                    ? t.matchDetail.saving
+                    : t.matchDetail.postponeButton}
+                </button>
+              ) : null}
+              {canClearCurrentSchedule ? (
+                <button
+                  type="button"
+                  onClick={handleClearSchedule}
+                  disabled={!canClearCurrentSchedule}
+                  className={matchDestructiveButton}
+                >
+                  {isSaving
+                    ? t.matchDetail.clearingSchedule
+                    : t.matchDetail.clearScheduleButton}
+                </button>
+              ) : null}
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => { setManualScheduleRequested(true); setIsEditing(true) }}
+              disabled={isSaving}
+              className={coordinationAction ? matchSecondaryButton : matchPrimaryButton}
+            >
+              {coordinationAction ? tx("Programar manualmente") : t.matchDetail.addScheduleButton}
+            </button>
+          )}
+        </div>
+      ) : null}
+  </>);
+
   const content = (
     <>
       {embedded ? null : (
@@ -671,12 +732,13 @@ export function MatchScheduleForm({
       )}
 
       {(!embedded || manage) && (hasSchedule || displayedLocationText) ? (
-        <div className="px-3 pb-3">
-          <div className="rounded-lg bg-neutral-100 px-2.5 py-2 text-sm">
-            <p className="text-xs font-semibold leading-5 text-neutral-600">
+        <div className={manage ? "pb-3" : "px-3 pb-3"}>
+          <div className={manage ? "rounded-xl border-2 bg-neutral-100 px-3.5 py-3 text-base" : "rounded-lg bg-neutral-100 px-2.5 py-2 text-sm"} style={manage ? { borderColor: "var(--app-accent, #b8860b)" } : undefined}>
+            {manage ? <p className="type-caption font-black uppercase tracking-wide text-neutral-500">{t.matchDetail.schedule}</p> : null}
+            <p className={manage ? "text-base font-black leading-6 text-neutral-950" : "text-xs font-semibold leading-5 text-neutral-600"}>
               {hasSchedule ? formatMatchScheduleLongLabel(scheduledAt, locale) ?? capitalizeFirstLetter(dateLabel, locale) ?? t.matches.pendingDate : isPostponed ? t.matches.pendingReschedule : t.matches.pendingDate}
             </p>
-            <p className="mt-1 flex items-start gap-1.5 text-sm font-bold leading-5 text-neutral-950">
+            <p className={`mt-1 flex items-start gap-1.5 font-bold text-neutral-950 ${manage ? "text-base leading-6" : "text-sm leading-5"}`}>
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="mt-0.5 h-4 w-4 shrink-0"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10" r="2" /></svg>
               <span>{displayedLocationText ?? tx("Lugar pendiente")}</span>
             </p>
@@ -684,7 +746,7 @@ export function MatchScheduleForm({
               <p data-access-pin className="mt-1 text-sm font-bold leading-5 text-neutral-950">{tx("PIN de acceso")}: <span className="font-black tracking-widest">{scheduledLeagueLocation.accessPin}</span></p>
             ) : null}
 
-            {!isFinished && hasSchedule && (directionsUrl || calendarAction || completeButton) ? (
+            {!isFinished && !manage && hasSchedule && (directionsUrl || calendarAction || completeButton) ? (
               <div className={`mt-2 grid gap-2 [&>*]:min-w-0 ${[directionsUrl, calendarAction, completeButton].filter(Boolean).length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                 {directionsUrl ? (
                   <DirectionsPicker
@@ -706,64 +768,7 @@ export function MatchScheduleForm({
         <div
           className={embedded ? "pb-3" : "px-3 pb-3"}
         >
-          {canManage && !isEditing ? (
-            <div className="flex flex-wrap justify-end gap-1.5">
-              {isPostponed ? (
-                <button
-                  type="button"
-                  onClick={() => { setManualScheduleRequested(true); setIsEditing(true) }}
-                  disabled={isSaving}
-                  className={matchPrimaryButton}
-                >
-                  {t.matchDetail.rescheduleButton}
-                </button>
-              ) : hasSchedule ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => { setManualScheduleRequested(true); setIsEditing(true) }}
-                    disabled={isSaving}
-                    className={matchSecondaryButton}
-                  >
-                    {t.matchDetail.editScheduleButton}
-                  </button>
-                  {!isFinished && allowPostpone ? (
-                    <button
-                      type="button"
-                      onClick={handlePostpone}
-                      disabled={!canPostpone}
-                      className={matchSecondaryButton}
-                    >
-                      {isSaving
-                        ? t.matchDetail.saving
-                        : t.matchDetail.postponeButton}
-                    </button>
-                  ) : null}
-                  {canClearCurrentSchedule ? (
-                    <button
-                      type="button"
-                      onClick={handleClearSchedule}
-                      disabled={!canClearCurrentSchedule}
-                      className={matchDestructiveButton}
-                    >
-                      {isSaving
-                        ? t.matchDetail.clearingSchedule
-                        : t.matchDetail.clearScheduleButton}
-                    </button>
-                  ) : null}
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => { setManualScheduleRequested(true); setIsEditing(true) }}
-                  disabled={isSaving}
-                  className={coordinationAction ? matchSecondaryButton : matchPrimaryButton}
-                >
-                  {coordinationAction ? tx("Programar manualmente") : t.matchDetail.addScheduleButton}
-                </button>
-              )}
-            </div>
-          ) : null}
+          {manage ? null : actionButtons}
 
           {!hasSchedule && !isEditing && !displayedLocationText ? (
             <div className="rounded-lg bg-neutral-100 px-2.5 py-2 text-sm">
@@ -959,7 +964,7 @@ export function MatchScheduleForm({
               ) : null}
 
               <div className="flex gap-2">
-                {!isFinished && (hasSchedule || isPostponed) ? (
+                {!isFinished && !manage && (hasSchedule || isPostponed) ? (
                   <button
                     type="button"
                     onClick={handleCancel}
@@ -984,6 +989,8 @@ export function MatchScheduleForm({
               </div>
             </form>
           ) : null}
+
+          {manage ? <div className="mt-3">{actionButtons}</div> : null}
         </div>
       ) : null}
     </>
