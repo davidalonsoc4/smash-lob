@@ -3216,6 +3216,7 @@ const FINAL_OVERRIDES = {
     "Sigue figurando como quien pagó y los jugadores actuales le deben su parte. Verán su nombre y @usuario para poder identificarlo.": "Ordaindu zuen pertsona gisa jarraitzen du eta egungo jokalariek bere zatia zor diote. Bere izena eta @erabiltzailea ikusiko dituzte identifikatzeko.",
     "Trasladar el pago": "Ordainketa lekualdatu",
     "Votar MVP": "MVP bozkatu",
+    "Gestionar programación": "Programazioa kudeatu",
     "Sin reservar todavía": "Oraindik erreserbatu gabe",
     "Abrir": "Ireki",
     "Ver QR": "Erakutsi QRa",

@@ -77,6 +77,10 @@ type MatchScheduleFormProps = {
   actions?: MatchScheduleActions;
   /** Inside a bottom sheet: no card and no heading of its own, the sheet title is the heading. */
   embedded?: boolean;
+  /** League: edit, postpone and clear live in the actions menu of the screen, not in this panel. */
+  actionsInMenu?: boolean;
+  /** The manage sheet: the schedule as in the detail screen, with edit, postpone and clear underneath. */
+  manage?: boolean;
 };
 
 const otherLocationValue = "__other__";
@@ -102,6 +106,8 @@ export function MatchScheduleForm({
   allowPostpone = true,
   actions,
   embedded = false,
+  actionsInMenu = false,
+  manage = false,
 }: MatchScheduleFormProps) {
   const { tx, t, locale } = useI18n();
   const { updateMatchSchedule, postponeMatch, clearMatchSchedule } = useMatchData();
@@ -196,7 +202,7 @@ export function MatchScheduleForm({
       : "";
 
   const [isPanelOpen, setIsPanelOpen] = useState(
-    isUnscheduled || (isPostponed && canManage),
+    isUnscheduled || manage || (isPostponed && canManage),
   );
   const [editingRequested, setIsEditing] = useState(isUnscheduled && canManage);
   const [manualScheduleRequested, setManualScheduleRequested] = useState(false);
@@ -385,7 +391,7 @@ export function MatchScheduleForm({
   const canClearCurrentSchedule =
     canClearSchedule && !isSaving && hasSchedule && !isFinished;
   const canExpandScheduleActions =
-    canManage && hasSchedule && !isPostponed;
+    !actionsInMenu && canManage && hasSchedule && !isPostponed;
 
   const isOutsideRoundWindow =
     scheduledAtValue.trim().length > 0 &&
@@ -704,7 +710,7 @@ export function MatchScheduleForm({
         </div>
       )}
 
-      {!embedded && (hasSchedule || displayedLocationText) ? (
+      {(!embedded || manage) && (hasSchedule || displayedLocationText) ? (
         <div className="px-3 pb-3">
           <div className="rounded-lg bg-neutral-100 px-2.5 py-2 text-sm">
             <p className="text-xs font-semibold leading-5 text-neutral-600">

@@ -66,6 +66,8 @@ export default function MatchDetailPage() {
     setMatchResultLocked,
     setMatchResultConfirmation,
     updateMatchSchedule,
+    postponeMatch,
+    clearMatchSchedule,
     matches: storedMatches,
   } = useMatchData()
   const { playerProfiles, seasonPlayers, getSeasonRoundSettings } = useSeasonSettings()
@@ -376,6 +378,7 @@ export default function MatchDetailPage() {
     match.status === "scheduling" &&
     !hasSchedule &&
     !(canMutateSeason && coordination?.status === "awaiting_booking")
+  const scheduleEditable = canManageSchedule && hasSchedule && match.status !== "postponed"
   const scheduleFormProps = { matchId: match.id, leagueId: activeLeague.id, seasonId: activeSeason.id, status: match.status, scheduledAt: match.scheduledAt, dateLabel: match.dateLabel, location: match.location, availableLocations: activeLeague.locations, playerIds: [...match.teamA, ...match.teamB], players, roundStartsAt: round?.startsAt ?? null, roundEndsAt: round?.endsAt ?? null, canManage: canManageSchedule, availabilityRecommendationsEnabled: roundSettings.availabilityRecommendationsEnabled }
   const canReportIncident =
     canMutateSeason &&
@@ -549,6 +552,7 @@ export default function MatchDetailPage() {
           extraItems={[
             ...(canOpenResultManagement ? [{ key: "result", icon: "✏️", label: tx("Editar resultado"), onSelect: () => { setIsEditingResult(canEditResult); setResultSheet("manage") } }] : []),
             ...(canVoteMvp ? [{ key: "mvp", icon: "★", label: tx("Votar MVP"), badge: mvpPending, onSelect: () => setResultSheet("vote") }] : []),
+            ...(scheduleEditable ? [{ key: "schedule", icon: "📅", label: tx("Gestionar programación"), onSelect: () => setScheduleOpen(true) }] : []),
             ...(hasCourtEntry ? [{ key: "court", icon: "💶", label: tx("Pista y pagos"), badge: courtPending, onSelect: () => setCourtOpen(true) }] : []),
           ]}
           menuOpen={matchActionsMenuOpen}
@@ -697,15 +701,16 @@ export default function MatchDetailPage() {
         </AppCard>
       ) : null}
 
-      {scheduleOpen && scheduleInSheet ? (
-        <BottomSheet title={tx("Programar partido")} onClose={() => setScheduleOpen(false)} heightClass="h-[88dvh]" dataAttribute="data-schedule-sheet">
-          <MatchScheduleForm embedded {...scheduleFormProps} actions={{ update: async (input) => { const saved = await updateMatchSchedule(match.id, input); if (saved) setScheduleOpen(false); return saved } }} />
+      {scheduleOpen && (scheduleInSheet || scheduleEditable) ? (
+        <BottomSheet title={tx(scheduleInSheet ? "Programar partido" : "Gestionar programación")} onClose={() => setScheduleOpen(false)} heightClass="h-[88dvh]" dataAttribute="data-schedule-sheet">
+          <MatchScheduleForm embedded manage={!scheduleInSheet} {...scheduleFormProps} canClearSchedule={mutableAdmin && !hasOpenIncident} actions={{ update: async (input) => { const saved = await updateMatchSchedule(match.id, input); if (saved) setScheduleOpen(false); return saved }, postpone: async () => { const saved = await postponeMatch(match.id); if (saved) setScheduleOpen(false); return saved }, clear: async () => { const saved = await clearMatchSchedule(match.id); if (saved) setScheduleOpen(false); return saved } }} />
         </BottomSheet>
       ) : null}
 
       {shouldShowSchedulePanel && !scheduleInSheet ? (
         <div data-tour="match-schedule"><MatchScheduleForm
           {...scheduleFormProps}
+          actionsInMenu
           canClearSchedule={mutableAdmin && !hasOpenIncident}
           coordinationAction={
             canMutateSeason && coordination?.status === "awaiting_booking" ? (

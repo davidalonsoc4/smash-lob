@@ -3219,6 +3219,7 @@ const FINAL_OVERRIDES = {
     "Sigue figurando como quien pagó y los jugadores actuales le deben su parte. Verán su nombre y @usuario para poder identificarlo.": "They stay down as the one who paid and the current players owe them their share. Everyone will see their name and @username to identify them.",
     "Trasladar el pago": "Transfer the payment",
     "Votar MVP": "Vote MVP",
+    "Gestionar programación": "Manage schedule",
     "Sin reservar todavía": "Not booked yet",
     "Abrir": "Open",
     "Ver QR": "Show QR",

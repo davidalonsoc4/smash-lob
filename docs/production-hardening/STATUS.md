@@ -4106,6 +4106,12 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.20 — Gestionar programación en el menú ⋯ (03/12/2026)
+Solo PRE. Solo liga (el amistoso conserva su panel).
+- **Menú ⋯ → «Gestionar programación»** (con programación, partido no aplazado y mismos permisos que el panel): abre una hoja con la programación como en el detalle (fecha, lugar, cómo llegar) y debajo Editar, Aplazar fuera de fecha y Quitar programación (esta última solo administradores y sin incidencia abierta). Editar abre el formulario en la misma hoja; aplazar y quitar piden confirmación y cierran la hoja.
+- **Panel de programación del detalle**: ya no es desplegable ni lleva botones cuando hay programación; las aplazadas siguen con su botón de reprogramar.
+- Sin migraciones.
+
 ## v1.23.0-pre.19 — Programar partido en hoja y ELO precargado (03/12/2026)
 Solo PRE.
 - **Programar partido**: en un partido de liga sin programación (estado «programando», sin coordinación de reserva pendiente) desaparece el panel «Programación manual» y encima de «Registrar resultado» aparece el botón «Programar partido» (borde, estilo secundario; pasa a principal si no hay botón de resultado). Abre una hoja con el mismo formulario (fecha, lugar, guardar), sin tarjeta ni título propios. Mismos permisos que el panel (`canManageSchedule`). Con programación, el panel se mantiene como antes; aplazadas y pendientes de coordinación siguen con el panel.
