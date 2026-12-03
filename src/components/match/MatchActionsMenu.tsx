@@ -61,6 +61,8 @@ export function ActionsMenuShell({ chatHref, items, menuOpen, onMenuOpenChange, 
   if (items.length === 0 && !chatHref) return null
   const pending = forcedPending || items.some((item) => item.badge)
   return (
+    <>
+    {menuOpen ? <div aria-hidden="true" data-menu-scrim className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[3px]" /> : null}
     <div className="app-match-actions fixed z-40 flex flex-col items-end gap-2" style={{ right: "max(14px, calc((100vw - var(--app-shell-width, 448px)) / 2 + 14px))", bottom: "calc(84px + env(safe-area-inset-bottom, 0px))" }}>
       {items.length > 0 ? <div ref={menuRef} data-tour="match-actions-menu" className="relative">
         <button type="button" aria-expanded={menuOpen} aria-label={tx("Más acciones del partido")} title={tx("Más acciones")} onClick={() => onMenuOpenChange(!menuOpen)} className="app-floating-control relative grid h-10 w-10 place-items-center rounded-full border border-neutral-200 bg-white/95 text-neutral-600 shadow-lg backdrop-blur transition active:scale-95 active:bg-neutral-100">
@@ -73,6 +75,7 @@ export function ActionsMenuShell({ chatHref, items, menuOpen, onMenuOpenChange, 
       </div> : null}
       {chatHref ? <MatchChatActionLink href={chatHref} outlined /> : null}
     </div>
+    </>
   )
 }
 

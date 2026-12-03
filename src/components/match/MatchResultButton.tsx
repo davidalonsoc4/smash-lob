@@ -11,7 +11,7 @@ export function MatchResultButton({ label, onClick, tour, variant = "primary" }:
       data-tour={tour}
       data-result-button
       onClick={onClick}
-      className={`${variant === "secondary" ? "app-action-secondary" : "app-action-button"} flex min-h-12 w-full items-center justify-center rounded-2xl px-4 text-center text-base font-black shadow-sm transition active:scale-[0.99]`}
+      className={`${variant === "secondary" ? "app-action-secondary" : "app-action-button"} flex min-h-12 w-full items-center justify-center rounded-lg px-4 text-center text-base font-black shadow-sm transition active:scale-[0.99]`}
       style={variant === "secondary" ? undefined : { background: "var(--app-accent, #b8860b)", color: "var(--competition-accent-contrast, #fff)", borderColor: "transparent" }}
     >
       {label}

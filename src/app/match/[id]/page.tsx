@@ -710,7 +710,7 @@ export default function MatchDetailPage() {
       {shouldShowSchedulePanel && !scheduleInSheet ? (
         <div data-tour="match-schedule"><MatchScheduleForm
           {...scheduleFormProps}
-          actionsInMenu
+          onManage={scheduleEditable ? () => setScheduleOpen(true) : undefined}
           canClearSchedule={mutableAdmin && !hasOpenIncident}
           coordinationAction={
             canMutateSeason && coordination?.status === "awaiting_booking" ? (

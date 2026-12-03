@@ -8,7 +8,7 @@ import { MatchAvailabilitySuggestions } from "@/components/match/MatchAvailabili
 import { AppCard } from "@/components/ui/AppCard";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { DirectionsPicker } from "@/components/ui/DirectionsPicker";
-import { matchPrimaryButton, matchSecondaryButton, matchDestructiveButton, matchToggleClass } from "./matchPanelStyles";
+import { matchPrimaryButton, matchSecondaryButton, matchDestructiveButton } from "./matchPanelStyles";
 import { useI18n } from "@/i18n/I18nProvider";
 import { getIntlLocale } from "@/i18n/localeFormatting";
 import type { Locale } from "@/i18n/translations";
@@ -77,10 +77,10 @@ type MatchScheduleFormProps = {
   actions?: MatchScheduleActions;
   /** Inside a bottom sheet: no card and no heading of its own, the sheet title is the heading. */
   embedded?: boolean;
-  /** League: edit, postpone and clear live in the actions menu of the screen, not in this panel. */
-  actionsInMenu?: boolean;
   /** The manage sheet: the schedule as in the detail screen, with edit, postpone and clear underneath. */
   manage?: boolean;
+  /** Opens the manage sheet of the screen: used by the "Completar programación" button when the venue is missing. */
+  onManage?: () => void;
 };
 
 const otherLocationValue = "__other__";
@@ -106,8 +106,8 @@ export function MatchScheduleForm({
   allowPostpone = true,
   actions,
   embedded = false,
-  actionsInMenu = false,
   manage = false,
+  onManage,
 }: MatchScheduleFormProps) {
   const { tx, t, locale } = useI18n();
   const { updateMatchSchedule, postponeMatch, clearMatchSchedule } = useMatchData();
@@ -390,8 +390,6 @@ export function MatchScheduleForm({
     hasSchedule;
   const canClearCurrentSchedule =
     canClearSchedule && !isSaving && hasSchedule && !isFinished;
-  const canExpandScheduleActions =
-    !actionsInMenu && canManage && hasSchedule && !isPostponed;
 
   const isOutsideRoundWindow =
     scheduledAtValue.trim().length > 0 &&
@@ -618,21 +616,8 @@ export function MatchScheduleForm({
     setIsPanelOpen(true);
   }
 
-  function togglePanel() {
-    if (!canExpandScheduleActions || isSaving) {
-      return;
-    }
-
-    if (isPanelOpen) {
-      if (isEditing) {
-        handleCancel();
-      }
-      setIsPanelOpen(false);
-      return;
-    }
-
-    setIsPanelOpen(true);
-  }
+  // Date without venue: the panel offers to complete it (the manage sheet), next to the calendar button.
+  const completeButton = canManage && onManage && !displayedLocationText ? <button type="button" onClick={onManage} className={matchSecondaryButton}>{tx("Completar programación")}</button> : null;
 
   function getTitle() {
     if (isPostponed) {
@@ -679,32 +664,7 @@ export function MatchScheduleForm({
 
   const content = (
     <>
-      {embedded ? null : canExpandScheduleActions ? (
-        <button
-          type="button"
-          onClick={togglePanel}
-          disabled={isSaving}
-          aria-expanded={isPanelOpen}
-          className="flex w-full items-center justify-between gap-3 px-3 pt-3 text-left transition disabled:text-neutral-400"
-        >
-          <div className="w-full"><SectionHeader headingTag="span" title={getTitle()} action={<span className={matchToggleClass}>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              fill="none"
-              className={`h-4 w-4 transition-transform ${isPanelOpen ? "rotate-180" : ""}`}
-            >
-              <path
-                d="m6 8 4 4 4-4"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>} /></div>
-        </button>
-      ) : (
+      {embedded ? null : (
         <div className="flex w-full items-center px-3 pt-3">
           <div className="w-full"><SectionHeader title={getTitle()} /></div>
         </div>
@@ -724,8 +684,8 @@ export function MatchScheduleForm({
               <p data-access-pin className="mt-1 text-sm font-bold leading-5 text-neutral-950">{tx("PIN de acceso")}: <span className="font-black tracking-widest">{scheduledLeagueLocation.accessPin}</span></p>
             ) : null}
 
-            {!isFinished && hasSchedule && (directionsUrl || calendarAction) ? (
-              <div className={`mt-2 grid gap-2 [&>*]:min-w-0 ${directionsUrl && calendarAction ? "grid-cols-2" : "grid-cols-1"}`}>
+            {!isFinished && hasSchedule && (directionsUrl || calendarAction || completeButton) ? (
+              <div className={`mt-2 grid gap-2 [&>*]:min-w-0 ${[directionsUrl, calendarAction, completeButton].filter(Boolean).length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                 {directionsUrl ? (
                   <DirectionsPicker
                     mapsUrl={directionsUrl}
@@ -735,6 +695,7 @@ export function MatchScheduleForm({
                 ) : null}
 
                 {calendarAction ? calendarAction : null}
+                {completeButton}
               </div>
             ) : null}
           </div>
@@ -766,7 +727,7 @@ export function MatchScheduleForm({
                   >
                     {t.matchDetail.editScheduleButton}
                   </button>
-                  {!isFinished ? (
+                  {!isFinished && allowPostpone ? (
                     <button
                       type="button"
                       onClick={handlePostpone}

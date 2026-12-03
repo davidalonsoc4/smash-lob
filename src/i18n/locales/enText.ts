@@ -3228,6 +3228,7 @@ const FINAL_OVERRIDES = {
     "Trasladar el pago": "Transfer the payment",
     "Votar MVP": "Vote MVP",
     "Gestionar programación": "Manage schedule",
+    "Completar programación": "Complete schedule",
     "Sin reservar todavía": "Not booked yet",
     "Abrir": "Open",
     "Ver QR": "Show QR",

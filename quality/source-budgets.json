@@ -9,7 +9,7 @@
     "src/context/LeagueAccessProvider.tsx": 2010,
     "src/context/MatchDataProvider.tsx": 1840,
     "src/app/league/home/page.tsx": 1510,
-    "src/i18n/locales/enText.ts": 3550,
+    "src/i18n/locales/enText.ts": 3600,
     "src/i18n/locales/euText.ts": 3550,
     "src/i18n/locales/es.ts": 1800,
     "src/i18n/locales/eu.ts": 1750,

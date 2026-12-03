@@ -35,6 +35,12 @@ describe("competition overview", () => {
     const live = match("live", { scheduledAt: "2026-10-16T11:00:00Z" })
     expect(selectCompetitionHighlight([match("future"), live], now)).toEqual({ kind: "live", match: live })
   })
+  it("puts the match in play first, then the one awaiting its result, then the next and the last", () => {
+    const live = match("live", { scheduledAt: "2026-10-16T11:00:00Z" })
+    const awaiting = match("awaiting", { scheduledAt: "2026-10-16T09:00:00Z" })
+    const next = match("next"), last = match("last", { status: "finished", resultRecordedAt: "2026-10-15T15:00:00Z" })
+    expect(selectCompetitionHighlights([next, last, awaiting, live], now).map(item => [item.kind, item.match.id])).toEqual([["live", "live"], ["awaiting", "awaiting"], ["next", "next"], ["last", "last"]])
+  })
   it("chooses the earliest own encounter across leagues and friendlies", () => {
     const league = match("league", { origin: "league", leagueId: "league-a", scheduledAt: "2026-10-16T14:00:00Z" })
     const other = match("other", { scheduledAt: "2026-10-16T13:00:00Z", participants: [] })

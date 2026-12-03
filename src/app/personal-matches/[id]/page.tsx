@@ -48,6 +48,7 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
   const [menuOpen, setMenuOpen] = useState(false)
   const [playersOpen, setPlayersOpen] = useState(false)
   const [courtOpen, setCourtOpen] = useState(false)
+  const [scheduleOpen, setScheduleOpen] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const revision = useRef(0)
@@ -153,6 +154,7 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
   if (item.canManage && item.status === "scheduled") menuItems.push({ key: "players", icon: "👥", label: tx("Gestionar jugadores"), onSelect: () => setPlayersOpen(true) })
   if (item.canManage && externalParticipantsOf(item).length > 0) menuItems.push({ key: "invite", icon: "🔗", label: tx("Invitar a quien no tiene cuenta"), onSelect: () => setInviteOpen(true) })
   if (item.status === "finished" && item.canManage) menuItems.push({ key: "result", icon: "✏️", label: tx("Editar resultado"), onSelect: () => setResultOpen(true) })
+  if (item.canManage && item.status === "scheduled" && item.scheduledAt) menuItems.push({ key: "schedule", icon: "📅", label: tx("Gestionar programación"), onSelect: () => setScheduleOpen(true) })
   if (hasCourtPanel) menuItems.push({ key: "court", icon: "💶", label: tx("Pista y pagos"), badge: courtPending, onSelect: () => setCourtOpen(true) })
 
   return (
@@ -191,7 +193,8 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
 
       {playersOpen ? <PersonalMatchPlayersSheet match={item} onClose={() => setPlayersOpen(false)} onUpdated={updateItem} /> : null}
 
-      <div data-tour="friendly-schedule" className="empty:hidden"><PersonalMatchSchedulePanel match={item} onUpdated={updateItem} /></div>
+      <div data-tour="friendly-schedule" className="empty:hidden"><PersonalMatchSchedulePanel match={item} onUpdated={updateItem} onManage={item.canManage && item.status === "scheduled" ? () => setScheduleOpen(true) : undefined} /></div>
+      {scheduleOpen && item.canManage ? <BottomSheet title={tx("Gestionar programación")} onClose={() => setScheduleOpen(false)} heightClass="h-[88dvh]" dataAttribute="data-schedule-sheet"><PersonalMatchSchedulePanel sheet match={item} onUpdated={(next) => { updateItem(next); setScheduleOpen(false) }} /></BottomSheet> : null}
 
       {inviteOpen ? <PersonalMatchInviteSheet match={item} onClose={() => setInviteOpen(false)} /> : null}
       {courtOpen ? <BottomSheet title={tx("Pista y pagos")} hint={tx("Indica quién pagó pista y bolas. La app calcula las transferencias.")} onClose={() => setCourtOpen(false)} heightClass="h-[88dvh]" dataAttribute="data-court-sheet"><PersonalMatchCourtBookingPanel match={item} onUpdated={updateItem} /></BottomSheet> : null}

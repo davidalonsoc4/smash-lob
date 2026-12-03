@@ -3225,6 +3225,7 @@ const FINAL_OVERRIDES = {
     "Trasladar el pago": "Ordainketa lekualdatu",
     "Votar MVP": "MVP bozkatu",
     "Gestionar programación": "Programazioa kudeatu",
+    "Completar programación": "Programazioa osatu",
     "Sin reservar todavía": "Oraindik erreserbatu gabe",
     "Abrir": "Ireki",
     "Ver QR": "Erakutsi QRa",

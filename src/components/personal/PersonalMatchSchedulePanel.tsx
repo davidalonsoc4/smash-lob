@@ -12,9 +12,14 @@ import { useI18n } from "@/i18n/I18nProvider"
 export function PersonalMatchSchedulePanel({
   match,
   onUpdated,
+  sheet = false,
+  onManage,
 }: {
   match: PersonalMatchItem
   onUpdated: (match: PersonalMatchItem) => void
+  /** Inside the manage sheet: the form alone, without card. */
+  sheet?: boolean
+  onManage?: () => void
 }) {
   const { tx } = useI18n()
   const detail = buildPersonalMatchDetailModel(match)
@@ -70,6 +75,9 @@ export function PersonalMatchSchedulePanel({
       canClearSchedule={false}
       availabilityRecommendationsEnabled={false}
       allowPostpone={false}
+      embedded={sheet}
+      manage={sheet}
+      onManage={onManage}
       actions={{ update: updateSchedule }}
       calendarAction={
         match.scheduledAt ? (

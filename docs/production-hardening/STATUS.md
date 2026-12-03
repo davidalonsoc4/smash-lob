@@ -4106,6 +4106,15 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.25 — Programación sin desplegable en liga y amistoso, carrusel con el partido en juego y menú con velo (03/12/2026)
+Solo PRE.
+- **Panel de programación**: ya no es desplegable en ningún caso (liga ni amistoso) y no lleva botones de editar o aplazar. Si hay fecha pero falta el lugar, muestra «Lugar pendiente» y, junto al botón de calendario, un botón «Completar programación» que abre la hoja «Gestionar programación».
+- **Amistoso**: «Gestionar programación» pasa al menú ⋯ (misma hoja que en liga; solo permite editar, sin aplazar ni quitar). Liga y amistoso comparten el mismo componente de programación.
+- **Carrusel de la home**: el partido en juego vuelve a salir (los de amistoso en juego y pendientes de resultado no se pasaban a la home) y va primero; después el pendiente de resultado, el próximo y el último.
+- **Botón «Registrar resultado»**: mismo radio de esquinas que «Cómo llegar» y «Calendario».
+- **Menú ⋯**: al abrirse oscurece y desenfoca el fondo (velo).
+- Sin migraciones.
+
 ## v1.23.0-pre.24 — Mis partidos sin duplicados (03/12/2026)
 Solo PRE.
 - Un partido en juego o pendiente de resultado salía también en el historial (el índice del servidor lo devolvía). Ahora el historial excluye lo que está en «En juego» o «Pendiente de resultado», también al cargar más partidos: cada partido sale una sola vez en la pantalla.

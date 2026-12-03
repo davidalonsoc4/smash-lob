@@ -95,7 +95,7 @@ export function CompetitionsOverview({ view = "summary" }: { view?: "summary" | 
     if (!league || !playerId || isLeagueSpectator(league.id) || !seasonPlayers.some(row => row.seasonId === season.id && row.playerId === playerId && row.status !== "withdrawn")) return []
     return getLeagueActivityMatches({ league, season, settings:getSeasonRoundSettings(season.id), matches:matches.filter(match=>match.seasonId===season.id), playerId, profiles:playerProfiles, now })
   }) : [])
-  const dashboardMatches = [...(dashboard?.upcoming ?? []), ...(dashboard?.items ?? [])].filter(item => {
+  const dashboardMatches = [...(dashboard?.live ?? []), ...(dashboard?.pending ?? []), ...(dashboard?.upcoming ?? []), ...(dashboard?.items ?? [])].filter(item => {
     if(item.origin !== "league") return true
     if (overview) return (item.round ?? 1) <= (overview.revealedThrough[item.seasonId ?? ""] ?? 0)
     const season=seasons.find(season=>season.id===item.seasonId)

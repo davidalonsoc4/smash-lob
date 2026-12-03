@@ -79,5 +79,5 @@ export function selectCompetitionHighlights(items: PersonalMatchItem[], now: Dat
   const first = selectCompetitionHighlight(open, now)
   const next = first?.kind === "live" ? selectCompetitionHighlight(open.filter(item => item !== first.match), now) : first
   const last = selectCompetitionHighlight(items.filter(item => item.status === "finished"), now)
-  return [awaiting ? { kind: "awaiting" as const, match: awaiting } : null, first?.kind === "live" ? first : null, next?.kind === "live" ? null : next, last].filter((item): item is NonNullable<typeof item> => item !== null)
+  return [first?.kind === "live" ? first : null, awaiting ? { kind: "awaiting" as const, match: awaiting } : null, next?.kind === "live" ? null : next, last].filter((item): item is NonNullable<typeof item> => item !== null)
 }
