@@ -67,6 +67,7 @@ export function PersonalMatchCourtBookingPanel({
 
   return (
     <CourtBookingPanel
+      variant="sheet"
       matchId={match.id}
       teamA={view.teamA}
       teamB={view.teamB}

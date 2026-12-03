@@ -9,6 +9,7 @@ import { MatchScheduleForm } from "@/components/match/MatchScheduleForm"
 import { getEmptyCourtBooking } from "@/lib/courtBooking"
 import type { PlayerProfile } from "@/data/fakeData"
 
+import { showActionFeedback } from "@/lib/actionFeedback"
 vi.mock("@/i18n/I18nProvider", () => ({ useI18n: () => ({ locale: "es", tx: (s: string) => s, t: es }) }))
 vi.mock("@/context/MatchDataProvider", () => ({ useMatchData: () => ({}) }))
 vi.mock("@/lib/actionFeedback", () => ({ showActionFeedback: vi.fn() }))
@@ -60,14 +61,16 @@ describe("payment feedback and permissions", () => {
   const players = ["a", "b", "c", "d"].map(id => ({ id, slug: id, leagueId: "league", displayName: id.toUpperCase(), avatarInitials: id })) as PlayerProfile[]
   const booking = { ...getEmptyCourtBooking(), isReserved: true, reservations: [{ playerId: "a", amount: 40 }], transfers: [{ id: "transfer", fromPlayerId: "b", toPlayerId: "a", amount: 10, isPaid: false, paidAt: null }] }
   const props = { matchId: "fixture", teamA: ["a", "b"], teamB: ["c", "d"], players, currentUserId: "a", canManage: true, booking, initiallyExpanded: true }
-  it("distinguishes money to receive and reports rejected transfer/reminder requests beside their actions", async () => {
+  it("distinguishes money to receive and reports rejected transfer/reminder requests with the app notice", async () => {
     const actions = { update: vi.fn(), clear: vi.fn(), updateTransfer: vi.fn().mockRejectedValue(new Error("offline")), sendReminder: vi.fn().mockResolvedValue(false) }
     render(<CourtBookingPanel {...props} actions={actions} />)
     expect(screen.getByRole("button", { name: /Por cobrar/ })).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Marcar transferencia como recibida" }))
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("No se ha podido actualizar el pago"))
+    const said = () => vi.mocked(showActionFeedback).mock.calls.map(([notice]) => notice.message).join("|")
+    await waitFor(() => expect(said()).toContain("No se ha podido actualizar el pago"))
     fireEvent.click(screen.getByRole("button", { name: "Mandar recordatorio" }))
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("No se ha podido enviar el recordatorio"))
+    await waitFor(() => expect(said()).toContain("No se ha podido enviar el recordatorio"))
+    expect(screen.queryByRole("alert")).toBeNull()
   })
   it("asks before deleting app records and does nothing if cancelled", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false)

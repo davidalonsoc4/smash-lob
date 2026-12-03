@@ -1,10 +1,10 @@
 export const PENDING_ACCESS_INTENT_COOKIE = "smash-lob-pending-access-intent"
 export const PENDING_ACCESS_INTENT_MAX_AGE_SECONDS = 3 * 24 * 60 * 60
 
-const accessPathPattern = /^\/(?:invite|spectate)\/[^/]+$/
+const accessPathPattern = /^\/(?:invite|spectate|friendly-invite)\/[^/]+$/
 const maxDestinationLength = 700
 
-export type PendingAccessIntentKind = "invite" | "spectate"
+export type PendingAccessIntentKind = "invite" | "spectate" | "friendly-invite"
 
 export function normalizePendingAccessDestination(value: string | null | undefined) {
   const candidate = value?.trim()
@@ -53,6 +53,10 @@ export function getPendingAccessIntentKind(
 
   if (normalized?.startsWith("/invite/")) {
     return "invite"
+  }
+
+  if (normalized?.startsWith("/friendly-invite/")) {
+    return "friendly-invite"
   }
 
   if (normalized?.startsWith("/spectate/")) {

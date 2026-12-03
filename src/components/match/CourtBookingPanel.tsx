@@ -15,12 +15,15 @@ import {
   getStatusToneClassName,
 } from "@/lib/statusStyles"
 import { useI18n } from "@/i18n/I18nProvider"
+import { showActionFeedback } from "@/lib/actionFeedback"
 import type { PlayerProfile } from "@/data/fakeData"
 import { FitText } from "@/components/ui/FitText"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { matchPrimaryButton, matchSecondaryButton, matchDestructiveButton, matchSoftBadge, matchToggleClass } from "./matchPanelStyles"
 
 type CourtBookingPanelProps = {
+  /** "sheet": shown inside a bottom sheet (no card, nothing to fold, people listed instead of drop-downs). */
+  variant?: "card" | "sheet"
   matchId: string
   teamA: string[]
   teamB: string[]
@@ -137,7 +140,14 @@ function getPayerSummary(playerIds: string[], players: PlayerProfile[]) {
   return `${getPlayerName(playerIds[0], players)} + ${playerIds.length - 1}`
 }
 
+function SheetWrapper({ children }: { children: React.ReactNode }) {
+  return <div className="space-y-3">{children}</div>
+}
+
+const CHECK_ICON = <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0"><path d="m4 10.5 4 4 8-9" /></svg>
+
 export function CourtBookingPanel({
+  variant = "card",
   matchId,
   teamA,
   teamB,
@@ -153,6 +163,7 @@ export function CourtBookingPanel({
 }: CourtBookingPanelProps) {
   const { tx } = useI18n()
   const { t } = useI18n()
+  const isSheet = variant === "sheet"
   const {
     updateCourtBooking,
     clearCourtBooking,
@@ -173,6 +184,7 @@ export function CourtBookingPanel({
   const [isExpanded, setIsExpanded] = useState(
     shouldFocusBooking || (initiallyExpanded ?? (!booking.isReserved && canManage))
   )
+  const expanded = isSheet || isExpanded
   const [isEditing, setIsEditing] = useState(!booking.isReserved && canManage)
   const [reservationInputs, setReservationInputs] = useState(() =>
     getInitialReservationInputs({
@@ -209,7 +221,9 @@ export function CourtBookingPanel({
   const [isSaving, setIsSaving] = useState(false)
   const [isSendingReminder, setIsSendingReminder] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [errorSource, setErrorSource] = useState<string | null>(null)
+  const [, setErrorSource] = useState<string | null>(null)
+  // Failures are said with the app's notice (it does not change the size of the panel or the sheet around it).
+  useEffect(() => { if (error) showActionFeedback({ tone: "error", message: error }) }, [error])
 
   useEffect(() => {
     if (!shouldFocusBooking) {
@@ -515,8 +529,9 @@ export function CourtBookingPanel({
 
   return (
     <div ref={panelRef} className="scroll-mt-4">
-      <AppCard>
-      <SectionHeader title={<FitText noWrap minFontSize={12}>{tx("Pagos y reservas")}</FitText>} titleClassName="min-w-0 flex-1" action={<div className="flex shrink-0 items-center gap-1.5">
+      {(() => { const Wrapper = isSheet ? SheetWrapper : AppCard; return (
+      <Wrapper>
+      {isSheet ? null : <SectionHeader title={<FitText noWrap minFontSize={12}>{tx("Pagos y reservas")}</FitText>} titleClassName="min-w-0 flex-1" action={<div className="flex shrink-0 items-center gap-1.5">
         {paymentSummary.toReceive > 0 ? <StatusHelp kind="payment" status="receive" className={`${getBadgeClassName("blue")} ${matchSoftBadge}`}>{tx("Por cobrar")} · {formatMoney(paymentSummary.toReceive)}</StatusHelp> : null}
         <button
           type="button"
@@ -540,15 +555,14 @@ export function CourtBookingPanel({
               strokeLinejoin="round"
             />
           </svg>
-        </button></div>} />
+        </button></div>} />}
       {paymentSummary.toPay > 0 || paymentSummary.toReceive === 0 ? <div className="mt-2 flex flex-wrap gap-1.5">
         {paymentSummary.toPay > 0 ? <StatusHelp kind="payment" status="pay" className={`${getBadgeClassName("blue")} ${matchSoftBadge}`}>{tx("Por pagar")} · {formatMoney(paymentSummary.toPay)}</StatusHelp> : null}
 
         {paymentSummary.toPay === 0 && paymentSummary.toReceive === 0 ? <StatusHelp kind="payment" status={paymentSummary.state === "none" ? "pending" : paymentSummary.state} className={`${getBadgeClassName(paymentTone)} ${matchSoftBadge}`}>{paymentLabel}</StatusHelp> : null}
       </div> : null}
-      {error && !errorSource ? <p role="alert" className="mt-2 rounded-lg bg-red-50 p-2 text-xs font-semibold text-red-700">{tx(error)}</p> : null}
 
-      {isExpanded ? <p className="mt-3 type-caption font-semibold leading-4 text-neutral-500">{tx("Indica quién pagó pista y bolas. La app calcula las transferencias.")}</p> : null}
+      {expanded && !isSheet ? <p className="mt-3 type-caption font-semibold leading-4 text-neutral-500">{tx("Indica quién pagó pista y bolas. La app calcula las transferencias.")}</p> : null}
 
       <div className="mt-1.5 grid grid-cols-3 divide-x divide-neutral-200 overflow-hidden rounded-lg bg-neutral-100 text-center">
         <div className="px-2 py-1">
@@ -577,7 +591,7 @@ export function CourtBookingPanel({
         </div>
       </div>
 
-      {isExpanded && !isEditing && booking.isReserved ? (
+      {expanded && !isEditing && booking.isReserved ? (
         <div className="mt-1.5 space-y-1.5">
           <div className="rounded-lg bg-neutral-50 px-2.5 py-1.5">
             <p className="text-xs font-semibold leading-5 text-neutral-700">
@@ -614,7 +628,7 @@ export function CourtBookingPanel({
                     <div>
                       <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1 space-y-1">
-                        <p className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-2 leading-snug text-neutral-900"><span className="font-semibold text-neutral-500">{tx("Paga")}</span><span className="break-words font-bold">{getPlayerName(transfer.fromPlayerId, players, transfer.departed)}</span></p>
+                        <p className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-2 leading-snug text-neutral-900"><span className="font-semibold text-neutral-500">{tx("Paga")}</span><span className="break-words font-bold">{getPlayerName(transfer.fromPlayerId, players, transfer.departed)}{transfer.id.startsWith("refund--") ? <span className="ml-1.5 rounded-full bg-neutral-200 px-1.5 py-0.5 type-caption font-black text-neutral-700">{tx("Devolución")}</span> : null}</span></p>
                         <p className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-2 leading-snug text-neutral-900"><span className="font-semibold text-neutral-500">{tx("Recibe")}</span><span className="break-words font-bold">{getPlayerName(transfer.toPlayerId, players, transfer.departed)}</span></p>
                       </div>
                       <div className="shrink-0 text-right">
@@ -666,7 +680,6 @@ export function CourtBookingPanel({
                         {isSaving ? tx("Guardando...") : tx("Marcar pagado")}
                       </button>
                     ) : null}
-                    {error && errorSource === transfer.id ? <p role="alert" className="mt-2 text-xs font-semibold text-red-700">{tx(error)}</p> : null}
                   </div>
                 )
               })}</div> : null })}
@@ -704,7 +717,6 @@ export function CourtBookingPanel({
                   {isSendingReminder ? "Enviando..." : "Mandar recordatorio"}
                 </button>
               ) : null}
-              {error && errorSource === "reminder" ? <p role="alert" className="text-xs font-semibold text-red-700">{tx(error)}</p> : null}
 
               <div className="flex flex-wrap justify-end gap-2">
                 <button
@@ -727,9 +739,63 @@ export function CourtBookingPanel({
         </div>
       ) : null}
 
-      {isExpanded && isEditing && canManageBooking ? (
+      {expanded && isEditing && canManageBooking ? (
         <form onSubmit={handleSubmit} className="mt-1.5 space-y-1.5">
-          {!hasMultipleSelectedPayers ? (
+          {isSheet ? (
+            <div className="space-y-5" data-court-pickers>
+              <section className="space-y-2">
+                <p className="text-xs font-black uppercase tracking-wide text-neutral-500">{tx("Quién pagó la pista")}</p>
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label={tx("Quién pagó la pista")}>
+                  {participantIds.map((playerId) => {
+                    const on = selectedPayerIds.includes(playerId)
+                    return (
+                      <button key={playerId} type="button" aria-pressed={on} data-court-payer onClick={() => togglePayer(playerId)} disabled={isSaving} className="app-choice flex min-h-12 items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm font-black text-neutral-900 disabled:opacity-60">
+                        <span className="min-w-0 truncate">{getPlayerName(playerId, players)}</span>{on ? CHECK_ICON : null}
+                      </button>
+                    )
+                  })}
+                </div>
+                {selectedReservationInputs.map((input) => (
+                  <label key={input.playerId} className="flex items-center justify-between gap-3 rounded-xl bg-neutral-100 px-3 py-2">
+                    <span className="min-w-0 truncate text-sm font-black text-neutral-800">{getPlayerName(input.playerId, players)}</span>
+                    <span className="flex w-32 shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-2">
+                      <input inputMode="decimal" value={input.amount} disabled={isSaving} onChange={(event) => updateReservationAmount(input.playerId, event.target.value)} placeholder="0,00" className="min-w-0 flex-1 bg-transparent text-right text-base font-black text-neutral-900 outline-none" />
+                      <span className="text-sm font-black text-neutral-500">€</span>
+                    </span>
+                  </label>
+                ))}
+              </section>
+              {!ballPurchasesDisabled ? (
+                <section className="space-y-2">
+                  <p className="text-xs font-black uppercase tracking-wide text-neutral-500">{tx("Quién compró las bolas")}</p>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label={tx("Quién compró las bolas")}>
+                    {participantIds.map((playerId) => {
+                      const on = selectedBallBuyerId === playerId
+                      return (
+                        <button key={playerId} type="button" aria-pressed={on} data-court-ball-buyer onClick={() => (on ? setSelectedBallBuyerId("") : selectBallBuyer(playerId))} disabled={isSaving} className="app-choice flex min-h-12 items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm font-black text-neutral-900 disabled:opacity-60">
+                          <span className="min-w-0 truncate">{getPlayerName(playerId, players)}</span>{on ? CHECK_ICON : null}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {selectedBallPurchaseInput ? (
+                    <label className="flex items-center justify-between gap-3 rounded-xl bg-neutral-100 px-3 py-2">
+                      <span className="min-w-0 truncate text-sm font-black text-neutral-800">{getPlayerName(selectedBallPurchaseInput.playerId, players)}</span>
+                      <span className="flex w-32 shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-2">
+                        <input inputMode="decimal" value={selectedBallPurchaseInput.amount} disabled={isSaving} onChange={(event) => updateBallPurchaseAmount(selectedBallPurchaseInput.playerId, event.target.value)} placeholder="0,00" className="min-w-0 flex-1 bg-transparent text-right text-base font-black text-neutral-900 outline-none" />
+                        <span className="text-sm font-black text-neutral-500">€</span>
+                      </span>
+                    </label>
+                  ) : <p className="type-caption font-semibold text-neutral-500">{tx("Si nadie las compró, déjalo sin elegir.")}</p>}
+                </section>
+              ) : null}
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-neutral-100 px-3 py-2.5 text-sm">
+                <p className="font-bold text-neutral-700">{tx("Total informado")}</p>
+                <p className="font-black text-neutral-950">{formatMoney(totalAmount)}</p>
+              </div>
+            </div>
+          ) : null}
+          {isSheet ? null : !hasMultipleSelectedPayers ? (
             <div className="space-y-1.5">
               <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2">
                 <button
@@ -873,7 +939,7 @@ export function CourtBookingPanel({
             </>
           )}
 
-          <div className="space-y-1.5">
+          {isSheet ? null : <div className="space-y-1.5">
             {!ballPurchasesDisabled ? <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2">
               <button
                 type="button"
@@ -947,7 +1013,7 @@ export function CourtBookingPanel({
                 })}
               </div>
             ) : null}
-          </div>
+          </div>}
 
 
           <div className="flex flex-wrap justify-end gap-2">
@@ -959,7 +1025,7 @@ export function CourtBookingPanel({
                 className={matchSecondaryButton}
               >
                 {tx("Cancelar")}{" "}</button>
-            ) : (
+            ) : isSheet ? null : (
               <button
                 type="button"
                 onClick={() => setIsExpanded(false)}
@@ -979,7 +1045,8 @@ export function CourtBookingPanel({
           </div>
         </form>
       ) : null}
-      </AppCard>
+      </Wrapper>
+      ) })()}
     </div>
   )
 }

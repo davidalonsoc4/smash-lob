@@ -23,16 +23,14 @@ function buildWazeUrl(locationLabel: string) {
 export function DirectionsPicker({ mapsUrl, locationLabel, className = "", triggerLabel }: DirectionsPickerProps) {
   const { t, tx } = useI18n()
   const [isOpen, setIsOpen] = useState(false)
-  const [copyError, setCopyError] = useState(false)
 
   async function copyLocation() {
     try {
-      setCopyError(false)
       await navigator.clipboard.writeText(locationLabel)
       showActionFeedback({ tone: "success", message: t.matchDetail.directionsCopied })
       setIsOpen(false)
     } catch {
-      setCopyError(true)
+      showActionFeedback({ tone: "error", message: tx("No se ha podido copiar la ubicación. Inténtalo de nuevo.") })
     }
   }
 
@@ -40,7 +38,7 @@ export function DirectionsPicker({ mapsUrl, locationLabel, className = "", trigg
 
   return (
     <>
-      <button type="button" onClick={() => { setCopyError(false); setIsOpen(true) }} className={`${className} inline-flex items-center justify-center`}>
+      <button type="button" onClick={() => setIsOpen(true)} className={`${className} inline-flex items-center justify-center`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4 shrink-0"><path d="m21 3-6 18-4-8-8-4Z" /></svg>
         {triggerLabel ?? t.matchDetail.directionsButton}
       </button>
@@ -60,7 +58,6 @@ export function DirectionsPicker({ mapsUrl, locationLabel, className = "", trigg
               <a href={buildWazeUrl(locationLabel)} target="_blank" rel="noreferrer" onClick={() => setIsOpen(false)} className={optionClass}><span className="flex items-center gap-2"><DialogOptionIcon kind="directions" />{t.matchDetail.directionsWaze}</span><DialogChevron /></a>
               <button type="button" onClick={copyLocation} className={optionClass}><span className="flex items-center gap-2"><DialogOptionIcon kind="copy" />{t.matchDetail.directionsCopyLocation}</span><DialogChevron /></button>
             </div>
-            {copyError ? <p role="alert" className="mt-3 text-sm text-red-600">{tx("No se ha podido copiar la ubicación. Inténtalo de nuevo.")}</p> : null}
             <button type="button" onClick={() => setIsOpen(false)} className="app-dialog-cancel">{tx("Cancelar")}</button>
       </FloatingDialog>
     </>

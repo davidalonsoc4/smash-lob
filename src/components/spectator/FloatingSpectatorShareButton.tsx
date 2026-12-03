@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n/I18nProvider"
 import { DEFAULT_SPECTATOR_INVITE_APPEARANCE } from "@/lib/spectatorTheme"
 import { getPublicAppBaseUrl, getPublicInviteUrl } from "@/lib/inviteUrls"
 import { createOrGetPersonalMatchShareLink } from "@/lib/personalMatchShare"
+import { showActionFeedback } from "@/lib/actionFeedback"
 import { encodeProfileShortId } from "@/lib/profileShortLink"
 
 type FloatingSpectatorShareButtonProps = {
@@ -209,7 +210,6 @@ function FloatingSpectatorShareButtonForLeague({
   const [qrSvg, setQrSvg] = useState<string | null>(null)
   const [inviteUrl, setInviteUrl] = useState<string | null>(null)
   const [error, setError] = useState(false)
-  const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [shareType, setShareType] = useState<ShareType | "">("")
   const [matchTitle, setMatchTitle] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -239,7 +239,6 @@ function FloatingSpectatorShareButtonForLeague({
     setInviteUrl(null)
     setIsGenerating(false)
     setError(false)
-    setStatusMessage(null)
     if (!type || (type === "match" ? !personalMatchId : type === "profile" ? !profile : type !== "app" && !canShareLeague) || (type === "player" && !onGeneratePlayerInvite)) return
     setIsGenerating(true)
 
@@ -302,12 +301,12 @@ function FloatingSpectatorShareButtonForLeague({
 
     try {
       await navigator.clipboard.writeText(inviteUrl)
-      setStatusMessage(tx("Enlace copiado"))
+      showActionFeedback({ message: tx("Enlace copiado"), tone: "success" })
       setCopied(true)
       if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current)
       copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2_500)
     } catch {
-      setStatusMessage(tx("No se ha podido compartir el enlace."))
+      showActionFeedback({ message: tx("No se ha podido compartir el enlace."), tone: "error" })
     }
   }
 
@@ -315,9 +314,9 @@ function FloatingSpectatorShareButtonForLeague({
     if (!profile?.handle) return
     try {
       await navigator.clipboard.writeText(`@${profile.handle}`)
-      setStatusMessage(tx("@usuario copiado"))
+      showActionFeedback({ message: tx("@usuario copiado"), tone: "success" })
     } catch {
-      setStatusMessage(tx("No se ha podido copiar el @usuario."))
+      showActionFeedback({ message: tx("No se ha podido copiar el @usuario."), tone: "error" })
     }
   }
 
@@ -331,7 +330,7 @@ function FloatingSpectatorShareButtonForLeague({
           text: tx(description),
           url: inviteUrl,
         })
-        setStatusMessage(tx("Enlace compartido"))
+        showActionFeedback({ message: tx("Enlace compartido"), tone: "success" })
         return
       } catch (shareError) {
         if (shareError instanceof DOMException && shareError.name === "AbortError") return
@@ -340,9 +339,9 @@ function FloatingSpectatorShareButtonForLeague({
 
     try {
       await navigator.clipboard.writeText(inviteUrl)
-      setStatusMessage(tx("Enlace copiado"))
+      showActionFeedback({ message: tx("Enlace copiado"), tone: "success" })
     } catch {
-      setStatusMessage(tx("No se ha podido compartir el enlace."))
+      showActionFeedback({ message: tx("No se ha podido compartir el enlace."), tone: "error" })
     }
   }
 
@@ -380,7 +379,6 @@ function FloatingSpectatorShareButtonForLeague({
         loading={isGenerating}
         error={error}
         errorMessage={tx("No se ha podido generar el código QR.")}
-        statusMessage={statusMessage}
         previewAlt={`${tx(heading)} · ${shareType === "profile" && profile ? profile.displayName : shareType === "app" ? "Smash & Lob" : shareType === "match" ? tx("Partido amistoso") : entityName}`}
         variant="spectator-qr"
         portalToBody
@@ -393,7 +391,6 @@ function FloatingSpectatorShareButtonForLeague({
           setInviteUrl(null)
           setError(false)
           setIsGenerating(false)
-          setStatusMessage(null)
         }}
         copied={copied}
         onDownload={downloadQr}

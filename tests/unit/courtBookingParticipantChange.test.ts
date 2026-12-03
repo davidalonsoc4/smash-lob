@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildCourtBooking, departedPayersOf, handOverPayments, refundsForDeparted } from "@/lib/courtBooking"
+import { buildCourtBooking, departedPayersOf, handOverPayments, refundsForDeparted, repaymentsFromDeparted } from "@/lib/courtBooking"
 
 describe("court booking when the players of a friendly change", () => {
   const ids = ["a", "b", "c", "d"]
@@ -96,5 +96,31 @@ describe("the one who paid the court leaves the friendly", () => {
 
   it("ignores a payment of someone who left when it is not kept as a debt", () => {
     expect(buildCourtBooking({ participantIds: stay, reservations: [{ playerId: "d", amount: 40 }] }).isReserved).toBe(false)
+  })
+})
+
+describe("the payer who leaves gives back what the others had already paid him", () => {
+  const paidToPayer = { id: "b--d--10.00", fromPlayerId: "b", toPlayerId: "d", amount: 10, isPaid: true, paidAt: "2026-12-03T10:00:00Z" }
+  const pendingToPayer = { ...paidToPayer, id: "c--d--10.00", fromPlayerId: "c", isPaid: false, paidAt: null }
+  const playing = new Set(["a", "b", "c", "e"])
+  const payer = [{ id: "d", displayName: "Dani", userId: "u-d" }]
+
+  it("makes him return only the paid transfers, to the ones who paid", () => {
+    const { refunds, notes } = repaymentsFromDeparted([paidToPayer, pendingToPayer], payer, playing)
+    expect(refunds).toHaveLength(1)
+    expect(refunds[0]).toMatchObject({ fromPlayerId: "d", toPlayerId: "b", amount: 10, isPaid: false, departed: { id: "d", userId: "u-d" } })
+    expect(notes[0]).toContain("Dani")
+  })
+
+  it("does nothing when nobody had paid him or the payer is not leaving", () => {
+    expect(repaymentsFromDeparted([pendingToPayer], payer, playing).refunds).toEqual([])
+    expect(repaymentsFromDeparted([paidToPayer], [{ id: "x", displayName: "Xavi" }], playing).refunds).toEqual([])
+  })
+
+  it("keeps the return after the booking is rebuilt with the new payer", () => {
+    const { refunds } = repaymentsFromDeparted([paidToPayer], payer, playing)
+    const rebuilt = buildCourtBooking({ participantIds: ["a", "b", "c", "e"], reservations: [{ playerId: "a", amount: 40 }], previousTransfers: [paidToPayer, ...refunds] })
+    expect(rebuilt.transfers.filter((transfer) => transfer.id.startsWith("refund--"))).toHaveLength(1)
+    expect(rebuilt.transfers.find((transfer) => transfer.fromPlayerId === "b" && transfer.toPlayerId === "a")?.isPaid).toBe(false)
   })
 })

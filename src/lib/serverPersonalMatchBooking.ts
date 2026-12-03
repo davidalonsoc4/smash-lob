@@ -1,7 +1,7 @@
 import "server-only"
 
 import type { CourtBooking, CourtBookingReservation } from "@/context/MatchDataProvider"
-import { buildCourtBooking, departedPayersOf, handOverPayments, getEmptyCourtBooking, normalizeCourtBooking, refundsForDeparted } from "@/lib/courtBooking"
+import { buildCourtBooking, departedPayersOf, handOverPayments, getEmptyCourtBooking, normalizeCourtBooking, refundsForDeparted, repaymentsFromDeparted } from "@/lib/courtBooking"
 import { loadPeople } from "@/lib/serverFriends"
 import { getParticipantPersonKey } from "@/lib/serverPersonalMatches"
 import type { AuthenticatedAppUser } from "@/lib/serverAuth"
@@ -205,8 +205,10 @@ export async function rebalancePersonalMatchBooking(
   })
   // Whoever leaves after paying gets their money back from whoever collected it; the newcomer owes it again.
   const { refunds, notes: refundNotes } = refundsForDeparted(current.transfers, change.removed, new Set(participantIds))
+  // Whoever leaves after collecting money gives it back (what the others paid them is not valid with the new payer).
+  const repayments = repaymentsFromDeparted(current.transfers, handedOver, new Set(participantIds))
   const known = new Set(built.transfers.map((transfer) => transfer.id))
-  const booking = { ...built, transfers: [...built.transfers, ...refunds.filter((refund) => !known.has(refund.id))] }
+  const booking = { ...built, transfers: [...built.transfers, ...[...refunds, ...repayments.refunds].filter((refund) => !known.has(refund.id))] }
   await savePersonalMatchBooking(actor, matchId, booking)
-  return [...notes, ...refundNotes]
+  return [...notes, ...refundNotes, ...repayments.notes]
 }

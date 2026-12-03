@@ -6,6 +6,7 @@ import { es } from "@/i18n/locales/es"
 import { FloatingDialog } from "@/components/ui/FloatingDialog"
 import { DirectionsPicker } from "@/components/ui/DirectionsPicker"
 import { CalendarEventButton } from "@/components/calendar/CalendarEventButton"
+import { showActionFeedback } from "@/lib/actionFeedback"
 vi.mock("@/i18n/I18nProvider", () => ({ useI18n: () => ({ tx: (text: string) => text, t: es }) }))
 vi.mock("@/lib/actionFeedback", () => ({ showActionFeedback: vi.fn() }))
 beforeAll(() => {
@@ -51,7 +52,9 @@ it("keeps directions open after a copy failure and closes after retry succeeds",
   render(<DirectionsPicker mapsUrl="https://maps.google.com/?q=Bilbao" locationLabel="Bilbao" />)
   fireEvent.click(screen.getByRole("button", { name: "Cómo llegar" }))
   fireEvent.click(screen.getByRole("button", { name: /Copiar ubicación/ }))
-  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("No se ha podido copiar"))
+  // The failure is said with the app notice, not with a text that would resize the dialog.
+  await waitFor(() => expect(showActionFeedback).toHaveBeenCalledWith(expect.objectContaining({ tone: "error", message: expect.stringContaining("No se ha podido copiar") })))
+  expect(screen.queryByRole("alert")).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: /Copiar ubicación/ }))
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   expect(copy).toHaveBeenCalledWith("Bilbao")
@@ -61,6 +64,7 @@ it("retains the calendar selector on export errors", async () => {
   render(<CalendarEventButton event={{ title: "Partido", description: "Partido de prueba", start: "2026-11-01T12:00:00Z", location: "Bilbao" }} />)
   fireEvent.click(screen.getByRole("button", { name: "Añadir al calendario" }))
   fireEvent.click(screen.getByRole("button", { name: "Google Calendar" }))
-  expect(screen.getByRole("alert")).toHaveTextContent("No se ha podido abrir")
+  expect(showActionFeedback).toHaveBeenCalledWith(expect.objectContaining({ tone: "error", message: expect.stringContaining("No se ha podido abrir") }))
+  expect(screen.queryByRole("alert")).toBeNull()
   expect(screen.getByRole("dialog")).toBeVisible()
 })

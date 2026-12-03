@@ -4106,6 +4106,16 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.11 — Pista y pagos en hoja inferior, avisos siempre flotantes e invitación por plaza externa (03/12/2026)
+Solo PRE. Corrige lo visto en el móvil con la pre.10 y añade el enlace de invitación para quien aún no tiene cuenta.
+- **Mis pagos fallaba** («No se han podido cargar tus pagos»): la consulta de reembolsos pasaba un array a `contains` sobre una columna jsonb y Postgres respondía «invalid input syntax for type json». Ahora se pasa el JSON como texto.
+- **Pagador que se va (trasladar)**: quien había cobrado dinero de otros jugadores lo devuelve (transferencia «Devolución», pendiente, visible para ambos en Pagos) y las cuentas con el nuevo pagador empiezan de cero. Con «Mantener la deuda» no cambia nada para quienes ya habían pagado.
+- **Pista y pagos** pasa a una hoja inferior reutilizable (`BottomSheet`): resumen arriba, detalle debajo, sin plegar, y los jugadores se eligen en una lista visible (no desplegables). La opción elegida lleva el color de acento (`.app-choice`).
+- **Avisos**: el aviso flotante (`ActionFeedbackCenter`) se pinta ahora en la capa superior (popover), por encima de diálogos y hojas. Los avisos de copiado, errores y confirmaciones del diálogo de compartir, la hoja de jugadores, el selector de jugador, Pista y pagos, Cómo llegar y Añadir al calendario ya no se insertan dentro del panel (no lo agrandan).
+- **Invitación por plaza externa**: tabla `personal_match_invites` (solo service role), rutas `POST /api/personal-matches/[id]/invites`, `GET /api/personal-match-invites/[token]` y `POST .../claim`, página `/friendly-invite/[token]` (pasa por el flujo de acceso pendiente: sirve para quien aún no tiene cuenta). Al aceptar, la fila del participante se enlaza a la cuenta en el sitio (mismo id, equipo y plaza), así que pagos y parejas quedan como estaban. Se rechaza si el usuario ya está en el partido o hay bloqueo con el creador.
+- Migración `20261203120000_personal_match_invites`: aplicada solo en PRE; probada con una transacción deshecha (índice de invitación abierta única y formato del token).
+- Tests: devolución del pagador que se va, token e intención de acceso pendiente.
+
 ## v1.23.0-pre.10 — El que pagó la pista se va del amistoso; borrar ligas de parejas fijas (03/12/2026)
 Solo PRE. Resuelve el pendiente del «pagador fantasma» con la decisión del usuario y desbloquea el borrado de ligas de parejas fijas.
 - Al cambiar un jugador del amistoso (pulsación larga en «Gestionar jugadores») que había pagado la pista o las bolas, sale un aviso («Quien pagó se va del partido») con dos opciones. **Trasladar el pago**: se elige entre los otros tres jugadores o el nuevo, y esa persona pasa a ser quien cobra. **Mantener la deuda**: la persona que se va sigue figurando como quien pagó y los cuatro jugadores actuales le deben su parte; se muestra con nombre y @usuario para que el nuevo pueda identificarla (y buscarla o añadirla como amiga).

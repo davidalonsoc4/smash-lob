@@ -143,6 +143,8 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/onboarding/progress` | DELETE | Protegido | requireAuthenticatedAppUser |
 | `/api/payments/ledger` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/people/search` | GET | Protegido | requireAuthenticatedAppUser |
+| `/api/personal-match-invites/[token]` | GET | Protegido | requireAuthenticatedAppUser |
+| `/api/personal-match-invites/[token]/claim` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]` | GET | Protegido | requireAuthenticatedAppUser |
@@ -156,6 +158,7 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/personal-matches/[id]/court-booking` | PUT | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/court-booking` | DELETE | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/court-booking/transfers/[transferId]` | PUT | Protegido | requireAuthenticatedAppUser |
+| `/api/personal-matches/[id]/invites` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/pairing-stats` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/[id]/share-link` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/personal-matches/chats` | GET | Protegido | requireAuthenticatedAppUser |

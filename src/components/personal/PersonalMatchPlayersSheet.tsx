@@ -95,9 +95,7 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
   const [gapInfo, setGapInfo] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [drag, setDrag] = useState<{ index: number; x: number; y: number; startX: number; startY: number } | null>(null)
-  const [note, setNote] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [entered, setEntered] = useState(false)
   const [closing, setClosing] = useState(false)
   const [sheetY, setSheetY] = useState(0)
@@ -109,7 +107,6 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
   const [people, setPeople] = useState<PersonalMatchPerson[]>([])
   const [loadingPeople, setLoadingPeople] = useState(false)
   const [pickerSaving, setPickerSaving] = useState(false)
-  const [pickerError, setPickerError] = useState<string | null>(null)
   // Whoever paid the court or the balls is being taken out: say what happens to that payment before changing anything.
   const [payerPrompt, setPayerPrompt] = useState<PayerPrompt | null>(null)
   const [payerMode, setPayerMode] = useState<"transfer" | "keep">("transfer")
@@ -160,7 +157,6 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
   useEffect(() => { loadStats() }, [match.id])
 
   async function openPicker(index: number) {
-    setPickerError(null)
     setPickerIndex(index)
     if (people.length > 0 || loadingPeople) return
     setLoadingPeople(true)
@@ -179,7 +175,7 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
       })
       setPeople([...available, ...existing])
     } catch {
-      setPickerError(tx("No se han podido cargar los jugadores disponibles."))
+      showActionFeedback({ tone: "error", message: tx("No se han podido cargar los jugadores disponibles.") })
     } finally {
       setLoadingPeople(false)
     }
@@ -202,7 +198,6 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
   async function changePlayer(pick: PickedPlayer, payerChoice?: { mode: "keep" } | { mode: "transfer"; toPersonKey: string }) {
     if (pickerIndex === null) return
     setPickerSaving(true)
-    setPickerError(null)
     try {
       const next = order.map((chip, index) => (index === pickerIndex ? { personKey: pick.personKey, name: pick.displayName } : { personKey: chip.personKey, name: chip.name }))
       const response = await fetch(`/api/personal-matches/${encodeURIComponent(match.id)}`, {
@@ -222,7 +217,7 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
       setPickerIndex(null)
       loadStats()
     } catch {
-      setPickerError(tx("No se ha podido cambiar el jugador."))
+      showActionFeedback({ tone: "error", message: tx("No se ha podido cambiar el jugador.") })
     } finally {
       setPickerSaving(false)
     }
@@ -244,7 +239,6 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
   function swap(from: number, to: number) {
     if (from === to) return
     setOrder((list) => { const next = [...list]; ;[next[from], next[to]] = [next[to], next[from]]; return next })
-    setNote(null)
   }
   function tapSlot(index: number) {
     if (selected === null) setSelected(index)
@@ -266,7 +260,6 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
     const next = shufflePairs(pairPlayers)
     setOrder(placeBySide(next.map((player) => order.find((chip) => chip.id === player.key)!)))
     setSelected(null)
-    setNote(null)
   }
   function balance() {
     // A single option: the split with the smallest gap between pairs.
@@ -274,7 +267,7 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
     const same = pairId(next) === pairId(pairPlayers)
     if (!same) setOrder(placeBySide(next.map((player) => order.find((chip) => chip.id === player.key)!)))
     setSelected(null)
-    setNote(same ? tx("Estas parejas ya son las más equilibradas.") : null)
+    if (same) showActionFeedback({ tone: "info", message: tx("Estas parejas ya son las más equilibradas.") })
   }
 
   function slotFromPoint(x: number, y: number) {
@@ -295,7 +288,6 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
 
   async function save() {
     setSaving(true)
-    setError(null)
     try {
       const response = await fetch(`/api/personal-matches/${encodeURIComponent(match.id)}`, {
         method: "PATCH",
@@ -312,7 +304,7 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
       onUpdated(payload.item)
       requestClose()
     } catch {
-      setError(tx("No se han podido guardar las parejas."))
+      showActionFeedback({ tone: "error", message: tx("No se han podido guardar las parejas.") })
     } finally {
       setSaving(false)
     }
@@ -442,8 +434,6 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
             {tx("Equilibrar")}
           </button>
         </div>
-        {note ? <p className="mt-1 shrink-0 type-caption font-semibold text-neutral-500">{note}</p> : null}
-        {error ? <p className="mt-1 rounded-lg bg-red-50 p-2 text-xs font-semibold text-red-700">{error}</p> : null}
         <div className="mt-1.5 flex shrink-0 gap-2">
           <button type="button" onClick={requestClose} disabled={saving} className="flex flex-1 items-center justify-center text-center rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm font-black text-neutral-800">{tx("Cancelar")}</button>
           <button type="button" onClick={() => void save()} disabled={saving || !changed} className="flex flex-1 items-center justify-center text-center rounded-xl bg-neutral-950 px-3 py-2.5 text-sm font-black text-white disabled:bg-neutral-300">{saving ? tx("Guardando...") : tx("Guardar")}</button>
@@ -459,7 +449,6 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
           usedKeys={new Set(order.flatMap((chip, index) => (chip.personKey && index !== pickerIndex ? [chip.personKey] : [])))}
           loading={loadingPeople}
           saving={pickerSaving}
-          error={pickerError}
           onClose={() => setPickerIndex(null)}
           onConfirm={requestChange}
         />
@@ -474,23 +463,23 @@ export function PersonalMatchPlayersSheet({ match, onClose, onUpdated }: { match
                 <DialogCloseButton onClick={() => setPayerPrompt(null)} disabled={pickerSaving} />
               </div>
               <p className="text-sm font-semibold leading-5 text-neutral-700"><span className="font-black text-neutral-950">{payerPrompt.removedName}</span> {tx("pagó")} {formatMoney(payerPrompt.paid)}. {tx("¿Qué quieres hacer con ese pago?")}</p>
-              <button type="button" data-payer-mode="transfer" aria-pressed={payerMode === "transfer"} onClick={() => setPayerMode("transfer")} className={`w-full rounded-xl border px-3 py-2.5 text-left ${payerMode === "transfer" ? "border-neutral-950 bg-neutral-950 text-white" : "border-neutral-200 bg-white text-neutral-900"}`}>
+              <button type="button" data-payer-mode="transfer" aria-pressed={payerMode === "transfer"} onClick={() => setPayerMode("transfer")} className="app-choice w-full rounded-xl bg-white px-3 py-2.5 text-left text-neutral-900">
                 <span className="block text-sm font-black">{tx("Trasladar el pago")}</span>
-                <span className={`mt-0.5 block type-caption font-semibold ${payerMode === "transfer" ? "text-neutral-300" : "text-neutral-500"}`}>{tx("Pasa a otro jugador, que será quien cobre a los demás.")}</span>
+                <span className="mt-0.5 block type-caption font-semibold text-neutral-500">{tx("Pasa a otro jugador, que será quien cobre a los demás.")}</span>
               </button>
               {payerMode === "transfer" ? (
                 <div className="space-y-1.5 pl-2" role="radiogroup" aria-label={tx("¿A quién se lo trasladas?")}>
                   <p className="type-caption font-black text-neutral-500">{tx("¿A quién se lo trasladas?")}</p>
                   {[...order.flatMap((chip, index) => (index === pickerIndex ? [] : [{ key: chip.personKey ?? externalKey(chip.name), name: chip.name, isNew: false }])), { key: payerPrompt.pick.personKey ?? externalKey(payerPrompt.pick.displayName), name: payerPrompt.pick.displayName, isNew: true }].map((target) => (
-                    <button key={target.key} type="button" role="radio" aria-checked={payerTarget === target.key} data-payer-target onClick={() => setPayerTarget(target.key)} className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-sm font-black ${payerTarget === target.key ? "border-neutral-950 bg-neutral-100 text-neutral-950" : "border-neutral-200 bg-white text-neutral-800"}`}>
+                    <button key={target.key} type="button" role="radio" aria-checked={payerTarget === target.key} data-payer-target onClick={() => setPayerTarget(target.key)} className="app-choice flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-left text-sm font-black text-neutral-900">
                       <span className="min-w-0 truncate">{target.name}</span>{target.isNew ? <span className="shrink-0 type-caption font-bold text-neutral-500">{tx("nuevo")}</span> : null}
                     </button>
                   ))}
                 </div>
               ) : null}
-              <button type="button" data-payer-mode="keep" aria-pressed={payerMode === "keep"} onClick={() => setPayerMode("keep")} className={`w-full rounded-xl border px-3 py-2.5 text-left ${payerMode === "keep" ? "border-neutral-950 bg-neutral-950 text-white" : "border-neutral-200 bg-white text-neutral-900"}`}>
+              <button type="button" data-payer-mode="keep" aria-pressed={payerMode === "keep"} onClick={() => setPayerMode("keep")} className="app-choice w-full rounded-xl bg-white px-3 py-2.5 text-left text-neutral-900">
                 <span className="block text-sm font-black">{tx("Mantener la deuda")}</span>
-                <span className={`mt-0.5 block type-caption font-semibold ${payerMode === "keep" ? "text-neutral-300" : "text-neutral-500"}`}>{tx("Sigue figurando como quien pagó y los jugadores actuales le deben su parte. Verán su nombre y @usuario para poder identificarlo.")}</span>
+                <span className="mt-0.5 block type-caption font-semibold text-neutral-500">{tx("Sigue figurando como quien pagó y los jugadores actuales le deben su parte. Verán su nombre y @usuario para poder identificarlo.")}</span>
               </button>
               {payerMode === "keep" ? <p className="rounded-xl bg-neutral-100 px-3 py-2 text-sm font-black text-neutral-900" data-payer-identity>{payerPrompt.removedName}{payerPrompt.handle ? <span className="ml-1.5 font-semibold text-neutral-600">@{payerPrompt.handle}</span> : null}</p> : null}
               <div className="grid grid-cols-2 gap-2">

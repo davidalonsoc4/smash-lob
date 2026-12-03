@@ -3757,3 +3757,10 @@ html.dark:not(.colorful):not([data-visual-style="competition"]) .app-danger-acti
 html[data-visual-style="competition"] .app-match-pair-surface {
   background: var(--competition-surface) !important;
 }
+
+/* Option the person can pick (a player, a way of doing something): the chosen one carries the accent colour. */
+.app-choice { border: 1px solid rgba(115, 115, 115, 0.35); transition: border-color 0.15s, background-color 0.15s; }
+.app-choice:is([aria-pressed="true"], [aria-checked="true"]) {
+  border-color: var(--app-accent, #d4a843) !important;
+  background: color-mix(in srgb, var(--app-accent, #d4a843) 18%, transparent) !important;
+}

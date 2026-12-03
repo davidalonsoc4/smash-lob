@@ -42,7 +42,6 @@ export function GeneratedImagePreviewModal({
   error,
   errorMessage,
   description,
-  statusMessage,
   previewAlt,
   variant = "default",
   beforePreview,
@@ -63,7 +62,6 @@ export function GeneratedImagePreviewModal({
   error: boolean
   errorMessage?: string
   description?: string
-  statusMessage?: string | null
   previewAlt?: string
   variant?: "default" | "spectator-qr"
   portalToBody?: boolean
@@ -150,11 +148,6 @@ export function GeneratedImagePreviewModal({
           </div>
         </div>
 
-        {statusMessage ? (
-          <p role="status" className={`border-t px-4 text-center font-bold ${isSpectatorQr ? "border-neutral-200 bg-emerald-50 py-3 text-sm text-emerald-800" : "border-white/10 bg-emerald-950/40 py-3 text-sm text-emerald-300"}`}>
-            {tx(statusMessage)}
-          </p>
-        ) : null}
 
         {showActions && isSpectatorQr ? <div className="grid shrink-0 gap-2 border-t border-neutral-200 bg-stone-50 p-4 sm:px-5">
           <button

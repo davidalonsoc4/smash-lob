@@ -113,8 +113,17 @@ export function ActionFeedbackCenter({ hasBottomNav = true }: { hasBottomNav?: b
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 z-[80] mx-auto max-w-md px-3"
+      // In the top layer (popover) so it shows above open dialogs and bottom sheets; a new notice mounts a new element
+      // (key) so it is raised again over whatever was opened after the previous one.
+      key={feedback?.id ?? "offline"}
+      ref={(element) => {
+        if (!element) return
+        try { if (!element.matches(":popover-open")) element.showPopover() } catch { /* no popover support: z-index is enough */ }
+      }}
+      popover="manual"
+      className="pointer-events-none fixed inset-x-0 z-[200] mx-auto h-auto w-full max-w-md overflow-visible border-0 bg-transparent p-0 px-3"
       style={{
+        top: "auto",
         bottom: hasBottomNav
           ? "max(88px, calc(env(safe-area-inset-bottom, 0px) + 78px))"
           : "max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px))",

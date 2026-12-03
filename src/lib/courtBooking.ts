@@ -339,3 +339,35 @@ export function refundsForDeparted(
   }
   return { refunds, notes }
 }
+
+/**
+ * Whoever leaves after collecting money from other players (they had paid the court and the others had already paid
+ * them their share) has to give it back: the debts with the new payer start from zero, so every paid transfer that
+ * went to the person leaving becomes a refund from them to the one who paid (still unpaid, and kept in the booking
+ * with the identity of the person who left so both sides can see it in Payments).
+ */
+export function repaymentsFromDeparted(
+  transfers: CourtBookingTransfer[],
+  removed: ReadonlyArray<{ id: string; displayName: string; userId?: string | null }>,
+  stillPlaying: ReadonlySet<string>,
+): { refunds: CourtBookingTransfer[]; notes: string[] } {
+  const refunds: CourtBookingTransfer[] = []
+  const notes: string[] = []
+  for (const person of removed) {
+    for (const transfer of transfers) {
+      if (transfer.departed || transfer.toPlayerId !== person.id || !transfer.isPaid) continue
+      if (transfer.fromPlayerId === person.id || !stillPlaying.has(transfer.fromPlayerId)) continue
+      refunds.push({
+        id: `refund--${person.id}--${transfer.fromPlayerId}--${transfer.amount.toFixed(2)}`,
+        fromPlayerId: person.id,
+        toPlayerId: transfer.fromPlayerId,
+        amount: transfer.amount,
+        isPaid: false,
+        paidAt: null,
+        departed: { id: person.id, name: person.displayName, userId: person.userId ?? null },
+      })
+      notes.push(`${person.displayName} ya había cobrado ${formatMoney(transfer.amount)}: tiene que devolverlo (aparece en Pagos y reservas).`)
+    }
+  }
+  return { refunds, notes }
+}

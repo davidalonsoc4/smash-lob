@@ -11,8 +11,9 @@ import { rememberCoinToss } from "@/lib/matchCoinTossClient"
 import type { CoinToss } from "@/lib/matchCoinToss"
 import { MatchDetailView } from "@/components/match/MatchDetailView"
 import { ActionsMenuShell, type ActionsMenuItem } from "@/components/match/MatchActionsMenu"
-import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialog"
+import { BottomSheet } from "@/components/ui/BottomSheet"
 import { PersonalMatchPlayersSheet } from "@/components/personal/PersonalMatchPlayersSheet"
+import { externalParticipantsOf, PersonalMatchInviteSheet } from "@/components/personal/PersonalMatchInviteSheet"
 import { PersonalMatchCourtBookingPanel } from "@/components/personal/PersonalMatchCourtBookingPanel"
 import { PersonalMatchResultForm } from "@/components/personal/PersonalMatchResultForm"
 import { PersonalMatchSchedulePanel } from "@/components/personal/PersonalMatchSchedulePanel"
@@ -46,6 +47,7 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
   const [menuOpen, setMenuOpen] = useState(false)
   const [playersOpen, setPlayersOpen] = useState(false)
   const [courtOpen, setCourtOpen] = useState(false)
+  const [inviteOpen, setInviteOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const revision = useRef(0)
 
@@ -148,6 +150,7 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
   const courtPending = Boolean(item.courtBooking?.transfers.some((transfer) => !transfer.isPaid && (transfer.fromPlayerId === courtView.currentUserId || transfer.toPlayerId === courtView.currentUserId)))
   const menuItems: ActionsMenuItem[] = []
   if (item.canManage && item.status === "scheduled") menuItems.push({ key: "players", icon: "👥", label: tx("Gestionar jugadores"), onSelect: () => setPlayersOpen(true) })
+  if (item.canManage && externalParticipantsOf(item).length > 0) menuItems.push({ key: "invite", icon: "🔗", label: tx("Invitar a quien no tiene cuenta"), onSelect: () => setInviteOpen(true) })
   if (hasCourtPanel) menuItems.push({ key: "court", icon: "💶", label: tx("Pista y pagos"), badge: courtPending, onSelect: () => setCourtOpen(true) })
 
   return (
@@ -187,15 +190,8 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
 
       <div data-tour="friendly-schedule" className="empty:hidden"><PersonalMatchSchedulePanel match={item} onUpdated={updateItem} /></div>
 
-      <FloatingDialog open={courtOpen} onClose={() => setCourtOpen(false)} title={tx("Pista y pagos")} variant="content">
-        <div className="max-h-[85dvh] space-y-2 overflow-auto p-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className="type-caption font-black uppercase tracking-[0.14em] text-neutral-500">{tx("Pista y pagos")}</p>
-            <DialogCloseButton onClick={() => setCourtOpen(false)} />
-          </div>
-          <PersonalMatchCourtBookingPanel match={item} onUpdated={updateItem} />
-        </div>
-      </FloatingDialog>
+      {inviteOpen ? <PersonalMatchInviteSheet match={item} onClose={() => setInviteOpen(false)} /> : null}
+      {courtOpen ? <BottomSheet title={tx("Pista y pagos")} hint={tx("Indica quién pagó pista y bolas. La app calcula las transferencias.")} onClose={() => setCourtOpen(false)} heightClass="h-[88dvh]" dataAttribute="data-court-sheet"><PersonalMatchCourtBookingPanel match={item} onUpdated={updateItem} /></BottomSheet> : null}
 
       {item.status === "scheduled" && item.canManage ? (
         <div data-tour="friendly-result"><PersonalMatchResultForm

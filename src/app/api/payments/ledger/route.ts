@@ -145,7 +145,8 @@ export async function GET(request: Request) {
     const refundBookingsResult = await actor.supabase
       .from("personal_match_bookings")
       .select("match_id")
-      .contains("booking_transfers", [{ departed: { userId: actor.user.id } }])
+      // A string, not an array: supabase-js turns an array into a Postgres array literal, which is not valid JSON.
+      .contains("booking_transfers", JSON.stringify([{ departed: { userId: actor.user.id } }]))
     if (refundBookingsResult.error) throw new Error("payment_ledger_refund_lookup_failed")
     const personalMatchIds = uniqueStrings([
       ...currentPersonalParticipants.map((participant) => participant.match_id),

@@ -12,7 +12,8 @@ import {
 function isAccessInviteRequest(request: NextRequest) {
   return (
     /^\/invite\/[^/]+$/.test(request.nextUrl.pathname) ||
-    /^\/spectate\/[^/]+$/.test(request.nextUrl.pathname)
+    /^\/spectate\/[^/]+$/.test(request.nextUrl.pathname) ||
+    /^\/friendly-invite\/[^/]+$/.test(request.nextUrl.pathname)
   )
 }
 
@@ -84,5 +85,6 @@ export const config = {
     "/invite/:path*",
     "/launch",
     "/spectate/:path*",
+    "/friendly-invite/:path*",
   ],
 }
