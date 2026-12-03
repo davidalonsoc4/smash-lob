@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 import { AddToCalendarButton } from "@/components/match/AddToCalendarButton"
-import { CourtBookingPanel } from "@/components/match/CourtBookingPanel"
+import { CourtBookingSheetEntry } from "@/components/match/CourtBookingSheetEntry"
 import {
   MatchActionsContent,
   MatchActionsTrigger,
@@ -687,7 +687,7 @@ export default function MatchDetailPage() {
 
       {(match.status === "scheduled" || match.courtBooking.isReserved) &&
       canViewCourtBooking ? (
-        <div data-tour="match-court-booking"><CourtBookingPanel
+        <div data-tour="match-court-booking"><CourtBookingSheetEntry
           key={`${match.id}:${match.courtBooking.isReserved}`}
           matchId={match.id}
           teamA={match.teamA}
@@ -699,7 +699,6 @@ export default function MatchDetailPage() {
           booking={match.courtBooking}
           ballPurchasesDisabled={roundSettings.organizationBallsAssigned}
           shouldFocusBooking={shouldFocusBooking}
-          initiallyExpanded={false}
         /></div>
       ) : null}
 

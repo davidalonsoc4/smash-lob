@@ -1,4 +1,4 @@
-const INVITE_PATH_PATTERN = /^\/(?:invite|spectate)\/[^/?#]+$/
+const INVITE_PATH_PATTERN = /^\/(?:invite|spectate|friendly-invite)\/[^/?#]+$/
 
 export function buildPostAuthDestination(
   pathname: string | null | undefined,

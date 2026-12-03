@@ -1,5 +1,6 @@
 "use client"
 
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useSession } from "next-auth/react"
 import { openChatWithPreview } from "@/lib/chatEntryRequest"
@@ -445,7 +446,7 @@ function LeagueSeasonChat({ seasonId, account }: { seasonId: string; account?: s
         </div>
       </div>
     </header>
-    {error ? <p role="alert">{tx("No se ha podido cargar o enviar el mensaje. Inténtalo de nuevo.")}</p> : null}
+    <FeedbackToast when={error} message={tx("No se ha podido cargar o enviar el mensaje. Inténtalo de nuevo.")} />
     <div ref={messagesRef} onScroll={handleMessagesScroll} className="league-season-chat-messages min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-4" aria-live="polite">
       {chat?.hasMore ? <button type="button" className="mx-auto flex items-center justify-center text-center type-small font-bold" onClick={() => void loadOlder()} disabled={loadingOlder}>{tx("Cargar mensajes anteriores")}</button> : null}
       {chat && messages.length === 0 ? <p className="text-center type-small">{tx("Todavía no hay mensajes. ¡Empieza la conversación!")}</p> : null}
@@ -481,7 +482,7 @@ function LeagueSeasonChat({ seasonId, account }: { seasonId: string; account?: s
       })}
     </div>
     {unseenCount > 0 ? <div className="relative h-0 shrink-0"><button type="button" onClick={scrollToLatest} className="absolute bottom-2 left-1/2 z-10 inline-flex min-h-9 -translate-x-1/2 items-center justify-center rounded-full text-center bg-neutral-950 px-4 text-xs font-black text-white shadow-lg active:scale-[0.97]">↓ {unseenCount} {tx(unseenCount === 1 ? "mensaje nuevo" : "mensajes nuevos")}</button></div> : null}
-    {mediaError ? <p role="alert" className="shrink-0 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700">{mediaError}</p> : null}
+    <FeedbackToast when={mediaError} message={mediaError ?? ""} />
     {asLeague && !announce && !attachment && !replyTo && chat?.canAnnounce && !chat.readOnly ? <div data-league-chat-as-league-bar className="flex shrink-0 items-center gap-2 border-t border-neutral-200 bg-white px-3 py-2">
       <span className="min-w-0 flex-1 text-xs font-bold leading-snug">{tx("Mensaje de la liga")} · {tx("Aparecerá como si lo escribiera la liga, sin avisar a todos.")}</span>
       <button type="button" onClick={() => setAsLeague(false)} aria-label={tx("Quitar mensaje de la liga")} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-700"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="h-4 w-4"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
@@ -524,7 +525,7 @@ function LeagueSeasonChat({ seasonId, account }: { seasonId: string; account?: s
         {action.mode === "edit" ? <textarea aria-label={editLabel} ref={editorRef} value={editBody} maxLength={2000} rows={3}
           className="w-full rounded-lg border border-neutral-400 p-2" disabled={changing} onChange={event => setEditBody(event.target.value)} />
           : <p>{tx("El texto se eliminará para todos los participantes.")}</p>}
-        {actionError ? <p role="alert">{tx(actionError === "expired" ? "Ya ha pasado el tiempo para modificar este mensaje." : "No se ha podido modificar el mensaje.")}</p> : null}
+        <FeedbackToast when={actionError} message={tx(actionError === "expired" ? "Ya ha pasado el tiempo para modificar este mensaje." : "No se ha podido modificar el mensaje.")} />
         <div className="flex justify-end gap-3">
           <button type="button" disabled={changing} onClick={() => setAction(null)}>{tx("Cancelar")}</button>
           <button type="submit" disabled={changing || (action.mode === "edit" && !editBody.trim() && !actionMessage?.media_url)}

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialog"
 import { useI18n } from "@/i18n/I18nProvider"
 import type { RapidRoundFollowUp } from "@/lib/rapidRoundFollowUp"
@@ -61,7 +62,7 @@ export function RoundResultsDialog({ tournamentId, followUp, matches, onClose, o
           </label>)}
         </div>
       })}
-      {error ? <p role="alert" className="text-sm font-semibold text-red-700">{error}</p> : null}
+      <FeedbackToast when={error} message={error ?? ""} />
       <button type="submit" data-score-submit className={`${styles.primary} w-full`} disabled={busy}>{busy ? tx("Guardando…") : action}</button>
       <button type="button" className={`${styles.secondary} w-full`} disabled={busy} onClick={onClose}>{tx("Ahora no")}</button>
     </form>

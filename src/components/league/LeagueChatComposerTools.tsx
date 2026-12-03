@@ -1,5 +1,6 @@
 "use client"
 
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { useState, type ChangeEvent, type RefObject } from "react"
 import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialog"
 import { LeagueChatMessageMenu } from "@/components/league/LeagueChatMessageMenu"
@@ -126,7 +127,7 @@ export function LeagueChatComposerTools({ seasonId, canPublishMedia, canAnnounce
               ) : null}
             </div>
             {!distinct ? <p role="alert" className="text-xs font-bold text-red-700">{tx("Las opciones no pueden repetirse.")}</p> : null}
-            {failed ? <p role="alert" className="text-xs font-bold text-red-700">{tx("No se ha podido publicar la encuesta.")}</p> : null}
+            <FeedbackToast when={failed} message={tx("No se ha podido publicar la encuesta.")} />
           </form>
         ) : null}
       </FloatingDialog>

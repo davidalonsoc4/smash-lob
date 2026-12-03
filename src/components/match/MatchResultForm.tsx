@@ -1,5 +1,6 @@
 "use client"
 
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { type FormEvent, useMemo, useRef, useState } from "react"
 import { FitText } from "@/components/ui/FitText"
 import { AppCard } from "@/components/ui/AppCard"
@@ -302,11 +303,7 @@ export function MatchResultForm({
           })}
         </div>
 
-        {actionError ? (
-            <p role="alert" className="mt-2 rounded-lg bg-red-50 p-2 text-xs font-semibold text-red-700">
-            {tx(actionError)}
-          </p>
-        ) : null}
+        <FeedbackToast when={actionError} message={actionError ? tx(actionError) : ""} />
         {saveHint ? <p className="mt-2 text-xs text-neutral-500">{saveHint}</p> : null}
 
         <div className="mt-3 flex gap-2">

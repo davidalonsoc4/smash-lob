@@ -40,7 +40,7 @@ export function LeagueEntryGate({ children }: LeagueEntryGateProps) {
   const isSpectatorInviteRoute = pathname.startsWith("/spectate/")
   const isLeagueNavigationRoute = pathname === "/open"
   // A tournament invitation must open for accounts that belong to no league yet.
-  const isAccessInviteRoute = isInviteRoute || isSpectatorInviteRoute || pathname.startsWith("/tournament-invite/")
+  const isAccessInviteRoute = isInviteRoute || isSpectatorInviteRoute || pathname.startsWith("/tournament-invite/") || pathname.startsWith("/friendly-invite/")
   const isNewLeagueRoute = pathname === "/league/new"
   const isLeaguesRoute = isCompetitionOverviewRoute(pathname)
   const isTournamentRoute = pathname === "/tournaments" || pathname.startsWith("/tournaments/")

@@ -1,5 +1,6 @@
 "use client"
 
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -119,7 +120,7 @@ export function RapidTournamentSettings({ tournamentId }: { tournamentId: string
         {isCreator ? <>
           <p className="mt-1 text-xs font-semibold leading-5 text-red-700">{data.tournament.status === "in_progress" ? tx("El torneo está en curso. Al eliminarlo se detienen el reloj y los avisos y se pierde todo, incluidos los resultados.") : tx("Elimina definitivamente el torneo, sus participantes, calendario y resultados.")}</p>
           <button type="button" onClick={() => void deleteTournament()} disabled={deleting} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl bg-red-600 px-3 text-center text-sm font-black text-white active:bg-red-700 disabled:cursor-not-allowed disabled:bg-red-200">{deleting ? tx("Eliminando…") : tx("Eliminar torneo")}</button>
-          {error ? <p role="alert" className="mt-2 text-xs font-bold text-red-700">{error}</p> : null}
+          <FeedbackToast when={error} message={error ?? ""} />
         </> : <p className="mt-1 text-xs font-semibold leading-5 text-red-700">{tx("Solo el organizador puede eliminar este torneo.")}</p>}
       </AppCard>
     </div>

@@ -4106,6 +4106,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.15 — QR de invitación, invitación para cuentas nuevas, Pista y pagos de liga en hoja y avisos flotantes (03/12/2026)
+Solo PRE.
+- **QR en «Invitar a quien no tiene cuenta»**: tercer botón «Ver QR» por persona, con el mismo QR de marca que «Compartir» (extraído a `src/lib/designedQr.ts`) y compartir, copiar y descargar.
+- **Invitación a cuentas nuevas**: `/friendly-invite/…` no figuraba como ruta de invitación en `LeagueEntryGate`, `AppShell` ni en `buildPostAuthDestination`, así que una cuenta sin ligas no habría visto la invitación y el inicio de sesión llevaba a `/leagues`. Corregido (con test). El perfil completo (nombre, apellidos, lado y mano) y el @usuario los exigen `ProfileCompletionGate` y `HandleGate` antes de mostrar la invitación; el nombre del jugador se toma de ese perfil al aceptar.
+- **Pista y pagos de liga**: el partido de liga muestra una tarjeta corta («Pista y pagos» + estado + «Abrir») que abre la misma hoja inferior que los amistosos, en lugar del panel plegable dentro de la página (`CourtBookingSheetEntry`).
+- **Avisos**: errores y confirmaciones que se pintaban dentro del panel pasan al aviso flotante (`FeedbackToast`): chat de liga (carga/envío, medios, edición), encuesta y tutorial del chat, moneda, formulario de resultado, pegatinas de bienvenida, sonido y botones del torneo rápido, ajustes del torneo rápido, resultados de ronda, panel de personas, tarjeta de quién ve el torneo y exportar/eliminar cuenta. Se dejan en línea las validaciones de formulario y los estados de carga.
+- Sin migraciones.
+
 ## v1.23.0-pre.14 — Ubicaciones también para administradores de la app (03/12/2026)
 Solo PRE. La gestión de ubicaciones (listado, alta, PIN, usos y bajas) la ven y usan los administradores de la app, no solo el superusuario: fila «Ubicaciones» en Ajustes → Administración, ruta `/application-admin/locations` y API `/api/application-admin/locations` (`isSuperuser` o `isAppAdmin`). El resto de Gestión de la app sigue siendo solo de superusuario.
 

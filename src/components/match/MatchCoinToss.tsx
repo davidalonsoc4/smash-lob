@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from "react"
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { createPortal } from "react-dom"
 import { AppCard } from "@/components/ui/AppCard"
 import { useI18n } from "@/i18n/I18nProvider"
@@ -476,9 +477,7 @@ function CoinTossDialog({ kind, matchId, teamNames, myTeam, initialToss, repeat,
             {canRepeat ? <button type="button" data-coin-repeat onClick={repeatNow} className={smallButton}>{tx("Repetir sorteo")}</button> : null}
           </> : null}
 
-          {error ? <p role="alert" className="coin-error rounded-xl px-3 py-2 text-sm font-bold">
-            {tx(error === "closed" ? "La moneda ya no está disponible para este partido." : error === "forbidden" ? "No tienes permiso para tirar la moneda en este partido." : "No se ha podido completar. Comprueba la conexión e inténtalo de nuevo.")}
-          </p> : null}
+          <FeedbackToast when={error} message={tx(error === "closed" ? "La moneda ya no está disponible para este partido." : error === "forbidden" ? "No tienes permiso para tirar la moneda en este partido." : "No se ha podido completar. Comprueba la conexión e inténtalo de nuevo.")} />
         </div>
       </div>
 

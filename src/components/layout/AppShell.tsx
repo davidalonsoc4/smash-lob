@@ -167,7 +167,7 @@ export function AppShell({ children }: AppShellProps) {
   } = useLeagueAccess()
   const { seasons, seasonSettings, seasonPlayers } = useSeasonSettings()
   const { matches } = useMatchData()
-  const isInviteRoute = pathname === "/invite" || pathname.startsWith("/invite/")
+  const isInviteRoute = pathname === "/invite" || pathname.startsWith("/invite/") || pathname.startsWith("/friendly-invite/")
   const isSpectateRoute = pathname.startsWith("/spectate/")
   const isLeagueNavigationRoute = pathname === "/open"
   const isCompetitionOverview = isCompetitionOverviewRoute(pathname)

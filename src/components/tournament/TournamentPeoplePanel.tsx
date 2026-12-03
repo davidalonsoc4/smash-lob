@@ -1,5 +1,6 @@
 "use client"
 
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { useCallback, useEffect, useState } from "react"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
 import { AppCard } from "@/components/ui/AppCard"
@@ -93,7 +94,7 @@ export function TournamentPeoplePanel({ tournamentId }: { tournamentId: string }
         <p className="text-sm font-semibold leading-5 text-neutral-500">{tx("El creador y los admins gestionan este torneo. El resto de participantes solo lo ve si lo permites en los ajustes. Para que un participante lo vea o sea admin, primero tiene que vincular su cuenta con la invitación del torneo.")}</p>
         {!items ? <p role={loadFailed ? "alert" : "status"} className="mt-3 text-sm font-bold">{tx(loadFailed ? "No se han podido cargar las personas del torneo." : "Cargando usuarios...")}</p> : <>
           <label className="mt-3 block text-sm font-semibold">{tx("Buscar")}<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm" /></label>
-          {error ? <p role="alert" className="mt-3 text-sm font-semibold text-red-600">{tx(error)}</p> : null}
+          <FeedbackToast when={error} message={error ? tx(error) : ""} />
           <ul className="mt-4 space-y-3">{visible.map((member) => <MemberCard key={member.playerId ?? "organiser"} member={member} busy={busyId !== null && busyId === member.playerId} onChange={(target) => void changeRole(target)} />)}</ul>
         </>}
       </AppCard>

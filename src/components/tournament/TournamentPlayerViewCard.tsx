@@ -1,5 +1,6 @@
 "use client"
 
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { useState } from "react"
 import { AppCard } from "@/components/ui/AppCard"
 import { useI18n } from "@/i18n/I18nProvider"
@@ -43,7 +44,7 @@ export function TournamentPlayerViewCard({ tournamentId, initial }: { tournament
         </button>
       </div>
       <p className="mt-2 text-xs font-bold">{tx(open ? "Encendido: sus jugadores ya lo tienen en Mis torneos." : "Apagado: solo lo ven quien lo ha creado y sus admins.")}</p>
-      {failed ? <p role="alert" className="mt-2 text-xs font-bold text-red-700">{tx("No se ha podido cambiar quién ve el torneo.")}</p> : null}
+      <FeedbackToast when={failed} message={tx("No se ha podido cambiar quién ve el torneo.")} />
     </AppCard>
   )
 }

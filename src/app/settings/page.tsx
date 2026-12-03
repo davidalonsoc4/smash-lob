@@ -1,5 +1,6 @@
 "use client"
 
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { areTournamentsEnabled } from "@/lib/tournamentAvailability"
 import type { ReactNode } from "react"
 import { useState } from "react"
@@ -249,6 +250,7 @@ function AccountDataSection() {
   const { tx, locale } = useI18n()
   const [busy, setBusy] = useState<"export" | "delete" | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [messageTone, setMessageTone] = useState<"success" | "error">("success")
 
   async function exportData() {
     setBusy("export")
@@ -264,9 +266,9 @@ function AccountDataSection() {
       anchor.download = `smash-and-lob-datos-${new Date().toISOString().slice(0, 10)}.json`
       anchor.click()
       URL.revokeObjectURL(url)
-      setMessage(tx("Tus datos se han descargado en formato JSON."))
+      { setMessage(tx("Tus datos se han descargado en formato JSON.")); setMessageTone("success") }
     } catch {
-      setMessage(tx("No se han podido exportar tus datos."))
+      { setMessage(tx("No se han podido exportar tus datos.")); setMessageTone("error") }
     } finally {
       setBusy(null)
     }
@@ -276,7 +278,7 @@ function AccountDataSection() {
     const confirmation = window.prompt(tx("Para confirmar, escribe ELIMINAR MI CUENTA."))
     if (confirmation === null) return
     if (!isAccountDeletionConfirmation(confirmation, locale)) {
-      setMessage(tx("No se ha podido completar la eliminación de la cuenta."))
+      { setMessage(tx("No se ha podido completar la eliminación de la cuenta.")); setMessageTone("error") }
       return
     }
     setBusy("delete")
@@ -288,9 +290,9 @@ function AccountDataSection() {
         body: JSON.stringify({ confirmation: accountDeletionApiConfirmation }),
       })
       if (!response.ok) throw new Error("delete_failed")
-      setMessage(tx("Tu cuenta se ha anonimizado. Cierra sesión para terminar."))
+      { setMessage(tx("Tu cuenta se ha anonimizado. Cierra sesión para terminar.")); setMessageTone("success") }
     } catch {
-      setMessage(tx("No se ha podido completar la eliminación de la cuenta."))
+      { setMessage(tx("No se ha podido completar la eliminación de la cuenta.")); setMessageTone("error") }
     } finally {
       setBusy(null)
     }
@@ -305,7 +307,7 @@ function AccountDataSection() {
           <button type="button" onClick={() => void exportData()} disabled={busy !== null} className="inline-flex items-center justify-center rounded-xl bg-neutral-950 px-3 py-2 text-center text-xs font-black text-white disabled:opacity-50">{busy === "export" ? tx("Preparando...") : tx("Descargar mis datos")}</button>
           <button type="button" onClick={() => void deleteAccount()} disabled={busy !== null} className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-center text-xs font-black text-red-700 disabled:opacity-50">{busy === "delete" ? tx("Procesando...") : tx("Eliminar mi cuenta")}</button>
         </div>
-        {message ? <p className="mt-2 text-xs font-bold text-neutral-600">{message}</p> : null}
+        <FeedbackToast when={message} message={message ?? ""} tone={messageTone} />
       </div>
     </SettingsSection>
   )

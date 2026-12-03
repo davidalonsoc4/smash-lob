@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { useI18n } from "@/i18n/I18nProvider"
 import { useRapidLive } from "@/hooks/useRapidLive"
 import { readRapidLive } from "@/lib/rapidLiveSession"
@@ -34,6 +35,6 @@ export function RapidFloatButtons({ startedAt }: { startedAt: string }) {
       {fills ? <button type="button" className={styles.secondary} onClick={() => open(openRapidFullscreen)}>{tx("Pantalla completa")}</button> : null}
     </div>
     {fills && floats ? <p className={styles.help}>{tx("Si vas al inicio del móvil desde pantalla completa, el reloj se queda flotando.")}</p> : null}
-    {failed ? <p className={styles.help} role="alert">{tx("No se ha podido abrir. Vuelve a pulsarlo.")}</p> : null}
+    <FeedbackToast when={failed} message={tx("No se ha podido abrir. Vuelve a pulsarlo.")} />
   </div>
 }

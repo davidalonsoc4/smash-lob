@@ -17,6 +17,12 @@ describe("post-auth destination", () => {
     ).toBe("/spectate/SPECTATOR-123")
   })
 
+  it("preserves a friendly-match invitation so a new account lands on it after signing up", () => {
+    expect(
+      buildPostAuthDestination("/friendly-invite/abc123", new URLSearchParams()),
+    ).toBe("/friendly-invite/abc123")
+  })
+
   it.each([
     "https://attacker.example/invite/ABC",
     "//attacker.example/invite/ABC",

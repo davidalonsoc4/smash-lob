@@ -1,5 +1,6 @@
 "use client"
 
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { useEffect, useState } from "react"
 import { TutorialVideoCard } from "@/components/help/TutorialVideoCard"
 import { DialogCloseButton, FloatingDialog } from "@/components/ui/FloatingDialog"
@@ -66,7 +67,7 @@ export function LeagueChatTutorialPicker({ open, seasonId, canAnnounce, onClose,
             {tutorials?.map((tutorial) => <TutorialVideoCard key={tutorial.id} tutorial={{ ...tutorial, seen: false }} onOpen={() => void choose(tutorial)} />)}
           </div>
           {busy ? <p role="status" className="text-xs font-bold text-neutral-700">{tx("Publicando en el chat…")}</p> : null}
-          {failed ? <p role="alert" className="text-xs font-bold text-red-700">{tx("No se ha podido compartir el tutorial.")}</p> : null}
+          <FeedbackToast when={failed} message={tx("No se ha podido compartir el tutorial.")} />
         </div>
       ) : null}
     </FloatingDialog>

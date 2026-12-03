@@ -1,5 +1,6 @@
 "use client"
 
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { useEffect, useState } from "react"
 import { BackButton } from "@/components/ui/BackButton"
 import { useI18n } from "@/i18n/I18nProvider"
@@ -56,7 +57,7 @@ export function RapidAudioSettingsScreen() {
   return <div className={`${styles.theme} compact-page space-y-4`}>
     <header className="app-page-header"><BackButton fallbackHref="/settings" returnToParam="returnTo" label={t.common.back} /><h1 className="type-page-title mt-0.5 font-black">{tx("Sonidos y avisos")}</h1><p className={styles.help}>{tx("Avisos de las rondas de tus torneos. Independientes de las notificaciones push.")}</p></header>
     <RapidAudioSettings value={settings} expanded onPreview={() => void preview()} onChange={(value) => { setSettings(value); setRapidSettings(value) }} />
-    {error ? <p role="alert" className={styles.help}>{tx("No se ha podido reproducir el sonido. Vuelve a pulsar Probar sonido.")}</p> : null}
+    <FeedbackToast when={error} message={tx("No se ha podido reproducir el sonido. Vuelve a pulsar Probar sonido.")} />
     <p className={styles.help}>{tx("Los avisos suenan en cualquier pantalla y, en los móviles que lo permiten, también al salir de la app. Si usas Bluetooth, revisa el apagado automático del altavoz.")}</p>
     {isPreOnlyLabEnabled() ? <Link className={`${styles.secondary} w-full`} href="/experimental/timer-lab">{tx("Prueba en segundo plano")}</Link> : null}
   </div>

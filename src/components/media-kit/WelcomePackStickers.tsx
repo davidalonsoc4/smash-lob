@@ -1,5 +1,6 @@
 "use client"
 
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 import { useEffect, useMemo, useState } from "react"
 import Image from "next/image"
 import { AppCard } from "@/components/ui/AppCard"
@@ -122,7 +123,7 @@ export function WelcomePackStickers({ logoUrl, leagueName }: { logoUrl: string |
         <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[0.6875rem] font-bold leading-4 text-amber-900 ring-1 ring-amber-200">{tx("Separación entre diseños: 0 mm. Margen exterior de seguridad: 5 mm; imprime al 100 %.")}</p>
         {!logoUrl ? <p className="mt-2 text-xs font-semibold text-neutral-500">{tx("Esta liga no tiene logo; se omite el relleno de los huecos.")}</p> : null}
         <button type="button" disabled={!layout} onClick={printPdf} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-neutral-950 px-4 text-center text-xs font-black text-white hover:bg-neutral-800 disabled:bg-neutral-200 disabled:text-neutral-400">{tx("Generar PDF A4 · una hoja")}</button>
-        {printError ? <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{printError}</p> : null}
+        <FeedbackToast when={printError} message={printError ?? ""} />
       </AppCard>
 
       <AppCard className="lg:sticky lg:top-3">
