@@ -153,6 +153,7 @@ export async function POST(request: Request) {
       const locationSnapshot = {
         ...savedLocation,
         selectedCourt: structuredLocation.selectedCourt ?? null,
+        ...(savedLocation.requiresAccessPin && structuredLocation.accessPin ? { accessPin: structuredLocation.accessPin } : {}),
       }
       const { error: locationUpdateError } = await authResult.actor.supabase
         .from("personal_matches")

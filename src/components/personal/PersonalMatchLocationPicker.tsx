@@ -18,10 +18,14 @@ export function PersonalMatchLocationPicker({
   onSelectedLocationIdChange,
   onSelectedCourtChange,
   onManualLocationNameChange,
+  manualRequiresPin = false,
+  onManualRequiresPinChange,
   disabled = false,
   allowManualLocation = true,
   label,
 }: {
+  manualRequiresPin?: boolean
+  onManualRequiresPinChange?: (value: boolean) => void
   locations: LeagueLocation[]
   loading: boolean
   selectedLocationId: string
@@ -116,6 +120,12 @@ export function PersonalMatchLocationPicker({
                         placeholder={tx("Nombre del club o ubicación")}
                         className="mt-2 w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-semibold outline-none focus:border-neutral-400"
                       />
+                      {onManualRequiresPinChange ? (
+                        <label className="mt-2 flex min-h-10 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-black text-neutral-900">
+                          <input type="checkbox" data-location-pin-toggle checked={manualRequiresPin} onChange={(event) => onManualRequiresPinChange(event.target.checked)} className="h-4 w-4 shrink-0" style={{ accentColor: "var(--app-accent, #0a0a0a)" }} />
+                          {tx("PIN de acceso")}
+                        </label>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => {

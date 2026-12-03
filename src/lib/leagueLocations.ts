@@ -12,7 +12,43 @@ export type LeagueLocation = {
   googleMapsUrl?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  /** Catalog flag: this place asks for an access PIN. Absent/false = no PIN (every older location). */
+  requiresAccessPin?: boolean;
+  /** The PIN itself. Only lives in the schedule of a match, never in the shared catalog. */
+  accessPin?: string | null;
 };
+
+export const ACCESS_PIN_MAX_LENGTH = 8;
+
+/** Free text of up to 8 letters or digits. */
+export function cleanAccessPin(value: unknown) {
+  const text = typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
+  const clean = text.replace(/[^A-Za-z0-9]/g, "").slice(0, ACCESS_PIN_MAX_LENGTH);
+  return clean.length > 0 ? clean : null;
+}
+
+function accessPinFields(requires: unknown, pin: unknown) {
+  const requiresAccessPin = requires === true;
+  const accessPin = requiresAccessPin ? cleanAccessPin(pin) : null;
+  return {
+    ...(requiresAccessPin ? { requiresAccessPin: true } : {}),
+    ...(accessPin ? { accessPin } : {}),
+  };
+}
+
+/** Hides the PIN of a stored schedule location (for anyone who is not playing the match). */
+export function stripScheduleLocationAccessPin(value: string | null | undefined) {
+  if (!value || !value.includes("accessPin")) return value ?? null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return value;
+    const { accessPin: _accessPin, ...rest } = parsed as Record<string, unknown>;
+    void _accessPin;
+    return JSON.stringify(rest);
+  } catch {
+    return value;
+  }
+}
 
 const fallbackLocationPrefix = "court";
 
@@ -208,6 +244,10 @@ export function normalizeLeagueLocation(value: unknown): LeagueLocation | null {
     googleMapsUrl,
     latitude,
     longitude,
+    ...accessPinFields(
+      value.requiresAccessPin ?? value.requires_access_pin,
+      value.accessPin,
+    ),
   };
 }
 
@@ -266,7 +306,8 @@ export function createLeagueLocation({
   googleMapsUrl,
   latitude,
   longitude,
-}: Omit<LeagueLocation, "id" | "detail">): LeagueLocation | null {
+  requiresAccessPin,
+}: Omit<LeagueLocation, "id" | "detail" | "accessPin">): LeagueLocation | null {
   const cleanName = cleanString(name);
 
   if (!cleanName) {
@@ -300,6 +341,7 @@ export function createLeagueLocation({
     googleMapsUrl: cleanGoogleMapsUrl,
     latitude: cleanNullableNumber(latitude),
     longitude: cleanNullableNumber(longitude),
+    ...accessPinFields(requiresAccessPin, null),
   };
 }
 
@@ -533,14 +575,21 @@ export function getScheduleLocationMapsUrl(
 export function createScheduledLeagueLocationValue(
   location: LeagueLocation,
   selectedCourt?: string | null,
+  accessPin?: string | null,
 ) {
   const normalizedLocation = normalizeLeagueLocation(location) ?? location;
   const cleanCourt = cleanSelectedCourt(selectedCourt);
+  const { accessPin: keptPin, ...withoutPin } = normalizedLocation;
+  // The PIN only travels with places that ask for one; an explicit value replaces the kept one.
+  const pin = normalizedLocation.requiresAccessPin
+    ? cleanAccessPin(accessPin === undefined ? keptPin : accessPin)
+    : null;
 
   return JSON.stringify({
-    ...normalizedLocation,
+    ...withoutPin,
     selectedCourt: cleanCourt,
     detail: null,
+    ...(pin ? { accessPin: pin } : {}),
   });
 }
 
@@ -598,9 +647,11 @@ export function findLeagueLocationByScheduleLocation({
     storedSelectedCourt ??
     legacyLocation?.selectedCourt ??
     null;
+  const storedAccessPin = parsedLocation?.accessPin ?? null;
   const withSelectedCourt = (location: LeagueLocation) => ({
     ...location,
     selectedCourt,
+    ...(location.requiresAccessPin && storedAccessPin ? { accessPin: storedAccessPin } : {}),
   });
 
   // A stored catalog id is authoritative. Never let a coincidental town/name match

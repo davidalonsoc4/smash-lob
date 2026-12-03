@@ -13,6 +13,8 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { getIntlLocale } from "@/i18n/localeFormatting";
 import type { Locale } from "@/i18n/translations";
 import {
+  ACCESS_PIN_MAX_LENGTH,
+  cleanAccessPin,
   createLeagueLocation,
   createScheduledLeagueLocationValue,
   findLeagueLocationByScheduleLocation,
@@ -111,6 +113,7 @@ export function MatchScheduleForm({
   const [newLocationTown, setNewLocationTown] = useState("");
   const [newLocationAddress, setNewLocationAddress] = useState("");
   const [newLocationCourtCount, setNewLocationCourtCount] = useState("");
+  const [newLocationRequiresPin, setNewLocationRequiresPin] = useState(false);
   const [isSavingLocation, setIsSavingLocation] = useState(false);
 
   const recommendedLocations = useMemo(
@@ -206,6 +209,7 @@ export function MatchScheduleForm({
   const [selectedCourt, setSelectedCourt] = useState(
     scheduledLeagueLocation?.selectedCourt ?? "",
   );
+  const [accessPin, setAccessPin] = useState(scheduledLeagueLocation?.accessPin ?? "");
   const [customLocation, setCustomLocation] = useState(
     hasSchedule && location && !scheduledLeagueLocation
       ? (getScheduleLocationFallbackText(location) ?? "")
@@ -241,6 +245,7 @@ export function MatchScheduleForm({
           setSelectedCourt(
             (current) => current || scheduledGlobalLocation.selectedCourt || "",
           );
+          setAccessPin((current) => current || scheduledGlobalLocation.accessPin || "");
         }
       })
       .catch(() => {
@@ -329,8 +334,8 @@ export function MatchScheduleForm({
       return selectedLocation.trim();
     }
 
-    return createScheduledLeagueLocationValue(leagueLocation, selectedCourt);
-  }, [customLocation, normalizedAvailableLocations, selectedCourt, selectedLocation]);
+    return createScheduledLeagueLocationValue(leagueLocation, selectedCourt, accessPin);
+  }, [accessPin, customLocation, normalizedAvailableLocations, selectedCourt, selectedLocation]);
 
   const cleanNewLocationAddress = newLocationAddress.trim();
   const newLocationMapsUrl = normalizeMapsUrl(cleanNewLocationAddress);
@@ -349,8 +354,10 @@ export function MatchScheduleForm({
         googleMapsUrl: newLocationMapsUrl,
         latitude: null,
         longitude: null,
+        requiresAccessPin: newLocationRequiresPin,
       }),
     [
+      newLocationRequiresPin,
       cleanNewLocationAddress,
       newLocationCourtCount,
       newLocationMapsUrl,
@@ -413,6 +420,7 @@ export function MatchScheduleForm({
     const nextCourts = nextLocation ? getLeagueLocationCourts(nextLocation) : [];
 
     setSelectedCourt(nextCourts.length === 1 ? nextCourts[0] : "");
+    setAccessPin(nextLocation?.id === scheduledLeagueLocation?.id ? (scheduledLeagueLocation?.accessPin ?? "") : "");
   }
 
   async function handleCreateLeagueLocation() {
@@ -457,7 +465,9 @@ export function MatchScheduleForm({
       setSelectedLocation(savedLocation.id);
       const courts = getLeagueLocationCourts(savedLocation);
       setSelectedCourt(courts.length === 1 ? courts[0] : "");
+      setAccessPin("");
       setLocationSearch("");
+      setNewLocationRequiresPin(false);
       setNewLocationName("");
       setNewLocationTown("");
       setNewLocationAddress("");
@@ -514,6 +524,7 @@ export function MatchScheduleForm({
     );
     setSelectedLocation(initialLocationValue);
     setSelectedCourt(scheduledLeagueLocation?.selectedCourt ?? "");
+    setAccessPin(scheduledLeagueLocation?.accessPin ?? "");
     setCustomLocation(
       hasSchedule && location && !scheduledLeagueLocation
         ? (getScheduleLocationFallbackText(location) ?? "")
@@ -700,6 +711,9 @@ export function MatchScheduleForm({
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="mt-0.5 h-4 w-4 shrink-0"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10" r="2" /></svg>
               <span>{displayedLocationText ?? tx("Lugar pendiente")}</span>
             </p>
+            {hasSchedule && scheduledLeagueLocation?.requiresAccessPin && scheduledLeagueLocation.accessPin ? (
+              <p data-access-pin className="mt-1 text-sm font-bold leading-5 text-neutral-950">{tx("PIN de acceso")}: <span className="font-black tracking-widest">{scheduledLeagueLocation.accessPin}</span></p>
+            ) : null}
 
             {!isFinished && hasSchedule && (directionsUrl || calendarAction) ? (
               <div className={`mt-2 grid gap-2 [&>*]:min-w-0 ${directionsUrl && calendarAction ? "grid-cols-2" : "grid-cols-1"}`}>
@@ -872,6 +886,7 @@ export function MatchScheduleForm({
                             <input value={newLocationTown} onChange={(event) => setNewLocationTown(event.target.value)} placeholder={tx("Localidad")} disabled={isSavingLocation} className="rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-semibold outline-none focus:border-neutral-400" />
                             <input value={newLocationAddress} onChange={(event) => setNewLocationAddress(event.target.value)} placeholder={tx("Dirección o enlace de Google Maps")} disabled={isSavingLocation} className="rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-semibold outline-none focus:border-neutral-400 sm:col-span-2" />
                             <input value={newLocationCourtCount} onChange={(event) => setNewLocationCourtCount(event.target.value.replace(/[^0-9]/g, "").slice(0, 2))} inputMode="numeric" placeholder={tx("Número de pistas (opcional)")} disabled={isSavingLocation} className="rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-semibold outline-none focus:border-neutral-400" />
+                            <label className="flex min-h-10 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-black text-neutral-900 sm:col-span-2"><input type="checkbox" data-location-pin-toggle checked={newLocationRequiresPin} onChange={(event) => setNewLocationRequiresPin(event.target.checked)} disabled={isSavingLocation} className="h-4 w-4 shrink-0" style={{ accentColor: "var(--app-accent, #0a0a0a)" }} />{tx("PIN de acceso")}</label>
                             <button type="button" onClick={handleCreateLeagueLocation} disabled={!newLocationDraft || isSavingLocation} className="inline-flex items-center justify-center rounded-lg bg-neutral-950 px-3 py-2 text-center text-sm font-black text-white disabled:bg-neutral-300">{isSavingLocation ? "Guardando..." : tx("Guardar y seleccionar")}</button>
                           </div>
                         </div> : <>
@@ -910,6 +925,23 @@ export function MatchScheduleForm({
                       </option>
                     ))}
                   </select>
+                </label>
+              ) : null}
+
+              {selectedLeagueLocation?.requiresAccessPin ? (
+                <label className="block">
+                  <span className="text-xs font-black uppercase tracking-wide text-neutral-600">{tx("PIN de acceso")}</span>
+                  <input
+                    data-schedule-access-pin
+                    value={accessPin}
+                    onChange={(event) => setAccessPin(cleanAccessPin(event.target.value) ?? "")}
+                    maxLength={ACCESS_PIN_MAX_LENGTH}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    disabled={isSaving}
+                    placeholder={tx("Hasta 8 caracteres (opcional)")}
+                    className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-sm font-semibold tracking-widest text-neutral-900 shadow-sm outline-none focus:border-neutral-400 disabled:bg-neutral-100"
+                  />
                 </label>
               ) : null}
 

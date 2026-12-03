@@ -12,6 +12,8 @@ import { PersonalMatchLocationPicker } from "@/components/personal/PersonalMatch
 import { AppCard } from "@/components/ui/AppCard"
 import { BackButton } from "@/components/ui/BackButton"
 import {
+  ACCESS_PIN_MAX_LENGTH,
+  cleanAccessPin,
   createLeagueLocation,
   createScheduledLeagueLocationValue,
   sortLeagueLocationsByTownNameLabel,
@@ -51,6 +53,8 @@ export default function NewPersonalMatchPage() {
   const [selectedLocationId, setSelectedLocationId] = useState("")
   const [selectedCourt, setSelectedCourt] = useState("")
   const [manualLocationName, setManualLocationName] = useState("")
+  const [manualRequiresPin, setManualRequiresPin] = useState(false)
+  const [accessPin, setAccessPin] = useState("")
   const [loadingLocations, setLoadingLocations] = useState(true)
   const [sets, setSets] = useState<PersonalMatchSet[]>([
     { a: 6, b: 0 },
@@ -142,8 +146,11 @@ export default function NewPersonalMatchPage() {
     (location) => location.id === selectedLocationId,
   ) ?? null
   const resolvedLocationValue = selectedGlobalLocation
-    ? createScheduledLeagueLocationValue(selectedGlobalLocation, selectedCourt)
+    ? createScheduledLeagueLocationValue(selectedGlobalLocation, selectedCourt, accessPin)
     : manualLocationName.trim()
+  const showAccessPin = selectedGlobalLocation
+    ? selectedGlobalLocation.requiresAccessPin === true
+    : manualLocationName.trim().length > 0 && manualRequiresPin
   const canSubmit =
     !loadingPeople &&
     !submitting &&
@@ -189,6 +196,7 @@ export default function NewPersonalMatchPage() {
           googleMapsUrl: null,
           latitude: null,
           longitude: null,
+          requiresAccessPin: manualRequiresPin,
         })
 
         if (draftLocation) {
@@ -203,7 +211,7 @@ export default function NewPersonalMatchPage() {
               location?: LeagueLocation
             }
             locationName = locationPayload.location
-              ? createScheduledLeagueLocationValue(locationPayload.location, null)
+              ? createScheduledLeagueLocationValue(locationPayload.location, null, accessPin)
               : locationName
           }
         }
@@ -278,10 +286,27 @@ export default function NewPersonalMatchPage() {
             selectedLocationId={selectedLocationId}
             manualLocationName={manualLocationName}
             selectedCourt={selectedCourt}
-            onSelectedLocationIdChange={setSelectedLocationId}
+            onSelectedLocationIdChange={(value) => { setSelectedLocationId(value); setAccessPin("") }}
             onSelectedCourtChange={setSelectedCourt}
             onManualLocationNameChange={setManualLocationName}
+            manualRequiresPin={manualRequiresPin}
+            onManualRequiresPinChange={setManualRequiresPin}
           />
+          {showAccessPin ? (
+            <label className="block sm:col-span-2">
+              <span className="text-xs font-black uppercase tracking-wide text-neutral-600">{tx("PIN de acceso")}</span>
+              <input
+                data-schedule-access-pin
+                value={accessPin}
+                onChange={(event) => setAccessPin(cleanAccessPin(event.target.value) ?? "")}
+                maxLength={ACCESS_PIN_MAX_LENGTH}
+                autoCapitalize="characters"
+                autoComplete="off"
+                placeholder={tx("Hasta 8 caracteres (opcional)")}
+                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-semibold tracking-widest text-neutral-900 shadow-sm outline-none focus:border-neutral-400"
+              />
+            </label>
+          ) : null}
         </div>
       </AppCard>
 

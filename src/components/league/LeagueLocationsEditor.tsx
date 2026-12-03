@@ -203,6 +203,7 @@ export function LeagueLocationsEditor({
   const [townInput, setTownInput] = useState("");
   const [googleInput, setGoogleInput] = useState("");
   const [courtCountInput, setCourtCountInput] = useState("");
+  const [requiresAccessPin, setRequiresAccessPin] = useState(false);
   const [selectedGooglePlace, setSelectedGooglePlace] =
     useState<SelectedGooglePlace | null>(null);
   const [autocompleteReady, setAutocompleteReady] = useState(false);
@@ -368,9 +369,11 @@ export function LeagueLocationsEditor({
         googleMapsUrl: resolvedMapsUrl,
         latitude: selectedGooglePlace?.latitude ?? null,
         longitude: selectedGooglePlace?.longitude ?? null,
+        requiresAccessPin,
       }),
     [
       cleanCourtCount,
+      requiresAccessPin,
       cleanTown,
       resolvedAddress,
       resolvedMapsUrl,
@@ -386,6 +389,7 @@ export function LeagueLocationsEditor({
     setTownInput("");
     setGoogleInput("");
     setCourtCountInput("");
+    setRequiresAccessPin(false);
     setSelectedGooglePlace(null);
     setEditingLocationId(null);
     setDuplicated(false);
@@ -403,6 +407,7 @@ export function LeagueLocationsEditor({
     setTownInput(location.town ?? "");
     setGoogleInput(location.address ?? location.googlePlaceName ?? location.googleMapsUrl ?? "");
     setCourtCountInput(getCourtCountInputValue(location));
+    setRequiresAccessPin(location.requiresAccessPin === true);
     setSelectedGooglePlace({
       googlePlaceId: location.googlePlaceId ?? null,
       googlePlaceName: location.googlePlaceName ?? null,
@@ -690,6 +695,19 @@ export function LeagueLocationsEditor({
               />
             </label>
           </div>
+
+          <label className="mt-3 flex min-h-11 items-center gap-2.5 rounded-xl border border-neutral-200 bg-white px-3 py-2">
+            <input
+              type="checkbox"
+              data-location-pin-toggle
+              checked={requiresAccessPin}
+              disabled={disabled}
+              onChange={(event) => { setRequiresAccessPin(event.target.checked); setDuplicated(false); }}
+              className="h-4 w-4 shrink-0"
+              style={{ accentColor: "var(--app-accent, #0a0a0a)" }}
+            />
+            <span className="min-w-0 text-sm font-black text-neutral-900">{tx("PIN de acceso")}<span className="block type-caption font-semibold text-neutral-500">{tx("La pista pide un PIN para entrar. Al programar un partido aquí podrás anotarlo.")}</span></span>
+          </label>
 
           {!googleMapsApiKey && !autocompleteReady ? (
             <p className="mt-2 type-caption font-semibold leading-4 text-neutral-500">

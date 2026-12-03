@@ -165,7 +165,11 @@ export async function PATCH(
         })
         locationId = savedLocation.id
         locationCourt = structuredLocation.selectedCourt ?? null
-        locationSnapshot = { ...savedLocation, selectedCourt: locationCourt }
+        locationSnapshot = {
+          ...savedLocation,
+          selectedCourt: locationCourt,
+          ...(savedLocation.requiresAccessPin && structuredLocation.accessPin ? { accessPin: structuredLocation.accessPin } : {}),
+        }
         locationName = getScheduleLocationDisplayText(locationSnapshot)
       }
 

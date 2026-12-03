@@ -23,13 +23,14 @@ type GlobalLocationRow = {
   google_maps_url: string | null
   latitude: number | null
   longitude: number | null
+  requires_access_pin: boolean | null
 }
 type SupabaseErrorLike = {
   code?: string | null
   message?: string | null
 }
 const globalLocationSelect =
-  "id,canonical_key,name,town,address,court_count,google_place_id,google_place_name,google_maps_url,latitude,longitude"
+  "id,canonical_key,name,town,address,court_count,google_place_id,google_place_name,google_maps_url,latitude,longitude,requires_access_pin"
 function isMissingGlobalLocationsTable(error: SupabaseErrorLike | null | undefined) {
   if (!error) return false
   const code = error.code ?? ""
@@ -55,6 +56,7 @@ function mapGlobalLocationRow(row: GlobalLocationRow): LeagueLocation {
     googleMapsUrl: row.google_maps_url,
     latitude: row.latitude,
     longitude: row.longitude,
+    ...(row.requires_access_pin ? { requiresAccessPin: true } : {}),
   }
 }
 function toGlobalLocationRow(location: LeagueLocation) {
@@ -69,6 +71,8 @@ function toGlobalLocationRow(location: LeagueLocation) {
     google_maps_url: location.googleMapsUrl ?? null,
     latitude: location.latitude ?? null,
     longitude: location.longitude ?? null,
+    // Only ever switched on from here, so a stale copy without the flag cannot clear it. The PIN is never stored.
+    ...(location.requiresAccessPin ? { requires_access_pin: true } : {}),
   }
 }
 function mergeLocations(...groups: LeagueLocation[][]) {

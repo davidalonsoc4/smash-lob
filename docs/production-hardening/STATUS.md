@@ -4106,6 +4106,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.12 — PIN de acceso de la pista (03/12/2026)
+Solo PRE. Algunas pistas piden un PIN para entrar; ahora se puede marcar en la ubicación y anotar al programar.
+- Al crear una ubicación (editor de ubicaciones de la liga, «Nueva ubicación» al programar y al crear un amistoso) hay una casilla «PIN de acceso». Por defecto está desmarcada: las ubicaciones antiguas y las creadas automáticamente siguen sin PIN y no cambian.
+- Si la ubicación elegida lo pide, al programar (liga y amistoso, también al editar) aparece el campo «PIN de acceso»: hasta 8 caracteres, letras o números, opcional. Se muestra bajo el lugar en la tarjeta de horario a quien ve el partido.
+- El catálogo global solo recuerda *si* el lugar pide PIN (`padel_locations.requires_access_pin`); el PIN viaja únicamente con la programación del partido. No aparece en la vista pública del amistoso ni de espectador (ya solo reciben la etiqueta del lugar), ni en calendario, notificaciones o el historial de actividad de la liga (se retira de los metadatos).
+- Migración `20261203130000_location_access_pin`: aplicada solo en PRE.
+- Tests: normalización, limpieza a 8 caracteres, ubicaciones sin PIN intactas y retirada del PIN.
+
 ## v1.23.0-pre.11 — Pista y pagos en hoja inferior, avisos siempre flotantes e invitación por plaza externa (03/12/2026)
 Solo PRE. Corrige lo visto en el móvil con la pre.10 y añade el enlace de invitación para quien aún no tiene cuenta.
 - **Mis pagos fallaba** («No se han podido cargar tus pagos»): la consulta de reembolsos pasaba un array a `contains` sobre una columna jsonb y Postgres respondía «invalid input syntax for type json». Ahora se pasa el JSON como texto.

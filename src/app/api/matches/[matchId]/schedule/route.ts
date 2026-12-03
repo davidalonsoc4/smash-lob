@@ -11,6 +11,7 @@ import {
   getLeagueLocationIdentityKey,
   getScheduleLocationFallbackText,
   normalizeLeagueLocations,
+  stripScheduleLocationAccessPin,
 } from "@/lib/leagueLocations"
 import { saveGlobalLocation } from "@/lib/serverGlobalLocations"
 
@@ -195,10 +196,11 @@ export async function PUT(
       participantIds: [...updatedMatch.teamA, ...updatedMatch.teamB],
       round: updatedMatch.round,
       previousScheduledAt: access.actor.match.scheduledAt,
-      previousLocation: access.actor.match.location,
+      // The activity feed never carries the court's access PIN.
+      previousLocation: stripScheduleLocationAccessPin(access.actor.match.location),
       scheduledAt: updatedMatch.scheduledAt,
       dateLabel: updatedMatch.dateLabel ?? formatScheduleDateLabel(schedule.scheduledAt),
-      location: updatedMatch.location,
+      location: stripScheduleLocationAccessPin(updatedMatch.location),
       locationText,
     },
   }).catch(() => null)
