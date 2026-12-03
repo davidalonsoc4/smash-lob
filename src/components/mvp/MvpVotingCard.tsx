@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { PlayerAvatar } from "@/components/player/PlayerAvatar";
 import { AppCard } from "@/components/ui/AppCard";
 import { MvpResultPanel, AdjustedIndexHelp } from "./MvpResultPanel";
@@ -23,7 +23,8 @@ type MvpVotingCardProps = {
   players: MvpPlayer[];
   matches: MvpMatch[];
   mvpSystem: MvpSystem;
-  resultActions?: ReactNode;
+  /** "summary": only the MVP already chosen; "vote": only the voting card (it lives in the actions menu sheet). */
+  part?: "summary" | "vote";
 };
 
 export function MvpVotingCard({
@@ -32,7 +33,7 @@ export function MvpVotingCard({
   players,
   matches,
   mvpSystem,
-  resultActions,
+  part = "summary",
 }: MvpVotingCardProps) {
   const { tx, locale } = useI18n()
   const { votes, voteForMatchMvp } = useMvp();
@@ -68,10 +69,11 @@ export function MvpVotingCard({
     isParticipant && !currentVote && !matchProgress.complete;
 
   if (mvpSystem === "none") {
-    return <>{resultActions}</>;
+    return null;
   }
 
   if (mvpSystem === "automatic" || mvpSystem === "automatic_advanced") {
+    if (part === "vote") return null;
     const isAdvancedAutomatic = mvpSystem === "automatic_advanced"
     const adjustedRating = roundMvp?.adjustedRating
     const advancedDetail =
@@ -99,7 +101,6 @@ export function MvpVotingCard({
               : tx("Se calculará al completar la jornada.")}
           </p>
         )}
-        {resultActions}
       </>
     );
   }
@@ -128,14 +129,13 @@ export function MvpVotingCard({
 
   return (
     <>
-      {matchProgress.complete && matchMvpPlayers.length > 0 ? (
+      {part === "summary" && matchProgress.complete && matchMvpPlayers.length > 0 ? (
         <MvpResultPanel title={tx("MVP del partido")} players={matchMvpPlayers} detail={tx("Cerrado")} />
       ) : null}
-      {roundMvp && roundMvpPlayers.length > 0 ? (
+      {part === "summary" && roundMvp && roundMvpPlayers.length > 0 ? (
         <MvpResultPanel title={tx("MVP de la jornada")} players={roundMvpPlayers} />
       ) : null}
-      {resultActions}
-      {!matchProgress.complete ? (
+      {part === "vote" && !matchProgress.complete ? (
     <AppCard
       data-tour="match-mvp"
       className={`p-2.5 ${

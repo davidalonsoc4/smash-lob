@@ -4,7 +4,9 @@ import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 import { AddToCalendarButton } from "@/components/match/AddToCalendarButton"
-import { CourtBookingSheetEntry } from "@/components/match/CourtBookingSheetEntry"
+import { CourtBookingSheet } from "@/components/match/CourtBookingSheet"
+import { MatchResultButton } from "@/components/match/MatchResultButton"
+import { BottomSheet } from "@/components/ui/BottomSheet"
 import {
   MatchActionsContent,
   MatchActionsTrigger,
@@ -39,7 +41,7 @@ import { useMvp } from "@/context/MvpProvider"
 import { useCurrentLeagueData } from "@/hooks/useCurrentLeagueData"
 import { useMatchLeagueContext } from "@/hooks/useMatchLeagueContext"
 import { useI18n } from "@/i18n/I18nProvider"
-import { getRoundMvpPlayerIds } from "@/lib/mvp"
+import { getMatchVotingProgress, getPlayerMatchVote, getRoundMvpPlayerIds } from "@/lib/mvp"
 import { getRankingDisplayPosition } from "@/lib/rankingOrder"
 import {
   findLeagueLocationByScheduleLocation,
@@ -86,6 +88,8 @@ export default function MatchDetailPage() {
   const [isUpdatingResultLock, setIsUpdatingResultLock] = useState(false)
   const [clearResultError, setClearResultError] = useState<string | null>(null)
   const [matchActionsMenuOpen, setMatchActionsMenuOpen] = useState(false)
+  const [resultSheet, setResultSheet] = useState<"register" | "manage" | "vote" | null>(null)
+  const [courtOpen, setCourtOpen] = useState(() => searchParams.get("focus") === "booking")
   const [openMatchActionPanel, setOpenMatchActionPanel] =
     useState<MatchActionPanel>(null)
 
@@ -379,8 +383,17 @@ export default function MatchDetailPage() {
     !isExceptionalResolution &&
     match.rankingCounts !== false
 
-  const prioritizeResult = match.status === "finished" || getMatchDisplayStatus(match) === "result_pending"
-  const resultSection = (isMatchParticipant || isAdmin) && (canEnterResult || shouldShowResultWorkflow) ? <section data-tour="match-result" className="space-y-3" aria-label={tx("Resultado del partido")}>
+  // The result, its confirmation and the MVP vote live in bottom sheets; a big button under the scoreboard and the ⋯ menu open them.
+  const manualMvp = roundSettings.mvpSystem !== "none" && roundSettings.mvpSystem !== "automatic" && roundSettings.mvpSystem !== "automatic_advanced"
+  const canVoteMvp = shouldShowResultWorkflow && canMutateSeason && manualMvp && isMatchParticipant && !getMatchVotingProgress({ votes, match }).complete
+  const mvpPending = canVoteMvp && !getPlayerMatchVote({ votes, matchId: match.id, voterPlayerId: currentUserId })
+  const confirmationState = getMatchResultConfirmationState({ matchId: match.id, participantIds: [...match.teamA, ...match.teamB], reporterPlayerId: match.resultReportedByPlayerId, resultRecordedAt: match.resultRecordedAt, resultLocked: match.resultLocked, confirmations: resultConfirmations, mode: roundSettings.resultConfirmationMode })
+  const confirmationPending = shouldShowResultWorkflow && canMutateSeason && confirmationsEnabled && isMatchParticipant && match.resultReportedByPlayerId !== currentUserId && confirmationState.state === "pending" && !currentResultConfirmation
+  const hasCourtEntry = (match.status === "scheduled" || match.courtBooking.isReserved) && canViewCourtBooking
+  const courtPending = match.courtBooking.transfers.some((transfer) => !transfer.isPaid && (transfer.fromPlayerId === currentUserId || transfer.toPlayerId === currentUserId))
+  const showResultManagement = (isMatchParticipant || isAdmin) && shouldShowResultWorkflow
+  const canOpenResultManagement = showResultManagement && (canEditResult || mutableAdmin)
+  const resultManagement = showResultManagement ? <section data-tour="match-result" className="space-y-3" aria-label={tx("Resultado del partido")}>
       {shouldShowResultWorkflow && canMutateSeason ? (
         <MatchResultConfirmationCard
           matchId={match.id}
@@ -392,19 +405,6 @@ export default function MatchDetailPage() {
           mode={roundSettings.resultConfirmationMode}
           confirmations={resultConfirmations}
           onSetStatus={setMatchResultConfirmation}
-        />
-      ) : null}
-
-      {canEnterResult ? (
-        <MatchResultForm
-          matchId={match.id}
-          mode="create"
-          highlighted={getMatchDisplayStatus(match) === "in_progress"}
-          initiallyExpanded={prioritizeResult}
-          requiresThreeSets={roundSettings.requiresThreeSets}
-          reportedByPlayerId={editorReporterPlayerId}
-          teamAPlayers={match.teamA.map(id => getPlayerDisplayName(id, players))}
-          teamBPlayers={match.teamB.map(id => getPlayerDisplayName(id, players))}
         />
       ) : null}
 
@@ -484,6 +484,7 @@ export default function MatchDetailPage() {
           onSaved={async () => {
             await clearVotesForMatch(match.id)
             setIsEditingResult(false)
+            setResultSheet(null)
           }}
         />
       ) : null}
@@ -534,6 +535,12 @@ export default function MatchDetailPage() {
           canReportIncident={canReportIncident}
           canManageSubstitutions={canManageSubstitutions}
           chatHref={isMatchParticipant ? `/match/${match.id}/chat` : null}
+          pending={confirmationPending}
+          extraItems={[
+            ...(canOpenResultManagement ? [{ key: "result", icon: "✏️", label: tx("Editar resultado"), onSelect: () => { setIsEditingResult(canEditResult); setResultSheet("manage") } }] : []),
+            ...(canVoteMvp ? [{ key: "mvp", icon: "★", label: tx("Votar MVP"), badge: mvpPending, onSelect: () => setResultSheet("vote") }] : []),
+            ...(hasCourtEntry ? [{ key: "court", icon: "💶", label: tx("Pista y pagos"), badge: courtPending, onSelect: () => setCourtOpen(true) }] : []),
+          ]}
           menuOpen={matchActionsMenuOpen}
           onMenuOpenChange={setMatchActionsMenuOpen}
           onSelectPanel={(panel) => {
@@ -555,6 +562,15 @@ export default function MatchDetailPage() {
             </AppCard>
           ) : null}
         </>
+      }
+      resultAction={
+        isMatchParticipant || isAdmin
+          ? canEnterResult
+            ? <MatchResultButton tour="match-result-button" label={tx("Registrar resultado")} onClick={() => setResultSheet("register")} />
+            : confirmationPending
+              ? <MatchResultButton tour="match-result-button" label={tx("Confirmar resultado")} onClick={() => { setIsEditingResult(false); setResultSheet("manage") }} />
+              : null
+          : null
       }
       pairing={{
         showPositionHelp: match.status !== "finished",
@@ -590,9 +606,49 @@ export default function MatchDetailPage() {
           players={players}
           matches={matches}
           mvpSystem={roundSettings.mvpSystem}
-          resultActions={prioritizeResult ? resultSection : null}
         />
-      ) : prioritizeResult ? resultSection : null}
+      ) : null}
+
+      {resultSheet === "register" && canEnterResult ? (
+        <BottomSheet title={tx("Registrar resultado")} onClose={() => setResultSheet(null)} heightClass="h-[88dvh]" dataAttribute="data-result-sheet">
+          <MatchResultForm
+            matchId={match.id}
+            mode="create"
+            highlighted={getMatchDisplayStatus(match) === "in_progress"}
+            requiresThreeSets={roundSettings.requiresThreeSets}
+            reportedByPlayerId={editorReporterPlayerId}
+            teamAPlayers={match.teamA.map(id => getPlayerDisplayName(id, players))}
+            teamBPlayers={match.teamB.map(id => getPlayerDisplayName(id, players))}
+            onSaved={() => setResultSheet(null)}
+          />
+        </BottomSheet>
+      ) : null}
+      {resultSheet === "manage" && resultManagement ? (
+        <BottomSheet title={tx(isEditingResult ? "Editar resultado" : confirmationPending ? "Confirmar resultado" : "Resultado del partido")} onClose={() => { setResultSheet(null); setIsEditingResult(false) }} heightClass="h-[88dvh]" dataAttribute="data-result-sheet">
+          {resultManagement}
+        </BottomSheet>
+      ) : null}
+      {resultSheet === "vote" && canVoteMvp ? (
+        <BottomSheet title={tx("Votar MVP")} onClose={() => setResultSheet(null)} heightClass="h-[70dvh]" dataAttribute="data-mvp-sheet">
+          <MvpVotingCard match={match} currentUserId={currentUserId} players={players} matches={matches} mvpSystem={roundSettings.mvpSystem} part="vote" />
+        </BottomSheet>
+      ) : null}
+      {courtOpen && hasCourtEntry ? (
+        <CourtBookingSheet
+          key={`${match.id}:${match.courtBooking.isReserved}`}
+          onClose={() => setCourtOpen(false)}
+          matchId={match.id}
+          teamA={match.teamA}
+          teamB={match.teamB}
+          players={players}
+          currentUserId={currentUserId}
+          canManage={canManageMatch}
+          canManageAllPayments={mutableAdmin}
+          booking={match.courtBooking}
+          ballPurchasesDisabled={roundSettings.organizationBallsAssigned}
+          shouldFocusBooking={shouldFocusBooking}
+        />
+      ) : null}
 
       {hasRoundWindow ? (
         <AppCard>
@@ -684,25 +740,6 @@ export default function MatchDetailPage() {
           <p className="mt-1 text-xs font-semibold text-amber-900">{tx("La organización asigna un bote nuevo para este partido.")}</p>
         </AppCard>
       ) : null}
-
-      {(match.status === "scheduled" || match.courtBooking.isReserved) &&
-      canViewCourtBooking ? (
-        <div data-tour="match-court-booking"><CourtBookingSheetEntry
-          key={`${match.id}:${match.courtBooking.isReserved}`}
-          matchId={match.id}
-          teamA={match.teamA}
-          teamB={match.teamB}
-          players={players}
-          currentUserId={currentUserId}
-          canManage={canManageMatch}
-          canManageAllPayments={mutableAdmin}
-          booking={match.courtBooking}
-          ballPurchasesDisabled={roundSettings.organizationBallsAssigned}
-          shouldFocusBooking={shouldFocusBooking}
-        /></div>
-      ) : null}
-
-      {!prioritizeResult ? resultSection : null}
 
       {match.status === "postponed" && !canEnterResult ? (
         <AppCard>

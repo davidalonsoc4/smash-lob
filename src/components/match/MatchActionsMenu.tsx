@@ -11,7 +11,7 @@ import { useI18n } from "@/i18n/I18nProvider"
 
 export type MatchActionPanel = "incident" | "substitution" | null
 type MatchActionBaseProps = { match: MatchData; players: PlayerProfile[]; isAdmin: boolean; canReportIncident: boolean; canManageSubstitutions: boolean }
-type MatchActionsTriggerProps = MatchActionBaseProps & { chatHref?: string | null; menuOpen: boolean; onMenuOpenChange: (open: boolean) => void; onSelectPanel: (panel: Exclude<MatchActionPanel, null>) => void }
+type MatchActionsTriggerProps = MatchActionBaseProps & { /** Entries of the screen placed before the league ones. */ extraItems?: ActionsMenuItem[]; /** Dot on the button even when no entry carries its own. */ pending?: boolean; chatHref?: string | null; menuOpen: boolean; onMenuOpenChange: (open: boolean) => void; onSelectPanel: (panel: Exclude<MatchActionPanel, null>) => void }
 type MatchActionsContentProps = MatchActionBaseProps & { openPanel: MatchActionPanel; onOpenPanelChange: (panel: MatchActionPanel) => void }
 
 const playerName = (id: string, players: PlayerProfile[], fallback: string) => players.find((player) => player.id === id)?.displayName ?? fallback
@@ -25,10 +25,10 @@ function availability({ match, isAdmin, canReportIncident, canManageSubstitution
 export type ActionsMenuItem = { key: string; icon: string; label: string; onSelect: () => void; /** Something is waiting for the person in this action. */ badge?: boolean }
 
 // Floating chat link plus the three-dots menu; shared by league matches and friendlies.
-export function ActionsMenuShell({ chatHref, items, menuOpen, onMenuOpenChange }: { chatHref?: string | null; items: ActionsMenuItem[]; menuOpen: boolean; onMenuOpenChange: (open: boolean) => void }) {
+export function ActionsMenuShell({ chatHref, items, menuOpen, onMenuOpenChange, pending: forcedPending = false }: { chatHref?: string | null; items: ActionsMenuItem[]; menuOpen: boolean; onMenuOpenChange: (open: boolean) => void; pending?: boolean }) {
   const { tx } = useI18n()
   if (items.length === 0 && !chatHref) return null
-  const pending = items.some((item) => item.badge)
+  const pending = forcedPending || items.some((item) => item.badge)
   return (
     <div className="app-match-actions fixed z-40 flex flex-col items-end gap-2" style={{ right: "max(14px, calc((100vw - var(--app-shell-width, 448px)) / 2 + 14px))", bottom: "calc(84px + env(safe-area-inset-bottom, 0px))" }}>
       {items.length > 0 ? <div data-tour="match-actions-menu" className="relative">
@@ -45,13 +45,13 @@ export function ActionsMenuShell({ chatHref, items, menuOpen, onMenuOpenChange }
   )
 }
 
-export function MatchActionsTrigger({ match, isAdmin, canReportIncident, canManageSubstitutions, chatHref, menuOpen, onMenuOpenChange, onSelectPanel }: MatchActionsTriggerProps) {
+export function MatchActionsTrigger({ match, isAdmin, canReportIncident, canManageSubstitutions, chatHref, menuOpen, onMenuOpenChange, onSelectPanel, extraItems = [], pending }: MatchActionsTriggerProps) {
   const { tx } = useI18n()
   const { canOpenIncident, canOpenSubstitution } = availability({ match, isAdmin, canReportIncident, canManageSubstitutions })
-  const items: ActionsMenuItem[] = []
+  const items: ActionsMenuItem[] = [...extraItems]
   if (canOpenIncident) items.push({ key: "incident", icon: "⚠", label: tx(match.incidentStatus ? "Ver o gestionar incidencia" : "Comunicar incidencia"), onSelect: () => onSelectPanel("incident") })
   if (canOpenSubstitution) items.push({ key: "substitution", icon: "↔", label: tx("Gestionar suplente"), onSelect: () => onSelectPanel("substitution") })
-  return <ActionsMenuShell chatHref={chatHref} items={items} menuOpen={menuOpen} onMenuOpenChange={onMenuOpenChange} />
+  return <ActionsMenuShell chatHref={chatHref} items={items} menuOpen={menuOpen} onMenuOpenChange={onMenuOpenChange} pending={pending} />
 }
 
 export function MatchActionsContent({ match, players, isAdmin, canReportIncident, canManageSubstitutions, openPanel, onOpenPanelChange }: MatchActionsContentProps) {

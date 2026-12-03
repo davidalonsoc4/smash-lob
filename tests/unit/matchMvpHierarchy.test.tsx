@@ -11,7 +11,7 @@ vi.mock("@/i18n/I18nProvider", () => ({ useI18n: () => ({ tx: (s: string) => s, 
 vi.mock("@/context/MvpProvider", () => ({ useMvp: () => ({ votes: [], voteForMatchMvp: vote }) }))
 const match: MvpMatch = { id: "match", leagueId: "league", seasonId: "season", round: 1, status: "finished", teamA: ["a", "b"], teamB: ["c", "d"], sets: [{ a: 6, b: 2 }], pointsA: 1, pointsB: 0 }
 const players = ["a", "b", "c", "d"].map(id => ({ id, displayName: `Jugador ${id}`, avatarInitials: id }))
-const props = { match, matches: [match], currentUserId: "a", players, resultActions: <button>Confirmar resultado</button> }
+const props = { match, matches: [match], currentUserId: "a", players }
 afterEach(() => { cleanup(); vote.mockClear() })
 
 describe("MVP recognition and result actions", () => {
@@ -27,33 +27,30 @@ describe("MVP recognition and result actions", () => {
     fireEvent.keyDown(trigger, { key: "Escape" })
     expect(screen.queryByRole("tooltip")).toBeNull()
   })
-  it("keeps resolved round recognition before result management without a voting panel", () => {
+  it("shows the resolved round recognition without a voting panel or result buttons", () => {
     const { container } = render(<MvpVotingCard {...props} mvpSystem="automatic" />)
     const recognition = container.querySelector("[data-mvp-recognition]")!
     expect(recognition.textContent).toContain("MVP de la jornada")
     expect(recognition.textContent).toContain("Jugador a")
-    expect(recognition.compareDocumentPosition(screen.getByText("Confirmar resultado")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(container.querySelectorAll("button")).toHaveLength(1)
+    expect(container.querySelectorAll("button")).toHaveLength(0)
   })
-  it("shows pending automatic recognition as information, retaining result actions", () => {
+  it("shows pending automatic recognition as information", () => {
     const pending = { ...match, id: "pending", status: "scheduling", sets: [], pointsA: null, pointsB: null }
     const { container } = render(<MvpVotingCard {...props} matches={[match, pending]} mvpSystem="automatic_advanced" />)
     expect(container.querySelector("[data-mvp-recognition]")).toBeNull()
     expect(container.querySelector("[data-mvp-pending]")?.textContent).toContain("Se calculará al completar la jornada")
-    expect(screen.getByText("Confirmar resultado")).toBeTruthy()
   })
-  it("keeps pending voting after result confirmation and sends the selected player's vote once", async () => {
-    render(<MvpVotingCard {...props} mvpSystem="voting" />)
-    const candidate = screen.getByRole("button", { name: "Jugador b" })
-    expect(screen.getByText("Confirmar resultado").compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    fireEvent.click(candidate)
+  it("keeps the voting card out of the summary and sends the selected player's vote once from the sheet", async () => {
+    const { rerender } = render(<MvpVotingCard {...props} mvpSystem="voting" />)
+    expect(screen.queryByRole("button", { name: "Jugador b" })).toBeNull()
+    rerender(<MvpVotingCard {...props} mvpSystem="voting" part="vote" />)
+    fireEvent.click(screen.getByRole("button", { name: "Jugador b" }))
     await waitFor(() => expect(vote).toHaveBeenCalledTimes(1))
     expect(vote).toHaveBeenCalledWith(expect.objectContaining({ selectedPlayerId: "b", voterPlayerId: "a", matchId: "match" }))
     expect(screen.queryByRole("button", { name: "Jugador a" })).toBeNull()
   })
-  it("retains result actions when MVP is disabled", () => {
+  it("renders nothing when MVP is disabled", () => {
     const { container } = render(<MvpVotingCard {...props} mvpSystem="none" />)
-    expect(screen.getByText("Confirmar resultado")).toBeTruthy()
-    expect(container.querySelector("[data-mvp-recognition]")).toBeNull()
+    expect(container.textContent).toBe("")
   })
 })

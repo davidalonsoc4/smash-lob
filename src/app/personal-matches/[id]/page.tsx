@@ -12,6 +12,7 @@ import type { CoinToss } from "@/lib/matchCoinToss"
 import { MatchDetailView } from "@/components/match/MatchDetailView"
 import { ActionsMenuShell, type ActionsMenuItem } from "@/components/match/MatchActionsMenu"
 import { BottomSheet } from "@/components/ui/BottomSheet"
+import { MatchResultButton } from "@/components/match/MatchResultButton"
 import { PersonalMatchPlayersSheet } from "@/components/personal/PersonalMatchPlayersSheet"
 import { externalParticipantsOf, PersonalMatchInviteSheet } from "@/components/personal/PersonalMatchInviteSheet"
 import { PersonalMatchCourtBookingPanel } from "@/components/personal/PersonalMatchCourtBookingPanel"
@@ -43,7 +44,7 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
   )
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(false)
-  const [editingResult, setEditingResult] = useState(false)
+  const [resultOpen, setResultOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [playersOpen, setPlayersOpen] = useState(false)
   const [courtOpen, setCourtOpen] = useState(false)
@@ -151,6 +152,7 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
   const menuItems: ActionsMenuItem[] = []
   if (item.canManage && item.status === "scheduled") menuItems.push({ key: "players", icon: "👥", label: tx("Gestionar jugadores"), onSelect: () => setPlayersOpen(true) })
   if (item.canManage && externalParticipantsOf(item).length > 0) menuItems.push({ key: "invite", icon: "🔗", label: tx("Invitar a quien no tiene cuenta"), onSelect: () => setInviteOpen(true) })
+  if (item.status === "finished" && item.canManage) menuItems.push({ key: "result", icon: "✏️", label: tx("Editar resultado"), onSelect: () => setResultOpen(true) })
   if (hasCourtPanel) menuItems.push({ key: "court", icon: "💶", label: tx("Pista y pagos"), badge: courtPending, onSelect: () => setCourtOpen(true) })
 
   return (
@@ -171,6 +173,7 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
           onMenuOpenChange={setMenuOpen}
         />
       }
+      resultAction={item.status === "scheduled" && item.canManage ? <MatchResultButton tour="friendly-result" label={tx("Registrar resultado")} onClick={() => setResultOpen(true)} /> : null}
       pairing={{
         teamA: scoreboard.teamA,
         teamB: scoreboard.teamB,
@@ -193,39 +196,18 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
       {inviteOpen ? <PersonalMatchInviteSheet match={item} onClose={() => setInviteOpen(false)} /> : null}
       {courtOpen ? <BottomSheet title={tx("Pista y pagos")} hint={tx("Indica quién pagó pista y bolas. La app calcula las transferencias.")} onClose={() => setCourtOpen(false)} heightClass="h-[88dvh]" dataAttribute="data-court-sheet"><PersonalMatchCourtBookingPanel match={item} onUpdated={updateItem} /></BottomSheet> : null}
 
-      {item.status === "scheduled" && item.canManage ? (
-        <div data-tour="friendly-result"><PersonalMatchResultForm
-          match={item}
-          mode="create"
-          onSaved={(nextItem) => {
-            updateItem(nextItem)
-            setEditingResult(false)
-          }}
-        /></div>
-      ) : null}
-
-      {item.status === "finished" && item.canManage && !editingResult ? (
-        <AppCard>
-          <p className="font-black">{tx("Resultado registrado")}</p>
-          <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">{tx("Puedes corregir los sets si detectas algún error en el amistoso.")}</p>
-          <button
-            type="button"
-            onClick={() => setEditingResult(true)}
-            className="flex mt-3 w-full rounded-xl bg-neutral-100 px-3 py-2 text-sm font-black text-neutral-800 items-center justify-center text-center"
-          >{tx("Editar resultado")}</button>
-        </AppCard>
-      ) : null}
-
-      {item.status === "finished" && item.canManage && editingResult ? (
-        <PersonalMatchResultForm
-          match={item}
-          mode="edit"
-          onCancel={() => setEditingResult(false)}
-          onSaved={(nextItem) => {
-            updateItem(nextItem)
-            setEditingResult(false)
-          }}
-        />
+      {resultOpen && item.canManage && (item.status === "scheduled" || item.status === "finished") ? (
+        <BottomSheet title={tx(item.status === "finished" ? "Editar resultado" : "Registrar resultado")} hint={item.status === "finished" ? tx("Puedes corregir los sets si detectas algún error en el amistoso.") : undefined} onClose={() => setResultOpen(false)} heightClass="h-[88dvh]" dataAttribute="data-result-sheet">
+          <PersonalMatchResultForm
+            match={item}
+            mode={item.status === "finished" ? "edit" : "create"}
+            onCancel={() => setResultOpen(false)}
+            onSaved={(nextItem) => {
+              updateItem(nextItem)
+              setResultOpen(false)
+            }}
+          />
+        </BottomSheet>
       ) : null}
 
       <AppCard data-tour="friendly-personal-note" className="border-blue-100 bg-blue-50 p-3">

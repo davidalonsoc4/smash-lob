@@ -20,6 +20,8 @@ type MatchDetailViewProps = {
   headerActions?: ReactNode
   beforePairing?: ReactNode
   pairing: ComponentProps<typeof MatchDetailPairingPanel>
+  /** Big button right under the scoreboard (register or confirm the result). */
+  resultAction?: ReactNode
   children?: ReactNode
 }
 
@@ -39,6 +41,7 @@ export function MatchDetailView({
   headerActions,
   beforePairing,
   pairing,
+  resultAction,
   children,
 }: MatchDetailViewProps) {
   const showPositionHelp = pairing.showPositionHelp && !pairing.sets?.length && (pairing.pointsA == null || pairing.pointsB == null)
@@ -83,6 +86,8 @@ export function MatchDetailView({
       {beforePairing}
 
       <div data-tour="match-pairing"><MatchDetailPairingPanel {...pairing} /></div>
+
+      {resultAction}
 
       {children}
     </div>
