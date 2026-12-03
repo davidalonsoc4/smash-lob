@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.21 — Mis partidos: sección «En juego» (03/12/2026)
+Solo PRE.
+- **Mis partidos** muestra encima de «Próximos partidos» una sección «En juego» con los partidos propios (de liga y amistosos) que están en sus dos horas de juego: programados, ya empezados y sin resultado. Antes un partido de liga en juego no aparecía en ninguna sección, y un amistoso pasaba al historial en el mismo minuto de empezar.
+- El historial de amistosos programados solo recoge los que empezaron hace más de dos horas (los de dentro de la ventana están en «En juego»).
+- Los partidos de liga pasados sin resultado siguen sin listarse (no se han tocado).
+- Sin migraciones.
+
 ## v1.23.0-pre.20 — Gestionar programación en el menú ⋯ (03/12/2026)
 Solo PRE. Solo liga (el amistoso conserva su panel).
 - **Menú ⋯ → «Gestionar programación»** (con programación, partido no aplazado y mismos permisos que el panel): abre una hoja con la programación como en el detalle (fecha, lugar, cómo llegar) y debajo Editar, Aplazar fuera de fecha y Quitar programación (esta última solo administradores y sin incidencia abierta). Editar abre el formulario en la misma hoja; aplazar y quitar piden confirmación y cierran la hoja.
