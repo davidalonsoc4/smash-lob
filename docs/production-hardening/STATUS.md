@@ -4106,6 +4106,18 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.23 — Sorteo del saque tras el tiempo de juego (03/12/2026)
+Solo PRE.
+- Pasadas las dos horas de juego sin que se haya tirado la moneda, el panel «Sorteo del saque» deja de mostrarse en el detalle (liga y amistoso).
+- Si ya se tiró (partido pendiente de resultado o terminado), el texto va en pasado: «empezaron sacando», «restaron»…
+- Sin migraciones.
+
+## v1.23.0-pre.22 — Mis partidos: pendientes de resultado y carrusel de 4 (03/12/2026)
+Solo PRE.
+- **Mis partidos**: nueva sección «Pendiente de resultado» (entre «En juego» y «Próximos partidos») con los partidos propios, de liga y amistosos, que ya terminaron su tiempo de juego sin resultado, durante siete días. Antes un partido de liga sin resultado no aparecía en ninguna sección.
+- **Home**: el carrusel puede tener cuatro tarjetas (pendiente de resultado, en juego, próximo, último).
+- Sin migraciones.
+
 ## v1.23.0-pre.21 — Mis partidos: sección «En juego» (03/12/2026)
 Solo PRE.
 - **Mis partidos** muestra encima de «Próximos partidos» una sección «En juego» con los partidos propios (de liga y amistosos) que están en sus dos horas de juego: programados, ya empezados y sin resultado. Antes un partido de liga en juego no aparecía en ninguna sección, y un amistoso pasaba al historial en el mismo minuto de empezar.

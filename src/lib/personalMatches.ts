@@ -50,7 +50,7 @@ export type PersonalMatchesDashboardPayload = {
   hasMore: boolean
   nextOffset: number | null
   upcoming: PersonalMatchItem[]
-  live?: PersonalMatchItem[] // being played now, league and friendly
+  live?: PersonalMatchItem[]; pending?: PersonalMatchItem[] // in play / ended without a result
 }
 
 export type PersonalMatchPerson = {

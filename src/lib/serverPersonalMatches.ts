@@ -26,6 +26,7 @@ import { deduplicatePersonalMatchPeople } from "@/lib/personalMatchPeople"
 import { loadFavoriteIds, loadFriendIds, loadPeople } from "@/lib/serverFriends"
 import { canManagePersonalMatch } from "@/lib/personalMatchPermissions"
 import { MATCH_IN_PROGRESS_WINDOW_MS } from "@/lib/matchLifecycle"
+const PENDING_RESULT_WINDOW_MS = 7 * 24 * 3_600_000
 import {
   normalizeDominantHand,
   normalizePreferredPlayerSide,
@@ -943,16 +944,14 @@ async function loadLeagueRows(
 
 async function loadScheduledFriendlyIndex(
   actor: AuthenticatedAppUser,
-  period: "past" | "future" | "live",
+  period: "past" | "future" | [from: number, to: number],
 ) {
   const participantsResult = await actor.supabase
     .from("personal_match_participants")
     .select("match_id")
     .eq("user_id", actor.user.id)
 
-  if (participantsResult.error) {
-    throw new Error("personal_matches_schedule_index_failed")
-  }
+  if (participantsResult.error) throw new Error("personal_matches_schedule_index_failed")
 
   const matchIds = uniqueStrings(
     (participantsResult.data ?? []).map((row) => row.match_id),
@@ -960,7 +959,6 @@ async function loadScheduledFriendlyIndex(
   if (matchIds.length === 0) return [] as HistoryIndexRow[]
 
   const now = new Date().toISOString()
-  const liveFrom = new Date(Date.now() - MATCH_IN_PROGRESS_WINDOW_MS).toISOString()
   let matchesQuery = actor.supabase
     .from("personal_matches")
     .select("id,played_at,status")
@@ -969,14 +967,12 @@ async function loadScheduledFriendlyIndex(
 
   matchesQuery = period === "future"
     ? matchesQuery.gte("played_at", now).order("played_at", { ascending: true })
-    : period === "live"
-      ? matchesQuery.gte("played_at", liveFrom).lt("played_at", now).order("played_at", { ascending: true })
-      : matchesQuery.lt("played_at", liveFrom).order("played_at", { ascending: false })
+    : Array.isArray(period)
+      ? matchesQuery.gte("played_at", new Date(period[0]).toISOString()).lt("played_at", new Date(period[1]).toISOString()).order("played_at", { ascending: true })
+      : matchesQuery.lt("played_at", new Date(Date.now() - PENDING_RESULT_WINDOW_MS).toISOString()).order("played_at", { ascending: false })
 
   const matchesResult = await matchesQuery
-  if (matchesResult.error) {
-    throw new Error("personal_matches_schedule_index_failed")
-  }
+  if (matchesResult.error) throw new Error("personal_matches_schedule_index_failed")
 
   return (matchesResult.data ?? []).flatMap((row) =>
     typeof row.id === "string" && typeof row.played_at === "string"
@@ -985,14 +981,14 @@ async function loadScheduledFriendlyIndex(
   )
 }
 
-// Matches being played right now (the two hours after their start): friendlies and league matches of the person.
-async function loadLiveIndex(actor: AuthenticatedAppUser, memberships: LeagueMembershipRow[]) {
+// Friendlies and league matches of the person that started inside the window: in play (the two hours after the start) or waiting for a result.
+async function loadWindowIndex(actor: AuthenticatedAppUser, memberships: LeagueMembershipRow[], window: [from: number, to: number]) {
   const playerIds = new Set(memberships.flatMap((membership) => (membership.player_id ? [membership.player_id] : [])))
-  const friendly = await loadScheduledFriendlyIndex(actor, "live")
+  const friendly = await loadScheduledFriendlyIndex(actor, window)
   if (playerIds.size === 0) return friendly
-  const now = Date.now(), iso = (time: number) => new Date(time).toISOString()
-  const result = await actor.supabase.from("matches").select("id,team_a,team_b,scheduled_at").in("league_id", uniqueStrings(memberships.map((membership) => membership.league_id))).eq("status", "scheduled").is("result_recorded_at", null).gte("scheduled_at", iso(now - MATCH_IN_PROGRESS_WINDOW_MS)).lt("scheduled_at", iso(now))
-  if (result.error) throw new Error("personal_matches_live_index_failed")
+  const iso = (time: number) => new Date(time).toISOString()
+  const result = await actor.supabase.from("matches").select("id,team_a,team_b,scheduled_at").in("league_id", uniqueStrings(memberships.map((membership) => membership.league_id))).eq("status", "scheduled").is("result_recorded_at", null).gte("scheduled_at", iso(window[0])).lt("scheduled_at", iso(window[1]))
+  if (result.error) throw new Error("personal_matches_window_index_failed")
   const league = (result.data ?? []).filter((row) => [...(row.team_a ?? []), ...(row.team_b ?? [])].some((id: string) => playerIds.has(id))).map((row) => ({ source: "league", match_id: row.id as string, event_at: row.scheduled_at as string }))
   return [...league, ...friendly].sort((a, b) => Date.parse(a.event_at ?? "") - Date.parse(b.event_at ?? ""))
 }
@@ -1062,10 +1058,11 @@ export async function loadPersonalMatchesDashboard(
     loadLeagueMemberships(actor),
     options.includeUpcoming ? loadUpcomingIndex(actor) : Promise.resolve([]),
   ])
-  const liveRows = options.includeUpcoming ? await loadLiveIndex(actor, memberships) : []
+  const now = Date.now(), liveFrom = now - MATCH_IN_PROGRESS_WINDOW_MS // ended without a result: own section for a week
+  const [liveRows, pendingRows] = options.includeUpcoming ? await Promise.all([loadWindowIndex(actor, memberships, [liveFrom, now]), loadWindowIndex(actor, memberships, [now - PENDING_RESULT_WINDOW_MS, liveFrom])]) : [[], []]
   const pageRows = indexRows.slice(0, safeLimit)
   const hasMore = indexRows.length > safeLimit
-  const idsOf = (source: string) => [...pageRows, ...liveRows].filter((row) => row.source === source).map((row) => row.match_id)
+  const idsOf = (source: string) => [...pageRows, ...liveRows, ...pendingRows].filter((row) => row.source === source).map((row) => row.match_id)
   const upcomingFriendlyIds = upcomingRows.filter((row) => row.source === "friendly").map((row) => row.match_id)
   const [friendlyItems, leagueItems, upcomingFriendlyItems] = await Promise.all([
     loadPersonalRows(actor, idsOf("friendly"), { includeAvatars: options.includeAvatars }),
@@ -1082,6 +1079,7 @@ export async function loadPersonalMatchesDashboard(
     nextOffset: hasMore ? safeOffset + safeLimit : null,
     upcoming: upcomingFriendlyItems,
     live: pick(liveRows),
+    pending: pick(pendingRows),
   }
 }
 

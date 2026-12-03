@@ -4,6 +4,7 @@ import { createPortal } from "react-dom"
 import { AppCard } from "@/components/ui/AppCard"
 import { useI18n } from "@/i18n/I18nProvider"
 import { getIntlLocale } from "@/i18n/localeFormatting"
+import { MATCH_IN_PROGRESS_WINDOW_MS } from "@/lib/matchLifecycle"; import { parseMatchScheduleDate } from "@/lib/matchScheduleTime"
 import type { CoinScene, ScreenCircle } from "@/lib/coin3d"
 import { prepareCoin, takeCoin } from "@/lib/coinPrepared"
 import {
@@ -575,7 +576,8 @@ export function MatchCoinTossPanel({ kind, matchId, knownToss, scheduledAt, team
   }, [])
 
   const tossWindow = getCoinTossWindow({ scheduledAt, now, requireTime: kind === "league", enforce: isCoinTossTimeWindowEnforced() })
-  const canStart = canToss && matchOpen && tossWindow.state === "open"
+  const ended = (parseMatchScheduleDate(scheduledAt)?.getTime() ?? Infinity) + MATCH_IN_PROGRESS_WINDOW_MS <= now, past = ended || !matchOpen // no toss after the playing time; the choice is told in the past
+  const canStart = canToss && matchOpen && !ended && tossWindow.state === "open"
   // While the coin may be tossed (or something is left to choose) the 3D coin is made ahead of time, so pressing it opens at once.
   const shouldPrepare = canStart && (!toss || Boolean(pendingCoinTossStep(toss)))
   const dialogOpen = Boolean(dialog)
@@ -597,9 +599,9 @@ export function MatchCoinTossPanel({ kind, matchId, knownToss, scheduledAt, team
 
   // Until the server answers, the card is there already (with its lines still empty) when it is going to be shown for this person, so
   // it does not pop in later and push the rest of the screen down.
-  const loading = !visible && !unavailable && canToss && matchOpen && (tossWindow.state === "open" || tossWindow.state === "early")
+  const loading = !visible && !unavailable && canToss && matchOpen && !ended && (tossWindow.state === "open" || tossWindow.state === "early")
   if (!visible && !loading) return null
-  if (!loading && !toss && !canStart && !(canToss && matchOpen && tossWindow.state === "early")) return null
+  if (!loading && !toss && !canStart && !(canToss && matchOpen && !ended && tossWindow.state === "early")) return null
 
   const step = toss ? pendingCoinTossStep(toss) : null
   const opensAt = tossWindow.opensAt
@@ -612,10 +614,8 @@ export function MatchCoinTossPanel({ kind, matchId, knownToss, scheduledAt, team
   const winnerTeam = toss ? shortTeam(teamNames, toss.winnerTeam, and) : null
   const otherTeam = toss ? shortTeam(teamNames, otherCoinTossTeam(toss.winnerTeam), and) : null
   // Two lines always. Big: what the team that won the coin chose (the verb in the accent colour). Small: what is left for the other team.
-  const verb = (choice: "serve" | "return", plural: boolean) => tx(choice === "serve" ? (plural ? "sacan" : "saca") : plural ? "restan" : "resta")
-  let lead = ""
-  let accent = ""
-  let detail = ""
+  const verb = (choice: "serve" | "return", plural: boolean) => tx(choice === "serve" ? (plural ? (past ? "sacaron" : "sacan") : past ? "sacó" : "saca") : plural ? (past ? "restaron" : "restan") : past ? "restó" : "resta")
+  let lead = "", accent = "", detail = ""
   if (toss && winnerTeam && otherTeam) {
     if (!toss.winnerChoice) {
       lead = tx("Gana")
@@ -624,7 +624,7 @@ export function MatchCoinTossPanel({ kind, matchId, knownToss, scheduledAt, team
     } else {
       // The choice of the winner, and what is left for the other team.
       lead = winnerTeam.text
-      accent = tx(toss.winnerChoice === "serve" ? (winnerTeam.plural ? "empiezan sacando" : "empieza sacando") : winnerTeam.plural ? "empiezan restando" : "empieza restando")
+      accent = tx(toss.winnerChoice === "serve" ? (winnerTeam.plural ? (past ? "empezaron sacando" : "empiezan sacando") : past ? "empezó sacando" : "empieza sacando") : winnerTeam.plural ? (past ? "empezaron restando" : "empiezan restando") : past ? "empezó restando" : "empieza restando")
       detail = `${otherTeam.text} ${verb(toss.winnerChoice === "serve" ? "return" : "serve", otherTeam.plural)}`
     }
   }

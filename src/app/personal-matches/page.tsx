@@ -60,12 +60,12 @@ export default function PersonalMatchesPage() {
 
       <FloatingCreateButton href="/personal-matches/new" label={tx("Crear nuevo encuentro")} />
 
-      {!loading && dashboard.live?.length ? (
-        <section data-tour="personal-live" className="space-y-2">
-          <p className="px-1 type-caption font-black uppercase tracking-[0.2em] text-neutral-400">{tx("En juego")}</p>
-          {dashboard.live.map((match) => <PersonalMatchCard key={`live-${match.origin}-${match.id}`} match={match} compactBadges />)}
+      {([["live", tx("En juego")], ["pending", tx("Pendiente de resultado")]] as const).map(([key, title]) => !loading && dashboard[key]?.length ? (
+        <section key={key} data-tour={`personal-${key}`} className="space-y-2">
+          <p className="px-1 type-caption font-black uppercase tracking-[0.2em] text-neutral-400">{title}</p>
+          {dashboard[key].map((match) => <PersonalMatchCard key={`${key}-${match.origin}-${match.id}`} match={match} compactBadges />)}
         </section>
-      ) : null}
+      ) : null)}
 
       {!loading && dashboard.upcoming.length > 0 ? (
         <section data-tour="friendly-upcoming" className="space-y-2">

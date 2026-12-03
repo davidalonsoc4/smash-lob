@@ -75,7 +75,9 @@ export function selectAwaitingResult(items: PersonalMatchItem[], now: Date) {
 /** Keep the same privacy/date rules while exposing the activity cards: the match awaiting its result (if any), the next one and the last one. */
 export function selectCompetitionHighlights(items: PersonalMatchItem[], now: Date) {
   const awaiting = selectAwaitingResult(items, now)
-  const next = selectCompetitionHighlight(items.filter(item => item.status !== "finished"), now)
+  const open = items.filter(item => item.status !== "finished")
+  const first = selectCompetitionHighlight(open, now)
+  const next = first?.kind === "live" ? selectCompetitionHighlight(open.filter(item => item !== first.match), now) : first
   const last = selectCompetitionHighlight(items.filter(item => item.status === "finished"), now)
-  return [awaiting ? { kind: "awaiting" as const, match: awaiting } : null, next, last].filter((item): item is NonNullable<typeof item> => item !== null)
+  return [awaiting ? { kind: "awaiting" as const, match: awaiting } : null, first?.kind === "live" ? first : null, next?.kind === "live" ? null : next, last].filter((item): item is NonNullable<typeof item> => item !== null)
 }
