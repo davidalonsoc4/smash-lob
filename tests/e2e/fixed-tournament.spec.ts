@@ -92,7 +92,7 @@ for (const format of ["balanced_americana","dynamic_mexicano"] as const) for (co
         await card.locator('input[type="number"]').nth(1).fill("12")
         if(round===1){
           await card.getByRole("button",{name:"Guardar resultado",exact:true}).click()
-          await expect(card.getByRole("alert")).toBeVisible()
+          await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toBeVisible()
         }
         await card.locator('input[type="number"]').nth(0).fill("16")
         await card.getByRole("button",{name:"Guardar resultado",exact:true}).click()

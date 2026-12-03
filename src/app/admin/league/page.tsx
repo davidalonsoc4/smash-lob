@@ -16,6 +16,7 @@ import { showActionFeedback } from "@/lib/actionFeedback"
 import type { LeagueLocation } from "@/lib/leagueLocations"
 import { DEFAULT_LEAGUE_ACCENT, normalizeAccentColor } from "@/lib/visualStyle"
 import { extractLogoAccentPalette } from "@/lib/logoAccentPalette"
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 
 type LeagueIdentityFormProps = {
   leagueId: string
@@ -511,9 +512,7 @@ function DeleteLeagueCard({
         {isDeleting ? tx("Eliminando...") : tx("Eliminar liga definitivamente")}
       </button>
 
-      {error ? (
-        <p className="mt-3 text-xs font-semibold text-red-700">{tx(error)}</p>
-      ) : null}
+      <FeedbackToast when={error} message={error ? tx(error) : ""} />
     </AppCard>
   )
 }

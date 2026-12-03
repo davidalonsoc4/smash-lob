@@ -157,6 +157,10 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
   if (item.canManage && item.status === "scheduled" && item.scheduledAt) menuItems.push({ key: "schedule", icon: "📅", label: tx("Gestionar programación"), onSelect: () => setScheduleOpen(true) })
   if (hasCourtPanel) menuItems.push({ key: "court", icon: "💶", label: tx("Pista y pagos"), badge: courtPending, onSelect: () => setCourtOpen(true) })
 
+  // The handler runs on tap, never while rendering (it touches a ref).
+  // eslint-disable-next-line react-hooks/refs
+  if (item.canDelete) menuItems.push({ key: "delete", icon: "🗑️", label: deleting ? tx("Eliminando...") : tx("Eliminar partido"), danger: true, onSelect: () => void deleteMatch() })
+
   return (
     <MatchDetailView
       backHref="/personal-matches"
@@ -217,18 +221,6 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
         <p className="text-xs font-black text-blue-950">{tx("Partido personal")}</p>
         <p className="mt-1 type-caption font-semibold leading-4 text-blue-700">{tx("Este encuentro no pertenece a ninguna competición y no afecta a clasificación, estadísticas oficiales, récords ni MVP de tus ligas.")}</p>
       </AppCard>
-
-      {item.canDelete ? (
-        <button
-          data-tour="friendly-delete"
-          type="button"
-          disabled={deleting}
-          onClick={() => void deleteMatch()}
-          className="flex w-full rounded-xl bg-red-50 px-3 py-2.5 text-xs font-black text-red-700 disabled:opacity-50 items-center justify-center text-center"
-        >
-          {deleting ? "Eliminando..." : tx("Eliminar partido")}
-        </button>
-      ) : null}
 
       {error ? (
         <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{error}</p>

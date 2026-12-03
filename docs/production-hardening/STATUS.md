@@ -4106,6 +4106,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.28 — Eliminar partido en el menú ⋯, textos de las guías y avisos flotantes (03/12/2026)
+Solo PRE.
+- **Amistoso**: «Eliminar partido» sale de la pantalla y pasa a la última opción del menú ⋯ (en rojo, con la misma confirmación; solo quien puede borrarlo). El menú admite entradas marcadas como destructivas (`danger`).
+- **Guías** (es, en, eu): textos de Fecha y lugar, Pista y pagos, Resultado, MVP, Más acciones y Eliminar actualizados al menú ⋯ y a las hojas; el paso de eliminar del amistoso apunta al menú.
+- **Avisos flotantes**: el error de resultado de torneo y los errores de Sugerencias de la app, Liga, QA, Suplentes y Tutoriales del admin pasan al aviso flotante (`FeedbackToast`) en vez de línea en la pantalla.
+- Quitar la programación de un amistoso no existe: la fecha del amistoso es obligatoria en base de datos (`played_at not null`).
+- Sin migraciones.
+
 ## v1.23.0-pre.27 — Hoja «Gestionar programación» con el formulario abierto y menú ⋯ que no deja pasar el toque (03/12/2026)
 Solo PRE.
 - **Hoja «Gestionar programación»** (liga y amistoso, también desde «Completar programación»): ya no hay botón «Editar» ni «Cancelar». Se abre con el formulario desplegado y «Guardar cambios»; encima, el resumen de la programación más grande y con borde de acento (sin «Cómo llegar» ni «Calendario»); debajo, «Aplazar fuera de fecha» y «Quitar programación» cuando corresponden (en amistoso no hay ninguno de los dos).

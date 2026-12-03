@@ -139,7 +139,7 @@ test("traditional result corrections cannot change already played opponents",asy
     await card.getByRole("button",{name:"Registrar resultado",exact:true}).click()
     await card.locator('input[type="number"]').nth(0).fill("20")
     await card.locator('input[type="number"]').nth(1).fill("10")
-    if(match.id===first.id){await card.locator('input[type="number"]').nth(1).fill("20");await card.getByRole("button",{name:"Guardar resultado",exact:true}).click();await expect(card.getByRole("alert")).toHaveText(/necesita un ganador/);await card.locator('input[type="number"]').nth(1).fill("10")}
+    if(match.id===first.id){await card.locator('input[type="number"]').nth(1).fill("20");await card.getByRole("button",{name:"Guardar resultado",exact:true}).click();await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toHaveText(/necesita un ganador/);await card.locator('input[type="number"]').nth(1).fill("10")}
     await card.getByRole("button",{name:"Guardar resultado",exact:true}).click()
     await expect(card.getByText("20–10",{exact:true})).toBeVisible()
   }
@@ -147,7 +147,7 @@ test("traditional result corrections cannot change already played opponents",asy
   await card.getByRole("button",{name:"Corregir resultado",exact:true}).click()
   await card.locator('input[type="number"]').nth(0).fill("5")
   await card.getByRole("button",{name:"Guardar resultado",exact:true}).click()
-  await expect(card.getByRole("alert")).toHaveText(/alteraría los rivales/)
+  await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toHaveText(/alteraría los rivales/)
   expect(fixture.results().find(result=>result.matchId===first.id)?.scoreA).toBe(20)
 })
 

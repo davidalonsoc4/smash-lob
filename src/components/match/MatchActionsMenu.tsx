@@ -23,7 +23,7 @@ function availability({ match, isAdmin, canReportIncident, canManageSubstitution
   return { hasOpenIncident, canOpenIncident, canOpenSubstitution, hasMenuActions: canOpenIncident || canOpenSubstitution }
 }
 
-export type ActionsMenuItem = { key: string; icon: string; label: string; onSelect: () => void; /** Something is waiting for the person in this action. */ badge?: boolean }
+export type ActionsMenuItem = { key: string; icon: string; label: string; onSelect: () => void; /** Something is waiting for the person in this action. */ badge?: boolean; /** Destructive action: shown in red. */ danger?: boolean }
 
 // Floating chat link plus the three-dots menu; shared by league matches and friendlies.
 export function ActionsMenuShell({ chatHref, items, menuOpen, onMenuOpenChange, pending: forcedPending = false }: { chatHref?: string | null; items: ActionsMenuItem[]; menuOpen: boolean; onMenuOpenChange: (open: boolean) => void; pending?: boolean }) {
@@ -66,7 +66,7 @@ export function ActionsMenuShell({ chatHref, items, menuOpen, onMenuOpenChange, 
           {pending ? <span data-menu-pending aria-label={tx("Hay algo pendiente")} className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-red-600" /> : null}
         </button>
         {menuOpen ? <div className="app-match-actions-menu absolute bottom-12 right-0 z-30 w-max min-w-52 max-w-[calc(100vw-28px)] overflow-hidden rounded-2xl border border-neutral-200 bg-white p-1.5 text-left shadow-xl">
-          {items.map((item) => <button key={item.key} type="button" onClick={() => { item.onSelect(); onMenuOpenChange(false) }} className="flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-sm font-black hover:bg-neutral-100"><span aria-hidden="true">{item.icon}</span>{item.label}{item.badge ? <span aria-label={tx("Hay algo pendiente")} className="ml-1 h-2.5 w-2.5 rounded-full bg-red-600" /> : null}</button>)}
+          {items.map((item) => <button key={item.key} type="button" onClick={() => { item.onSelect(); onMenuOpenChange(false) }} className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-sm font-black hover:bg-neutral-100 ${item.danger ? "text-red-600" : ""}`}><span aria-hidden="true">{item.icon}</span>{item.label}{item.badge ? <span aria-label={tx("Hay algo pendiente")} className="ml-1 h-2.5 w-2.5 rounded-full bg-red-600" /> : null}</button>)}
         </div> : null}
       </div> : null}
       {chatHref ? <MatchChatActionLink href={chatHref} outlined /> : null}

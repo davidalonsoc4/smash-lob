@@ -11,6 +11,7 @@ import { useLeagueAccess } from "@/context/LeagueAccessProvider"
 import { deleteTutorial, fetchAdminTutorials, reorderTutorials, type TutorialLeagueOption } from "@/lib/tutorialVideosClient"
 import { formatTutorialDuration, getTutorialGroup, type TutorialAdminItem, type TutorialGroup } from "@/lib/tutorialVideos"
 import { useI18n } from "@/i18n/I18nProvider"
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 
 const EMPTY_DRAFT = { title: "", description: "", audience: "draft" as const, leagueIds: [] as string[], publishAt: null as string | null, screen: null as string | null, category: "app" as "app" | "social", role: "player" as "player" | "creator" }
 
@@ -84,7 +85,7 @@ export default function AdminTutorialsPage() {
           <button type="button" data-bulk-open onClick={() => setBulk(true)} className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-neutral-100 px-4 text-center text-sm font-black text-neutral-950">
             {tx("Subir varios vídeos")}
           </button>
-          {error ? <p role="alert" className="text-sm font-bold text-red-700">{tx("No se ha podido completar la operación.")}</p> : null}
+          <FeedbackToast when={error} message={tx("No se ha podido completar la operación.")} />
           {items?.length === 0 ? <EmptyState title={tx("Aún no hay tutoriales")} description={tx("Sube el primer vídeo para empezar.")} /> : null}
           {items?.length ? (
             <div role="tablist" aria-label={tx("Tipos de vídeo")} className="flex gap-1 rounded-2xl bg-neutral-100 p-1">

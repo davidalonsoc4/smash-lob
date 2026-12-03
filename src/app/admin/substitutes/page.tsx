@@ -8,6 +8,7 @@ import { useLeagueAccess } from "@/context/LeagueAccessProvider"
 import { useCurrentLeagueData } from "@/hooks/useCurrentLeagueData"
 import { calculateSubstituteStats } from "@/lib/substitutes"
 import { useI18n } from "@/i18n/I18nProvider"
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 
 type PoolPlayer = {
   id: string
@@ -224,7 +225,7 @@ export default function AdminSubstitutesPage() {
         <p className="mt-0.5 text-xs font-bold text-neutral-500">{activeSeason.name}</p>
       </header>
 
-      {error ? <p className="rounded-2xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{tx(error)}</p> : null}
+      <FeedbackToast when={error} message={error ? tx(error) : ""} />
 
       <AppCard>
         <p className="font-black">{tx("Bolsa de suplentes")}</p>

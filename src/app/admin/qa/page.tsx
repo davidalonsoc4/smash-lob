@@ -7,6 +7,7 @@ import { useLeagueAccess } from "@/context/LeagueAccessProvider";
 import { useCurrentLeagueData } from "@/hooks/useCurrentLeagueData";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { QaAction } from "@/lib/qaTypes";
+import { FeedbackToast } from "@/components/ui/FeedbackToast"
 
 type QaSeason = {
   id: string;
@@ -345,11 +346,7 @@ export default function AdminQaPage() {
           {message}
         </p>
       ) : null}
-      {error ? (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
-          {error}
-        </p>
-      ) : null}
+      <FeedbackToast when={error} message={error ?? ""} />
 
       {isLoading ? (
         <AppCard>

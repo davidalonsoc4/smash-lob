@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { TournamentMatchResult } from "@/components/tournament/TournamentMatchResult"
+import { showActionFeedback } from "@/lib/actionFeedback"
+vi.mock("@/lib/actionFeedback", () => ({ showActionFeedback: vi.fn() }))
 vi.mock("@/i18n/I18nProvider",()=>({useI18n:()=>({tx:(text:string)=>text})}))
 const match={id:"match-1",court:2,teamA:["Ana","Bea"],teamB:["Carla","Diana"],scoreA:null,scoreB:null}
 afterEach(()=>{cleanup();vi.unstubAllGlobals()})
@@ -29,7 +31,7 @@ describe("shared tournament match result editor",()=>{
     await user.type(screen.getByLabelText("Puntos de Carla / Diana"),"20")
     await user.click(screen.getByRole("button",{name:"Guardar resultado"}))
     expect(onSaveResult).toHaveBeenCalledWith(10,20)
-    expect(screen.getByRole("alert")).toHaveTextContent("Este cambio afectaría")
+    expect(showActionFeedback).toHaveBeenCalledWith(expect.objectContaining({ tone: "error", message: expect.stringContaining("Este cambio afectaría") }))
     expect(onSaved).not.toHaveBeenCalled();expect(fetch).not.toHaveBeenCalled()
   })
   it("never submits blank scores or a zero total",async()=>{
@@ -37,7 +39,7 @@ describe("shared tournament match result editor",()=>{
     render(<TournamentMatchResult tournamentId="tournament" match={match} status="in_progress" onSaved={vi.fn()} onSaveResult={onSaveResult} canManage />)
     await user.click(screen.getByRole("button",{name:"Registrar resultado"}))
     await user.click(screen.getByRole("button",{name:"Guardar resultado"}))
-    expect(screen.getByRole("alert")).toHaveTextContent("Introduce dos números")
+    expect(showActionFeedback).toHaveBeenCalledWith(expect.objectContaining({ tone: "error", message: expect.stringContaining("Introduce dos números") }))
     await user.type(screen.getByLabelText("Puntos de Ana / Bea"),"0")
     await user.type(screen.getByLabelText("Puntos de Carla / Diana"),"0")
     await user.click(screen.getByRole("button",{name:"Guardar resultado"}))
