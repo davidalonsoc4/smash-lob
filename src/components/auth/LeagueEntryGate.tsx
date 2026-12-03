@@ -117,6 +117,7 @@ export function LeagueEntryGate({ children }: LeagueEntryGateProps) {
     pathname === "/help" ||
     pathname === "/changelog" ||
     (isSuperuser && pathname.startsWith("/application-admin")) ||
+    (isAppAdmin && pathname === "/application-admin/locations") ||
     ((isSuperuser || isAppAdmin) && pathname === "/admin/tutorials") ||
     isAccessInviteRoute ||
     isLeagueNavigationRoute

@@ -289,6 +289,7 @@ export function AppShell({ children }: AppShellProps) {
     // Global app tools do not depend on the selected league.
     const isGlobalAdminRoute =
       (isSuperuser && (pathname === "/application-admin" || pathname.startsWith("/application-admin/"))) ||
+      (isAppAdmin && pathname === "/application-admin/locations") ||
       ((isSuperuser || isAppAdmin) && pathname === "/admin/tutorials")
     if (isAdminOnlyRoute && !canAccessAdmin && !isGlobalAdminRoute) {
       router.replace("/settings")

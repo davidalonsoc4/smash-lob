@@ -15,17 +15,17 @@ import { parseJsonBody, validateUuid } from "@/lib/serverRequest"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
-async function requireSuperuser() {
+async function requireAppAdmin() {
   const authResult = await requireAuthenticatedAppUser()
   if (!authResult.ok) return authResult
-  if (!authResult.actor.user.isSuperuser) {
+  if (!authResult.actor.user.isSuperuser && !authResult.actor.user.isAppAdmin) {
     return { ok: false as const, status: 403, error: "forbidden" }
   }
   return authResult
 }
 
 export async function GET() {
-  const authResult = await requireSuperuser()
+  const authResult = await requireAppAdmin()
   if (!authResult.ok) {
     return NextResponse.json({ error: authResult.error }, { status: authResult.status })
   }
@@ -50,7 +50,7 @@ export async function PATCH(request: Request) {
   })
   if (rateLimited) return rateLimited
 
-  const authResult = await requireSuperuser()
+  const authResult = await requireAppAdmin()
   if (!authResult.ok) {
     return NextResponse.json({ error: authResult.error }, { status: authResult.status })
   }
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
   })
   if (rateLimited) return rateLimited
 
-  const authResult = await requireSuperuser()
+  const authResult = await requireAppAdmin()
   if (!authResult.ok) {
     return NextResponse.json({ error: authResult.error }, { status: authResult.status })
   }
@@ -149,7 +149,7 @@ export async function DELETE(request: Request) {
   })
   if (rateLimited) return rateLimited
 
-  const authResult = await requireSuperuser()
+  const authResult = await requireAppAdmin()
   if (!authResult.ok) {
     return NextResponse.json({ error: authResult.error }, { status: authResult.status })
   }

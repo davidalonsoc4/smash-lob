@@ -993,7 +993,8 @@ function formatManagedMatchDate(value: string | null) {
 }
 
 function ApplicationLocationsView() {
-  const { isSuperuser } = useLeagueAccess()
+  const { isSuperuser: isSuperuserAccount, isAppAdmin } = useLeagueAccess()
+  const isSuperuser = isSuperuserAccount || isAppAdmin
   const [locations, setLocations] = useState<ManagedGlobalLocation[]>([])
   const [query, setQuery] = useState("")
   const [loading, setLoading] = useState(true)
@@ -1193,11 +1194,11 @@ function ApplicationLocationsView() {
   }
 
   if (!isSuperuser) {
-    return <div className="compact-page space-y-3"><header className="pt-2"><BackButton fallbackHref="/settings" label="Volver" /><h1 className="mt-2 text-xl font-black">Acceso restringido</h1></header><AppCard><p className="text-sm font-semibold text-neutral-600">Esta pantalla solo está disponible para superusuarios de Smash & Lob.</p></AppCard></div>
+    return <div className="compact-page space-y-3"><header className="pt-2"><BackButton fallbackHref="/settings" label="Volver" /><h1 className="mt-2 text-xl font-black">Acceso restringido</h1></header><AppCard><p className="text-sm font-semibold text-neutral-600">Esta pantalla solo está disponible para administradores de Smash & Lob.</p></AppCard></div>
   }
 
   return <div className="compact-page space-y-3">
-    <header className="pt-2"><BackButton fallbackHref="/application-admin" label="Volver" /><p className="mt-2 text-xs font-black uppercase tracking-[0.16em] text-red-600">Superusuario</p><h1 className="mt-0.5 text-xl font-black">Gestión de ubicaciones</h1><p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">El catálogo global es la fuente maestra. Puedes eliminar ubicaciones aunque tengan histórico; los partidos ya jugados conservan su snapshot.</p></header>
+    <header className="pt-2"><BackButton fallbackHref="/application-admin" label="Volver" /><p className="mt-2 text-xs font-black uppercase tracking-[0.16em] text-red-600">Administración de la app</p><h1 className="mt-0.5 text-xl font-black">Gestión de ubicaciones</h1><p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">El catálogo global es la fuente maestra. Puedes eliminar ubicaciones aunque tengan histórico; los partidos ya jugados conservan su snapshot.</p></header>
     <AppCard><div className="flex items-center justify-between gap-3"><div><p className="font-bold">Ubicaciones</p><p className="mt-0.5 text-xs font-semibold text-neutral-500">{locations.length} en el catálogo global</p></div><div className="flex gap-1.5"><button type="button" data-location-add onClick={() => setAdding((current) => !current)} className="inline-flex items-center justify-center rounded-full bg-neutral-950 px-3 py-1.5 text-center text-xs font-black text-white">{adding ? "Cancelar" : "+ Nueva"}</button><button type="button" onClick={() => void loadLocations()} disabled={loading} className="inline-flex items-center justify-center rounded-full bg-neutral-100 px-3 py-1.5 text-center text-xs font-black text-neutral-700 disabled:text-neutral-300">Actualizar</button></div></div>
     {adding ? <div data-location-form className="mt-3 grid gap-2 rounded-xl bg-neutral-100 p-2.5 sm:grid-cols-2">
       <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Nombre del club" className="rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-semibold outline-none focus:border-neutral-400" />

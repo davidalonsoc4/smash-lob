@@ -4106,6 +4106,9 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.14 — Ubicaciones también para administradores de la app (03/12/2026)
+Solo PRE. La gestión de ubicaciones (listado, alta, PIN, usos y bajas) la ven y usan los administradores de la app, no solo el superusuario: fila «Ubicaciones» en Ajustes → Administración, ruta `/application-admin/locations` y API `/api/application-admin/locations` (`isSuperuser` o `isAppAdmin`). El resto de Gestión de la app sigue siendo solo de superusuario.
+
 ## v1.23.0-pre.13 — Gestión de ubicaciones: alta y PIN de acceso (03/12/2026)
 Solo PRE. La pantalla de ubicaciones del superusuario (ya existía en Gestión de la app) gana alta de ubicaciones y el interruptor «La pista pide PIN de acceso» por ubicación; hay un acceso directo «Ubicaciones» en Ajustes → Administración.
 - `POST /api/application-admin/locations` (solo superusuario, con límite de peticiones) y acción `set_access_pin` en el `PATCH`.
