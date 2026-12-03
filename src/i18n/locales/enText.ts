@@ -3218,6 +3218,8 @@ const FINAL_OVERRIDES = {
     "Quien pagó se va del partido": "The person who paid is leaving the match",
     "Sigue figurando como quien pagó y los jugadores actuales le deben su parte. Verán su nombre y @usuario para poder identificarlo.": "They stay down as the one who paid and the current players owe them their share. Everyone will see their name and @username to identify them.",
     "Trasladar el pago": "Transfer the payment",
+    "Ubicaciones": "Locations",
+    "Catálogo de pistas y clubes: altas, PIN de acceso, usos y bajas.": "Catalogue of courts and clubs: new entries, access PIN, uses and removals.",
     "PIN de acceso": "Access PIN",
     "La pista pide un PIN para entrar. Al programar un partido aquí podrás anotarlo.": "The court asks for a PIN to get in. When you schedule a match here you can note it down.",
     "Hasta 8 caracteres (opcional)": "Up to 8 characters (optional)",

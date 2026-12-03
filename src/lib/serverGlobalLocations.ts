@@ -553,3 +553,19 @@ export async function clearManagedLocationUsage(
   if (update.error) throw new Error("global_location_usage_clear_failed")
   return { ok: true as const }
 }
+
+/** Superuser tool: switch the "asks for an access PIN" flag of a catalog place on or off. */
+export async function setGlobalLocationRequiresAccessPin(
+  supabase: SupabaseClient,
+  locationId: string,
+  requiresAccessPin: boolean,
+) {
+  const { data, error } = await supabase
+    .from("padel_locations")
+    .update({ requires_access_pin: requiresAccessPin })
+    .eq("id", locationId)
+    .select(globalLocationSelect)
+    .maybeSingle()
+  if (error) throw new Error("global_location_pin_update_failed")
+  return data ? mapGlobalLocationRow(data as GlobalLocationRow) : null
+}

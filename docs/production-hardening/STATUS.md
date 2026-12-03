@@ -4106,6 +4106,12 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.13 — Gestión de ubicaciones: alta y PIN de acceso (03/12/2026)
+Solo PRE. La pantalla de ubicaciones del superusuario (ya existía en Gestión de la app) gana alta de ubicaciones y el interruptor «La pista pide PIN de acceso» por ubicación; hay un acceso directo «Ubicaciones» en Ajustes → Administración.
+- `POST /api/application-admin/locations` (solo superusuario, con límite de peticiones) y acción `set_access_pin` en el `PATCH`.
+- Separación de roles ya existente: superusuario (`is_superuser`), administrador de la app (`is_app_admin`, hoy solo tutoriales) y roles de liga. Esta pantalla sigue siendo solo de superusuario.
+- Sin migraciones nuevas.
+
 ## v1.23.0-pre.12 — PIN de acceso de la pista (03/12/2026)
 Solo PRE. Algunas pistas piden un PIN para entrar; ahora se puede marcar en la ubicación y anotar al programar.
 - Al crear una ubicación (editor de ubicaciones de la liga, «Nueva ubicación» al programar y al crear un amistoso) hay una casilla «PIN de acceso». Por defecto está desmarcada: las ubicaciones antiguas y las creadas automáticamente siguen sin PIN y no cambian.

@@ -5,7 +5,10 @@ import {
   clearManagedLocationUsage,
   deleteGlobalLocation,
   listManagedGlobalLocations,
+  saveGlobalLocation,
+  setGlobalLocationRequiresAccessPin,
 } from "@/lib/serverGlobalLocations"
+import { normalizeLeagueLocation } from "@/lib/leagueLocations"
 import { enforceRequestRateLimit } from "@/lib/serverRateLimit"
 import { parseJsonBody, validateUuid } from "@/lib/serverRequest"
 
@@ -56,7 +59,21 @@ export async function PATCH(request: Request) {
     source?: unknown
     matchId?: unknown
     locationId?: unknown
+    requiresAccessPin?: unknown
   }>(request)
+  if (body?.action === "set_access_pin") {
+    const pinLocationId = validateUuid(body.locationId)
+    if (!pinLocationId || typeof body.requiresAccessPin !== "boolean") {
+      return NextResponse.json({ error: "invalid_location_pin_update" }, { status: 400 })
+    }
+    try {
+      const location = await setGlobalLocationRequiresAccessPin(authResult.actor.supabase, pinLocationId, body.requiresAccessPin)
+      if (!location) return NextResponse.json({ error: "global_location_not_found" }, { status: 404 })
+      return NextResponse.json({ updated: true, location })
+    } catch {
+      return NextResponse.json({ error: "global_location_pin_update_failed" }, { status: 500 })
+    }
+  }
   const matchId = validateUuid(body?.matchId)
   const locationId = validateUuid(body?.locationId)
   const source = body?.source === "league" || body?.source === "friendly" ? body.source : null
@@ -94,6 +111,32 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ updated: true })
   } catch {
     return NextResponse.json({ error: "location_usage_update_failed" }, { status: 500 })
+  }
+}
+
+export async function POST(request: Request) {
+  const rateLimited = await enforceRequestRateLimit({
+    request,
+    scope: "application_location_create",
+    limit: 20,
+    windowMs: 60_000,
+  })
+  if (rateLimited) return rateLimited
+
+  const authResult = await requireSuperuser()
+  if (!authResult.ok) {
+    return NextResponse.json({ error: authResult.error }, { status: authResult.status })
+  }
+  const body = await parseJsonBody<{ location?: unknown }>(request)
+  const location = normalizeLeagueLocation(body?.location)
+  if (!location) {
+    return NextResponse.json({ error: "invalid_global_location" }, { status: 400 })
+  }
+  try {
+    const saved = await saveGlobalLocation(authResult.actor.supabase, location)
+    return NextResponse.json({ location: saved }, { status: 201 })
+  } catch {
+    return NextResponse.json({ error: "global_location_save_failed" }, { status: 500 })
   }
 }
 

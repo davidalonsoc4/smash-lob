@@ -20,6 +20,7 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/app-user` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/application-admin/leagues/[leagueId]/transfer` | POST | Protegido | requireAuthenticatedAppUser + isSuperuser |
 | `/api/application-admin/locations` | GET | Protegido | requireAuthenticatedAppUser + isSuperuser |
+| `/api/application-admin/locations` | POST | Protegido | requireAuthenticatedAppUser + isSuperuser |
 | `/api/application-admin/locations` | PATCH | Protegido | requireAuthenticatedAppUser + isSuperuser |
 | `/api/application-admin/locations` | DELETE | Protegido | requireAuthenticatedAppUser + isSuperuser |
 | `/api/application-admin/players/[playerId]/avatar` | PATCH | Protegido | requireAuthenticatedAppUser + isSuperuser |

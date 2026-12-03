@@ -493,6 +493,7 @@ function CompetitionSettingsPage({ allowCreation }: { allowCreation: boolean }) 
       </SettingsSection>
       {isSuperuser || isAppAdmin ? (
         <SettingsSection title={tx("Administración")} description={tx("Herramientas globales de la aplicación.")}>
+          {isSuperuser ? <SettingsLinkRow href="/application-admin/locations" id="application-locations" title={tx("Ubicaciones")} description={tx("Catálogo de pistas y clubes: altas, PIN de acceso, usos y bajas.")} icon="matches" /> : null}
           {isSuperuser ? <SettingsLinkRow href="/application-admin" id="application-admin" title={tx("Gestión de la app")} description={tx("Administra usuarios, ubicaciones y otras herramientas globales de Smash & Lob.")} tone="danger" icon="applicationAdmin" /> : <SettingsLinkRow href="/admin/tutorials" id="tutorial-admin" title={tx("Tutoriales")} description={tx("Sube vídeos de ayuda y elige quién puede verlos: toda la app o ligas concretas.")} icon="help" />}
         </SettingsSection>
       ) : null}

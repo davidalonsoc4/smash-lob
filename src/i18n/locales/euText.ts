@@ -3215,6 +3215,8 @@ const FINAL_OVERRIDES = {
     "Quien pagó se va del partido": "Ordaindu zuena partidatik ateratzen da",
     "Sigue figurando como quien pagó y los jugadores actuales le deben su parte. Verán su nombre y @usuario para poder identificarlo.": "Ordaindu zuen pertsona gisa jarraitzen du eta egungo jokalariek bere zatia zor diote. Bere izena eta @erabiltzailea ikusiko dituzte identifikatzeko.",
     "Trasladar el pago": "Ordainketa lekualdatu",
+    "Ubicaciones": "Kokapenak",
+    "Catálogo de pistas y clubes: altas, PIN de acceso, usos y bajas.": "Pisten eta klubeen katalogoa: altak, sartzeko PINa, erabilerak eta bajak.",
     "PIN de acceso": "Sartzeko PINa",
     "La pista pide un PIN para entrar. Al programar un partido aquí podrás anotarlo.": "Pistak PIN bat eskatzen du sartzeko. Hemen partida bat programatzean idatzi ahal izango duzu.",
     "Hasta 8 caracteres (opcional)": "8 karaktere arte (aukerakoa)",

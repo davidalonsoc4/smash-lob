@@ -7,6 +7,7 @@ import { BackButton } from "@/components/ui/BackButton"
 import { useLeagueAccess } from "@/context/LeagueAccessProvider"
 import { formatProfileName } from "@/lib/accountProfile"
 import { showActionFeedback } from "@/lib/actionFeedback"
+import { createLeagueLocation, normalizeMapsUrl } from "@/lib/leagueLocations"
 type LeagueAccessRole = "creator" | "admin" | "player" | "spectator"
 type UserLeagueAccess = {
   leagueId: string
@@ -961,6 +962,7 @@ type ManagedGlobalLocation = {
   town?: string | null
   address?: string | null
   courtCount?: number | null
+  requiresAccessPin?: boolean
   usage: {
     leagueCount: number
     personalMatchCount: number
@@ -998,6 +1000,8 @@ function ApplicationLocationsView() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState({ name: "", town: "", address: "", courts: "", pin: false })
 
   const loadLocations = useCallback(async () => {
     setLoading(true)
@@ -1078,6 +1082,54 @@ function ApplicationLocationsView() {
     }
   }
 
+  async function createLocation() {
+    if (busyId) return
+    const mapsUrl = normalizeMapsUrl(draft.address.trim())
+    const location = createLeagueLocation({
+      name: draft.name,
+      town: draft.town,
+      address: mapsUrl ? null : draft.address,
+      courtCount: draft.courts ? Number.parseInt(draft.courts, 10) : null,
+      selectedCourt: null,
+      googlePlaceId: null,
+      googlePlaceName: null,
+      googleMapsUrl: mapsUrl,
+      latitude: null,
+      longitude: null,
+      requiresAccessPin: draft.pin,
+    })
+    if (!location) return
+    setBusyId("new-location")
+    try {
+      const response = await fetch("/api/application-admin/locations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ location }) })
+      if (!response.ok) throw new Error("application_location_create_failed")
+      setDraft({ name: "", town: "", address: "", courts: "", pin: false })
+      setAdding(false)
+      await loadLocations()
+      showActionFeedback({ message: "Ubicación guardada en el catálogo.", tone: "success" })
+    } catch {
+      showActionFeedback({ message: "No se ha podido guardar la ubicación.", tone: "error" })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function togglePin(location: ManagedGlobalLocation) {
+    if (busyId) return
+    const next = !location.requiresAccessPin
+    setBusyId(location.id)
+    try {
+      const response = await fetch("/api/application-admin/locations", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "set_access_pin", locationId: location.id, requiresAccessPin: next }) })
+      if (!response.ok) throw new Error("application_location_pin_failed")
+      setLocations((current) => current.map((item) => (item.id === location.id ? { ...item, requiresAccessPin: next } : item)))
+      showActionFeedback({ message: next ? "Esta pista ahora pide PIN de acceso." : "Esta pista ya no pide PIN de acceso.", tone: "success" })
+    } catch {
+      showActionFeedback({ message: "No se ha podido cambiar el PIN de acceso.", tone: "error" })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   async function changeUsage(
     location: ManagedGlobalLocation,
     usage: ManagedLocationUsageItem,
@@ -1146,7 +1198,15 @@ function ApplicationLocationsView() {
 
   return <div className="compact-page space-y-3">
     <header className="pt-2"><BackButton fallbackHref="/application-admin" label="Volver" /><p className="mt-2 text-xs font-black uppercase tracking-[0.16em] text-red-600">Superusuario</p><h1 className="mt-0.5 text-xl font-black">Gestión de ubicaciones</h1><p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">El catálogo global es la fuente maestra. Puedes eliminar ubicaciones aunque tengan histórico; los partidos ya jugados conservan su snapshot.</p></header>
-    <AppCard><div className="flex items-center justify-between gap-3"><div><p className="font-bold">Ubicaciones</p><p className="mt-0.5 text-xs font-semibold text-neutral-500">{locations.length} en el catálogo global</p></div><button type="button" onClick={() => void loadLocations()} disabled={loading} className="inline-flex items-center justify-center rounded-full bg-neutral-100 px-3 py-1.5 text-center text-xs font-black text-neutral-700 disabled:text-neutral-300">Actualizar</button></div><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar ubicación..." className="mt-3 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-neutral-400" /></AppCard>
+    <AppCard><div className="flex items-center justify-between gap-3"><div><p className="font-bold">Ubicaciones</p><p className="mt-0.5 text-xs font-semibold text-neutral-500">{locations.length} en el catálogo global</p></div><div className="flex gap-1.5"><button type="button" data-location-add onClick={() => setAdding((current) => !current)} className="inline-flex items-center justify-center rounded-full bg-neutral-950 px-3 py-1.5 text-center text-xs font-black text-white">{adding ? "Cancelar" : "+ Nueva"}</button><button type="button" onClick={() => void loadLocations()} disabled={loading} className="inline-flex items-center justify-center rounded-full bg-neutral-100 px-3 py-1.5 text-center text-xs font-black text-neutral-700 disabled:text-neutral-300">Actualizar</button></div></div>
+    {adding ? <div data-location-form className="mt-3 grid gap-2 rounded-xl bg-neutral-100 p-2.5 sm:grid-cols-2">
+      <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Nombre del club" className="rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-semibold outline-none focus:border-neutral-400" />
+      <input value={draft.town} onChange={(event) => setDraft({ ...draft, town: event.target.value })} placeholder="Localidad" className="rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-semibold outline-none focus:border-neutral-400" />
+      <input value={draft.address} onChange={(event) => setDraft({ ...draft, address: event.target.value })} placeholder="Dirección o enlace de Google Maps" className="rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-semibold outline-none focus:border-neutral-400 sm:col-span-2" />
+      <input value={draft.courts} onChange={(event) => setDraft({ ...draft, courts: event.target.value.replace(/[^0-9]/g, "").slice(0, 2) })} inputMode="numeric" placeholder="Número de pistas (opcional)" className="rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-semibold outline-none focus:border-neutral-400" />
+      <label className="flex min-h-10 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm font-black"><input type="checkbox" data-location-pin-toggle checked={draft.pin} onChange={(event) => setDraft({ ...draft, pin: event.target.checked })} className="h-4 w-4" style={{ accentColor: "var(--app-accent, #0a0a0a)" }} />PIN de acceso</label>
+      <button type="button" onClick={() => void createLocation()} disabled={!draft.name.trim() || Boolean(busyId)} className="inline-flex items-center justify-center rounded-lg bg-neutral-950 px-3 py-2 text-center text-sm font-black text-white disabled:bg-neutral-300 sm:col-span-2">{busyId === "new-location" ? "Guardando..." : "Guardar ubicación"}</button>
+    </div> : null}<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar ubicación..." className="mt-3 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-neutral-400" /></AppCard>
     {error ? <AppCard><p className="text-sm font-semibold text-red-700">{error}</p></AppCard> : null}
     {loading ? <AppCard><p className="text-sm font-semibold text-neutral-500">Cargando ubicaciones...</p></AppCard> : null}
     {!loading ? <div className="space-y-2">{visibleLocations.map((location) => {
@@ -1157,11 +1217,13 @@ function ApplicationLocationsView() {
           <button type="button" onClick={() => setExpandedId(expanded ? null : location.id)} className="min-w-0 flex-1 text-left">
             <p className="truncate text-sm font-black text-neutral-950">{location.name}</p>
             {location.town || location.address ? <p className="mt-0.5 text-xs font-semibold text-neutral-500">{[location.town, location.address].filter(Boolean).join(" · ")}</p> : null}
+            {location.requiresAccessPin ? <p className="mt-0.5 text-xs font-black text-neutral-700">PIN de acceso</p> : null}
             <p className="mt-1 type-caption font-black uppercase tracking-[0.12em] text-neutral-400">{usageCount ? `${usageCount} partido(s) · ${location.usage.leagueCount} liga(s)` : location.usage.leagueCount ? `${location.usage.leagueCount} liga(s) configurada(s)` : "Sin uso"} · {expanded ? "Ocultar usos" : "Ver usos"}</p>
           </button>
           <button type="button" onClick={() => void removeLocation(location)} disabled={Boolean(busyId)} className="inline-flex shrink-0 items-center justify-center rounded-xl bg-red-50 px-3 py-2 text-center text-xs font-black text-red-700 disabled:bg-neutral-100 disabled:text-neutral-300">{busyId === location.id ? "Eliminando..." : "Eliminar"}</button>
         </div>
         {expanded ? <div className="mt-3 space-y-2 border-t border-neutral-100 pt-3">
+          <label className="flex min-h-10 items-center gap-2 rounded-xl bg-neutral-100 px-2.5 py-2 text-sm font-black text-neutral-900"><input type="checkbox" data-location-pin-switch checked={location.requiresAccessPin === true} disabled={Boolean(busyId)} onChange={() => void togglePin(location)} className="h-4 w-4" style={{ accentColor: "var(--app-accent, #0a0a0a)" }} />La pista pide PIN de acceso</label>
           {location.usage.items.length === 0 ? <p className="text-xs font-semibold text-neutral-500">No hay partidos asociados a esta ubicación.</p> : location.usage.items.map((usage) => <div key={`${usage.source}-${usage.matchId}`} className="rounded-xl bg-neutral-100 p-2.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
