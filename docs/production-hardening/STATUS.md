@@ -4106,6 +4106,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.32 — Administrar temporada con un único orden por bloques (04/12/2026)
+Solo PRE.
+- **Mismo orden en todos los estados** (próxima, activa, finalizada): 1 Estado (comenzar / cerrar / reabrir y siguiente temporada), 2 Jugadores (plantilla, inscripción, nombres), 3 Calendario (jornadas, margen, visibilidad, equilibrio), 4 Reglas (MVP, confirmación, tres sets, disponibilidad, acciones), 5 Organización (bolas), 6 Zona sensible. Antes el orden cambiaba según el estado y repetía el código tres veces.
+- Cada apartado plegable muestra debajo de su título el valor actual (por ejemplo «Automático», «Sin plazo fijo», «8 / 12»).
+- Los encabezados de bloque van numerados y la navegación de la parte superior pasa a una fila de seis accesos a los bloques. Se conservan todos los `id` de sección y los `data-tour`, así que guías y buscador de ajustes siguen funcionando.
+- La temporada finalizada sigue en solo lectura: Estado y Jugadores, sin ajustes de reglas.
+- Sin migraciones.
+
 ## v1.23.0-pre.31 — Varias cuentas en el mismo dispositivo (04/12/2026)
 Solo PRE.
 - **Hasta 3 cuentas con sesión a la vez** y cambio entre ellas sin volver a iniciar sesión. En Ajustes → Sesión: lista de cuentas (la activa marcada), tocar otra para cambiar, «Añadir otra cuenta» (abre el selector de Google; si se cancela se conserva la cuenta actual) y «Quitar».

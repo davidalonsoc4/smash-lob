@@ -6,9 +6,11 @@ import { useTheme } from "@/context/ThemeProvider"
 const LIGHT_CREATOR_HIDDEN_SECTIONS = new Set(["margen-jornadas", "bolas-organizacion", "inscripcion"])
 
 /** Keep forms mounted so collapsing a section preserves unsaved edits. */
-export function SeasonAdminSection({ id, title, children, className = "", ...props }: {
+export function SeasonAdminSection({ id, title, summary, children, className = "", ...props }: {
   id: string
   title: string
+  /** Current value shown under the title while the section is closed. */
+  summary?: string
   children: ReactNode
   className?: string
   "data-tour"?: string
@@ -36,7 +38,7 @@ export function SeasonAdminSection({ id, title, children, className = "", ...pro
 
   return (
     <details ref={disclosure} id={id} className={`season-admin-section ${className}`} {...props}>
-      <summary className="cursor-pointer px-4 py-3 text-sm font-black">{title}</summary>
+      <summary className="cursor-pointer px-4 py-3 text-sm font-black">{title}{summary ? <span className="mt-0.5 block type-caption font-semibold text-neutral-500">{summary}</span> : null}</summary>
       <div className="season-admin-section-content px-2 pb-2">{children}</div>
     </details>
   )

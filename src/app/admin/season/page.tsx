@@ -84,26 +84,30 @@ type SeasonNavigationLink = {
   primary?: boolean;
 };
 
-type SeasonNavigationGroup = {
-  title: string;
-  links: SeasonNavigationLink[];
-};
-
-function SeasonSectionIntro({
+function SeasonBlockHeader({
+  id,
+  number,
   title,
   description,
 }: {
+  id: string;
+  number: number;
   title: string;
   description: string;
 }) {
   return (
-    <div className="px-1 pt-1">
-      <p className="type-caption font-black uppercase tracking-[0.2em] text-neutral-600">
-        {title}
-      </p>
-      <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
-        {description}
-      </p>
+    <div id={id} className="flex items-start gap-3 px-1 pt-3">
+      <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-950 type-caption font-black text-white">
+        {number}
+      </span>
+      <div className="min-w-0">
+        <p className="type-caption font-black uppercase tracking-[0.2em] text-neutral-600">
+          {title}
+        </p>
+        <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
+          {description}
+        </p>
+      </div>
     </div>
   );
 }
@@ -112,126 +116,32 @@ function SeasonNavigation({
   isActiveSeason,
   isUpcomingSeason,
   hasCreatedLeagueSeason,
-  canAuditCalendar,
-  canReopenFinishedSeason,
-  registrationEnabled,
 }: {
   isActiveSeason: boolean;
   isUpcomingSeason: boolean;
   hasCreatedLeagueSeason: boolean;
-  canAuditCalendar: boolean;
-  canReopenFinishedSeason: boolean;
-  registrationEnabled: boolean;
 }) {
   const { tx } = useI18n()
-  let groups: SeasonNavigationGroup[];
+  let links: SeasonNavigationLink[];
 
-  if (isActiveSeason) {
-    groups = [
-      {
-        title: "Calendario",
-        links: [
-          { href: "#jornadas", label: "Jornadas" },
-          { href: "#margen-jornadas", label: "Margen" },
-          ...(canAuditCalendar
-            ? [{ href: "#equilibrio-calendario", label: "Equilibrio" }]
-            : []),
-        ],
-      },
-      {
-        title: "Reglas",
-        links: [
-          { href: "#mvp", label: "MVP" },
-          { href: "#confirmaciones", label: "Confirmación" },
-          { href: "#regla-tres-sets", label: "Tres sets" },
-          { href: "#acciones-partido", label: "Acciones" },
-          { href: "#bolas-organizacion", label: "Bolas asignadas" },
-        ],
-      },
-      {
-        title: "Personas",
-        links: [
-          ...(registrationEnabled
-            ? [{ href: "#inscripcion", label: "Inscripción" }]
-            : []),
-          { href: "#jugadores", label: tx("Jugadores") },
-        ],
-      },
-      {
-        title: "Estado",
-        links: [
-          { href: "#cierre", label: "Finalizar" },
-          { href: "#zona-sensible", label: "Zona sensible", danger: true },
-        ],
-      },
-    ];
-  } else if (isUpcomingSeason) {
-    groups = [
-      {
-        title: "Preparación",
-        links: [
-          { href: "#inicio-temporada", label: "Comenzar", primary: true },
-          { href: "#jugadores", label: tx("Jugadores") },
-          ...(registrationEnabled
-            ? [{ href: "#inscripcion", label: "Inscripción" }]
-            : []),
-        ],
-      },
-      {
-        title: "Calendario",
-        links: [
-          { href: "#jornadas", label: "Jornadas" },
-          { href: "#margen-jornadas", label: "Margen" },
-          ...(canAuditCalendar
-            ? [{ href: "#equilibrio-calendario", label: "Equilibrio" }]
-            : []),
-        ],
-      },
-      {
-        title: "Reglas",
-        links: [
-          { href: "#mvp", label: "MVP" },
-          { href: "#confirmaciones", label: "Confirmación" },
-          { href: "#regla-tres-sets", label: "Tres sets" },
-          { href: "#acciones-partido", label: "Acciones" },
-          { href: "#bolas-organizacion", label: "Bolas asignadas" },
-        ],
-      },
-      {
-        title: "Control",
-        links: [
-          { href: "#zona-sensible", label: "Zona sensible", danger: true },
-        ],
-      },
+  if (isActiveSeason || isUpcomingSeason) {
+    links = [
+      { href: "#bloque-estado", label: "Estado", primary: true },
+      { href: "#bloque-jugadores", label: tx("Jugadores") },
+      { href: "#bloque-calendario", label: "Calendario" },
+      { href: "#bloque-reglas", label: "Reglas" },
+      { href: "#bloque-organizacion", label: "Organización" },
+      { href: "#bloque-zona-sensible", label: "Zona sensible", danger: true },
     ];
   } else if (hasCreatedLeagueSeason) {
-    groups = [
-      {
-        title: tx("Temporada finalizada"),
-        links: [
-          { href: "#resumen-configuracion", label: "Configuración" },
-          { href: "#invitacion", label: "Invitación" },
-          { href: "#jugadores", label: tx("Jugadores") },
-          ...(canReopenFinishedSeason
-            ? [{ href: "#reabrir", label: "Reabrir" }]
-            : []),
-        ],
-      },
-      {
-        title: "Siguiente ciclo",
-        links: [
-          { href: "#nueva-temporada", label: "Nueva temporada", primary: true },
-        ],
-      },
+    links = [
+      { href: "#bloque-estado", label: "Estado", primary: true },
+      { href: "#bloque-jugadores", label: tx("Jugadores") },
+      { href: "#resumen-configuracion", label: "Configuración" },
     ];
   } else {
-    groups = [
-      {
-        title: "Primera temporada",
-        links: [
-          { href: "#nueva-temporada", label: tx("Crear temporada"), primary: true },
-        ],
-      },
+    links = [
+      { href: "#nueva-temporada", label: tx("Crear temporada"), primary: true },
     ];
   }
 
@@ -241,34 +151,25 @@ function SeasonNavigation({
         {tx("Navegación de temporada")}{" "}</p>
       <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
         {tx("Accede directamente al bloque que necesitas sin recorrer toda la pantalla.")}{" "}</p>
-      <div className="mt-3 space-y-3">
-        {groups.map((group) => (
-          <div key={tx(group.title)}>
-            <p className="type-caption font-black uppercase tracking-[0.16em] text-neutral-600">
-              {tx(group.title)}
-            </p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {group.links.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => {
-                    const target = document.getElementById(link.href.slice(1));
-                    if (target instanceof HTMLDetailsElement) target.open = true;
-                  }}
-                  className={`rounded-xl px-3 py-2 text-center text-xs font-black ${
-                    link.danger
-                      ? "bg-red-50 text-red-700"
-                      : link.primary
-                        ? "bg-neutral-950 text-white"
-                        : "bg-neutral-100 text-neutral-800"
-                  }`}
-                >
-                  {tx(link.label)}
-                </a>
-              ))}
-            </div>
-          </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {links.map((link) => (
+          <a
+            key={link.href}
+            href={link.href}
+            onClick={() => {
+              const target = document.getElementById(link.href.slice(1));
+              if (target instanceof HTMLDetailsElement) target.open = true;
+            }}
+            className={`rounded-xl px-2 py-2 text-center text-xs font-black ${
+              link.danger
+                ? "bg-red-50 text-red-700"
+                : link.primary
+                  ? "bg-neutral-950 text-white"
+                  : "bg-neutral-100 text-neutral-800"
+            }`}
+          >
+            {tx(link.label)}
+          </a>
         ))}
       </div>
     </AppCard>
@@ -1738,6 +1639,7 @@ export default function AdminSeasonPage() {
   const canAccessAdmin = hasLeagueAdminRole(activeLeague.id);
   const isActiveSeason = activeSeason.status === "active";
   const isUpcomingSeason = activeSeason.status === "upcoming";
+  const isFinishedSeason = !isActiveSeason && !isUpcomingSeason;
   const hasCreatedLeagueSeason = seasons.some(
     (season) => season.leagueId === activeLeague.id && season.totalRounds > 0,
   );
@@ -1798,6 +1700,25 @@ export default function AdminSeasonPage() {
       targetRoundCount: activeSeason.totalRounds,
     }) && matches.some((match) => match.seasonId === activeSeason.id);
 
+
+  const offOn = (value: boolean) => (value ? tx("Activado") : tx("Desactivado"));
+  const mvpLabels: Record<string, string> = { none: tx("Desactivado"), automatic: tx("Automático"), automatic_advanced: tx("Automático avanzado"), voting: tx("Votación") };
+  const confirmationLabels: Record<string, string> = { none: tx("Sin confirmación"), required: tx("Obligatoria"), optional: tx("Opcional") };
+  const summaries = {
+    start: roundSettings.scheduledStartAt ? tx("Inicio programado") : tx("Inicio manual"),
+    roster: roundSettings.playerCapacity ? `${players.length} / ${roundSettings.playerCapacity}` : `${players.length}`,
+    fee: roundSettings.registrationFee.enabled ? `${roundSettings.registrationFee.amount} €` : tx("Sin cuota"),
+    players: `${players.length} ${tx("Jugadores")}`,
+    rounds: `${activeSeason.totalRounds} ${t.adminSeason.roundsShortLabel}`,
+    window: roundSettings.roundWindowMode === "none" ? tx("Sin plazo fijo") : `${roundSettings.roundWindowDays} ${tx("días")}`,
+    visibility: roundSettings.calendarVisibilityMode === "full" ? t.adminSeason.calendarVisibilityFullTitle : t.adminSeason.calendarVisibilityProgressiveTitle,
+    mvp: mvpLabels[roundSettings.mvpSystem] ?? "",
+    confirmation: confirmationLabels[roundSettings.resultConfirmationMode] ?? "",
+    sets: tx(roundSettings.requiresThreeSets ? "Tres sets completos" : "Al mejor de tres sets"),
+    availability: offOn(roundSettings.availabilityRecommendationsEnabled),
+    actions: offOn(roundSettings.allowPlayerIncidents || roundSettings.allowPlayerSubstitutions),
+    balls: offOn(roundSettings.organizationBallsAssigned),
+  };
 
   async function handleDuplicateLastSeason() {
     if (isDuplicatingSeason || activeSeason.status !== "finished") return;
@@ -1865,9 +1786,6 @@ export default function AdminSeasonPage() {
         isActiveSeason={isActiveSeason}
         isUpcomingSeason={isUpcomingSeason}
         hasCreatedLeagueSeason={hasCreatedLeagueSeason}
-        canAuditCalendar={canAuditCalendar}
-        canReopenFinishedSeason={canReopenFinishedSeason}
-        registrationEnabled={roundSettings.registrationFee.enabled}
         />
       </div> : null}
 
@@ -1885,177 +1803,106 @@ export default function AdminSeasonPage() {
         </div>
       ) : null}
 
-      {isActiveSeason ? (
+      {hasCreatedLeagueSeason && !isFinishedSeason ? (
         <>
-          <SeasonSectionIntro
-            title={tx("Calendario y jornadas")}
-            description={tx("Ordena la competición, ajusta los plazos y comprueba el equilibrio del calendario.")}
+          <SeasonBlockHeader
+            id="bloque-estado"
+            number={1}
+            title={tx("Estado")}
+            description={isActiveSeason ? tx("La temporada está en curso. Aquí puedes finalizarla.") : tx("Comprueba los requisitos y comienza la temporada cuando esté lista.")}
           />
-          <SeasonAdminSection id="jornadas" title={tx("Gestión y orden de jornadas")} data-tour="season-admin-calendar" className="settings-search-target">
-            <RoundManagementPanel
-              activeLeagueId={activeLeague.id}
-              activeSeason={activeSeason}
-              roundSettings={roundSettings}
-              matches={matches}
-            />
-          </SeasonAdminSection>
+          {isUpcomingSeason ? (
+            <>
+              <SeasonAdminSection id="inicio-programado" title={tx("Inicio programado")} summary={summaries.start} className="settings-search-target"><ScheduledStartSettingsPanel activeLeagueId={activeLeague.id} roundSettings={roundSettings} /></SeasonAdminSection>
 
-          <SeasonAdminSection id="margen-jornadas" title={tx("Margen de jornadas")} className="settings-search-target">
-            <RoundWindowSettingsPanel
-              key={activeSeason.id}
-              activeLeagueId={activeLeague.id}
-              roundSettings={roundSettings}
-              locations={activeLeague.locations}
-              canEditOpening={false}
-            />
-          </SeasonAdminSection>
-
-          <SeasonAdminSection id="visibilidad-calendario" title={tx("Visibilidad de emparejamientos")} className="settings-search-target">
-            <ProgressiveCalendarSettingsPanel
-              activeLeagueId={activeLeague.id}
-              activeSeason={activeSeason}
-              roundSettings={roundSettings}
-              matches={matches}
-            />
-          </SeasonAdminSection>
-
-          {canAuditCalendar ? (
-            <SeasonAdminSection id="equilibrio-calendario" title={tx("Equilibrio del calendario")} className="settings-search-target">
-              <BalancedCalendarAuditPanel
+              <SeasonAdminSection id="inicio-temporada" title={tx("Comenzar temporada")} className="settings-search-target">
+                <StartSeasonPanel
+                  activeLeagueId={activeLeague.id}
+                  activeSeasonId={activeSeason.id}
+                  canStartBecauseRegistrationSettled={isRegistrationSettled}
+                  scheduledStartAt={roundSettings.scheduledStartAt}
+                  canStartBecauseRosterComplete={
+                    roundSettings.rosterMode !== "self_registration" ||
+                    ((activeLeague.modality !== "fixed_pairs" || getLeaguePairGroups(seasonPlayers.filter(row => row.seasonId === activeSeason.id)).pending.length === 0) && Boolean(roundSettings.playerCapacity) &&
+                      players.length === roundSettings.playerCapacity)
+                  }
+                />
+              </SeasonAdminSection>
+            </>
+          ) : (
+            <SeasonAdminSection id="cierre" title={tx("Cerrar temporada activa")} className="settings-search-target">
+              <FinishSeasonPanel
                 activeLeagueId={activeLeague.id}
-                activeSeason={activeSeason}
-                playerIds={players.map((player) => player.id)}
-                matches={matches}
-                roundSettings={roundSettings}
+                activeSeasonId={activeSeason.id}
+                winnerName={players[0]?.displayName ?? null}
               />
             </SeasonAdminSection>
-          ) : null}
+          )}
 
-          <SeasonSectionIntro
-            title={tx("Reglas de competición")}
-            description={tx("Define MVP, confirmaciones, formato de sets y acciones permitidas a los jugadores.")}
-          />
-          <SeasonAdminSection id="mvp" title={tx("Sistema MVP")} className="settings-search-target">
-            <MvpSystemSettingsPanel
-              activeLeagueId={activeLeague.id}
-              roundSettings={roundSettings}
-            />
-          </SeasonAdminSection>
-
-          <SeasonAdminSection id="confirmaciones" title={tx("Confirmación de resultados")} className="settings-search-target">
-            <ResultConfirmationSettingsPanel
-              activeLeagueId={activeLeague.id}
-              roundSettings={roundSettings}
-            />
-          </SeasonAdminSection>
-
-          <SeasonAdminSection id="regla-tres-sets" title={tx("Regla de los tres sets")} className="settings-search-target">
-            <RequiresThreeSetsSettingsPanel
-              activeLeagueId={activeLeague.id}
-              roundSettings={roundSettings}
-            />
-          </SeasonAdminSection>
-
-          <SeasonAdminSection id="disponibilidad-recomendaciones" title={tx("Disponibilidad y recomendaciones")} className="settings-search-target">
-            <AvailabilityRecommendationsSettingsPanel
-              activeLeagueId={activeLeague.id}
-              roundSettings={roundSettings}
-            />
-          </SeasonAdminSection>
-
-          <SeasonAdminSection id="acciones-partido" title={tx("Acciones de partido para jugadores")} className="settings-search-target">
-            <PlayerMatchActionsSettingsPanel
-              activeLeagueId={activeLeague.id}
-              roundSettings={roundSettings}
-            />
-          </SeasonAdminSection>
-
-          <SeasonAdminSection id="bolas-organizacion" title={tx("Bolas asignadas por la organización")} className="settings-search-target">
-            <OrganizationBallsSettingsPanel
-              activeLeagueId={activeLeague.id}
-              roundSettings={roundSettings}
-              players={players}
-              matches={matches}
-              creatorPlayerId={registrationRecipientPlayerId}
-              creatorPlayerName={registrationRecipientPlayer?.displayName ?? null}
-            />
-          </SeasonAdminSection>
-
-          <SeasonSectionIntro
-            title={tx("Personas e inscripción")}
+          <SeasonBlockHeader
+            id="bloque-jugadores"
+            number={2}
+            title={tx("Jugadores")}
             description={tx("Gestiona la cuota de inscripción y los nombres de la plantilla activa.")}
           />
-          <SeasonAdminSection id="inscripcion" title={tx("Inscripción de temporada")} data-tour="season-admin-people" className="settings-search-target">
-            <RegistrationFeeSettingsPanel
-              key={activeSeason.id}
-              activeLeagueId={activeLeague.id}
-              roundSettings={roundSettings}
-              canToggleEnabled={false}
-            />
-          </SeasonAdminSection>
-
-          <SeasonAdminSection id="jugadores" title={tx("Jugadores de temporada")} data-tour="season-admin-people" className="settings-search-target">
-            <SeasonPlayerNamesPanel
-              activeLeagueId={activeLeague.id}
-              players={players}
-            />
-          </SeasonAdminSection>
-
-          <SeasonSectionIntro
-            title={tx("Ciclo de vida")}
-            description={tx("Finaliza la temporada o accede a las acciones irreversibles.")}
-          />
-          <SeasonAdminSection id="cierre" title={tx("Cerrar temporada activa")} className="settings-search-target">
-            <FinishSeasonPanel
-              activeLeagueId={activeLeague.id}
-              activeSeasonId={activeSeason.id}
-              winnerName={players[0]?.displayName ?? null}
-            />
-          </SeasonAdminSection>
-
-          <SeasonAdminSection id="zona-sensible" title={tx("Zona de eliminación")} className="settings-search-target">
-            <SeasonDangerZone
-              activeLeagueId={activeLeague.id}
-              activeSeasonId={activeSeason.id}
-              totalRounds={activeSeason.totalRounds}
-            />
-          </SeasonAdminSection>
-        </>
-      ) : isUpcomingSeason ? (
-        <>
-          <SeasonSectionIntro
-            title={tx("Preparación")}
-            description={tx("Completa la plantilla y comprueba los requisitos antes de comenzar.")}
-          />
-          {roundSettings.rosterMode === "self_registration" ? (
-            <SeasonAdminSection id="plantilla-temporada" title={tx("Jugadores de temporada")} className="settings-search-target">
+          {isUpcomingSeason && roundSettings.rosterMode === "self_registration" ? (
+            <SeasonAdminSection id="plantilla-temporada" title={tx("Plantilla de temporada")} summary={summaries.roster} className="settings-search-target">
               <SeasonRosterWaitingRoom
                 leagueId={activeLeague.id}
                 seasonId={activeSeason.id}
               />
             </SeasonAdminSection>
           ) : null}
-
-          <SeasonAdminSection id="inicio-programado" title={tx("Inicio programado")} className="settings-search-target"><ScheduledStartSettingsPanel activeLeagueId={activeLeague.id} roundSettings={roundSettings} /></SeasonAdminSection>
-
-          <SeasonAdminSection id="inicio-temporada" title={tx("Comenzar temporada")} className="settings-search-target">
-            <StartSeasonPanel
+          <SeasonAdminSection id="inscripcion" title={tx("Inscripción de temporada")} summary={summaries.fee} data-tour="season-admin-people" className="settings-search-target">
+            <RegistrationFeeSettingsPanel
+              key={activeSeason.id}
               activeLeagueId={activeLeague.id}
-              activeSeasonId={activeSeason.id}
-              canStartBecauseRegistrationSettled={isRegistrationSettled}
-              scheduledStartAt={roundSettings.scheduledStartAt}
-              canStartBecauseRosterComplete={
-                roundSettings.rosterMode !== "self_registration" ||
-                ((activeLeague.modality !== "fixed_pairs" || getLeaguePairGroups(seasonPlayers.filter(row => row.seasonId === activeSeason.id)).pending.length === 0) && Boolean(roundSettings.playerCapacity) &&
-                  players.length === roundSettings.playerCapacity)
-              }
+              roundSettings={roundSettings}
+              canToggleEnabled={isUpcomingSeason}
             />
           </SeasonAdminSection>
 
-          <SeasonSectionIntro
+          <SeasonAdminSection id="jugadores" title={tx("Jugadores de temporada")} summary={summaries.players} data-tour="season-admin-people" className="settings-search-target">
+            <SeasonPlayerNamesPanel
+              activeLeagueId={activeLeague.id}
+              players={players}
+            />
+          </SeasonAdminSection>
+
+          <SeasonBlockHeader
+            id="bloque-calendario"
+            number={3}
             title={tx("Calendario y jornadas")}
-            description={tx("Revisa el equilibrio, el orden y las fechas antes de publicar la temporada.")}
+            description={isActiveSeason ? tx("Ordena la competición, ajusta los plazos y comprueba el equilibrio del calendario.") : tx("Revisa el equilibrio, el orden y las fechas antes de publicar la temporada.")}
           />
+          <SeasonAdminSection id="jornadas" title={tx("Gestión y orden de jornadas")} summary={summaries.rounds} data-tour="season-admin-calendar" className="settings-search-target">
+            <RoundManagementPanel
+              activeLeagueId={activeLeague.id}
+              activeSeason={activeSeason}
+              roundSettings={roundSettings}
+              matches={matches}
+            />
+          </SeasonAdminSection>
+
+          <SeasonAdminSection id="margen-jornadas" title={tx("Margen de jornadas")} summary={summaries.window} className="settings-search-target">
+            <RoundWindowSettingsPanel
+              key={activeSeason.id}
+              activeLeagueId={activeLeague.id}
+              roundSettings={roundSettings}
+              locations={activeLeague.locations}
+              canEditOpening={isUpcomingSeason}
+            />
+          </SeasonAdminSection>
+
+          <SeasonAdminSection id="visibilidad-calendario" title={tx("Visibilidad de emparejamientos")} summary={summaries.visibility} className="settings-search-target">
+            <ProgressiveCalendarSettingsPanel
+              activeLeagueId={activeLeague.id}
+              activeSeason={activeSeason}
+              roundSettings={roundSettings}
+              matches={matches}
+            />
+          </SeasonAdminSection>
+
           {canAuditCalendar ? (
             <SeasonAdminSection id="equilibrio-calendario" title={tx("Equilibrio del calendario")} className="settings-search-target">
               <BalancedCalendarAuditPanel
@@ -2068,74 +1915,54 @@ export default function AdminSeasonPage() {
             </SeasonAdminSection>
           ) : null}
 
-          <SeasonAdminSection id="jornadas" title={tx("Gestión y orden de jornadas")} data-tour="season-admin-calendar" className="settings-search-target">
-            <RoundManagementPanel
-              activeLeagueId={activeLeague.id}
-              activeSeason={activeSeason}
-              roundSettings={roundSettings}
-              matches={matches}
-            />
-          </SeasonAdminSection>
-
-          <SeasonAdminSection id="margen-jornadas" title={tx("Margen de jornadas")} className="settings-search-target">
-            <RoundWindowSettingsPanel
-              key={activeSeason.id}
-              activeLeagueId={activeLeague.id}
-              roundSettings={roundSettings}
-              locations={activeLeague.locations}
-              canEditOpening
-            />
-          </SeasonAdminSection>
-
-          <SeasonAdminSection id="visibilidad-calendario" title={tx("Visibilidad de emparejamientos")} className="settings-search-target">
-            <ProgressiveCalendarSettingsPanel
-              activeLeagueId={activeLeague.id}
-              activeSeason={activeSeason}
-              roundSettings={roundSettings}
-              matches={matches}
-            />
-          </SeasonAdminSection>
-
-          <SeasonSectionIntro
+          <SeasonBlockHeader
+            id="bloque-reglas"
+            number={4}
             title={tx("Reglas de competición")}
-            description={tx("Configura MVP, confirmaciones, formato de sets y acciones de los jugadores.")}
+            description={tx("Define MVP, confirmaciones, formato de sets y acciones permitidas a los jugadores.")}
           />
-          <SeasonAdminSection id="mvp" title={tx("Sistema MVP")} className="settings-search-target">
+          <SeasonAdminSection id="mvp" title={tx("Sistema MVP")} summary={summaries.mvp} className="settings-search-target">
             <MvpSystemSettingsPanel
               activeLeagueId={activeLeague.id}
               roundSettings={roundSettings}
             />
           </SeasonAdminSection>
 
-          <SeasonAdminSection id="confirmaciones" title={tx("Confirmación de resultados")} className="settings-search-target">
+          <SeasonAdminSection id="confirmaciones" title={tx("Confirmación de resultados")} summary={summaries.confirmation} className="settings-search-target">
             <ResultConfirmationSettingsPanel
               activeLeagueId={activeLeague.id}
               roundSettings={roundSettings}
             />
           </SeasonAdminSection>
 
-          <SeasonAdminSection id="regla-tres-sets" title={tx("Regla de los tres sets")} className="settings-search-target">
+          <SeasonAdminSection id="regla-tres-sets" title={tx("Regla de los tres sets")} summary={summaries.sets} className="settings-search-target">
             <RequiresThreeSetsSettingsPanel
               activeLeagueId={activeLeague.id}
               roundSettings={roundSettings}
             />
           </SeasonAdminSection>
 
-          <SeasonAdminSection id="disponibilidad-recomendaciones" title={tx("Disponibilidad y recomendaciones")} className="settings-search-target">
+          <SeasonAdminSection id="disponibilidad-recomendaciones" title={tx("Disponibilidad y recomendaciones")} summary={summaries.availability} className="settings-search-target">
             <AvailabilityRecommendationsSettingsPanel
               activeLeagueId={activeLeague.id}
               roundSettings={roundSettings}
             />
           </SeasonAdminSection>
 
-          <SeasonAdminSection id="acciones-partido" title={tx("Acciones de partido para jugadores")} className="settings-search-target">
+          <SeasonAdminSection id="acciones-partido" title={tx("Acciones de partido para jugadores")} summary={summaries.actions} className="settings-search-target">
             <PlayerMatchActionsSettingsPanel
               activeLeagueId={activeLeague.id}
               roundSettings={roundSettings}
             />
           </SeasonAdminSection>
 
-          <SeasonAdminSection id="bolas-organizacion" title={tx("Bolas asignadas por la organización")} className="settings-search-target">
+          <SeasonBlockHeader
+            id="bloque-organizacion"
+            number={5}
+            title={tx("Organización")}
+            description={tx("Material y reparto de la organización durante la temporada.")}
+          />
+          <SeasonAdminSection id="bolas-organizacion" title={tx("Bolas asignadas por la organización")} summary={summaries.balls} className="settings-search-target">
             <OrganizationBallsSettingsPanel
               activeLeagueId={activeLeague.id}
               roundSettings={roundSettings}
@@ -2146,27 +1973,9 @@ export default function AdminSeasonPage() {
             />
           </SeasonAdminSection>
 
-          <SeasonSectionIntro
-            title={tx("Personas e inscripción")}
-            description={tx("Revisa la cuota, las plazas y los nombres antes de iniciar la competición.")}
-          />
-          <SeasonAdminSection id="inscripcion" title={tx("Inscripción de temporada")} data-tour="season-admin-people" className="settings-search-target">
-            <RegistrationFeeSettingsPanel
-              key={activeSeason.id}
-              activeLeagueId={activeLeague.id}
-              roundSettings={roundSettings}
-              canToggleEnabled
-            />
-          </SeasonAdminSection>
-
-          <SeasonAdminSection id="jugadores" title={tx("Jugadores de temporada")} data-tour="season-admin-people" className="settings-search-target">
-            <SeasonPlayerNamesPanel
-              activeLeagueId={activeLeague.id}
-              players={players}
-            />
-          </SeasonAdminSection>
-
-          <SeasonSectionIntro
+          <SeasonBlockHeader
+            id="bloque-zona-sensible"
+            number={6}
             title={tx("Zona sensible")}
             description={tx("Acciones que pueden eliminar la temporada o su calendario.")}
           />
@@ -2180,27 +1989,10 @@ export default function AdminSeasonPage() {
         </>
       ) : hasCreatedLeagueSeason ? (
         <>
-          <SeasonSectionIntro
-            title={tx("Accesos y plantilla")}
-            description={tx("Consulta la invitación y los jugadores de la temporada finalizada.")}
-          />
-          <div id="invitacion" className="settings-search-target">
-            <InviteLinkCard
-              inviteCode={inviteCode}
-              leagueName={activeLeague.name}
-            />
-          </div>
-
-          <SeasonAdminSection id="jugadores" title={tx("Jugadores de temporada")} data-tour="season-admin-people" className="settings-search-target">
-            <SeasonPlayerNamesPanel
-              activeLeagueId={activeLeague.id}
-              players={players}
-              readOnly={!isSuperuser}
-            />
-          </SeasonAdminSection>
-
-          <SeasonSectionIntro
-            title={tx("Siguiente ciclo")}
+          <SeasonBlockHeader
+            id="bloque-estado"
+            number={1}
+            title={tx("Estado")}
             description={isSuperuser ? tx("Reabre la temporada si procede o prepara la siguiente edición.") : tx("La temporada finalizada permanece en solo lectura. Prepara la siguiente edición cuando corresponda.")}
           />
           {canReopenFinishedSeason ? (
@@ -2242,9 +2034,28 @@ export default function AdminSeasonPage() {
                 </p>
               ) : null}
             </AppCard>
-
-
           </div>
+
+          <SeasonBlockHeader
+            id="bloque-jugadores"
+            number={2}
+            title={tx("Jugadores")}
+            description={tx("Consulta la invitación y los jugadores de la temporada finalizada.")}
+          />
+          <div id="invitacion" className="settings-search-target">
+            <InviteLinkCard
+              inviteCode={inviteCode}
+              leagueName={activeLeague.name}
+            />
+          </div>
+
+          <SeasonAdminSection id="jugadores" title={tx("Jugadores de temporada")} summary={summaries.players} data-tour="season-admin-people" className="settings-search-target">
+            <SeasonPlayerNamesPanel
+              activeLeagueId={activeLeague.id}
+              players={players}
+              readOnly={!isSuperuser}
+            />
+          </SeasonAdminSection>
         </>
       ) : null}
       </div>
