@@ -9,6 +9,7 @@ import { useSession } from "next-auth/react";
 import { PlayerAvatar } from "@/components/player/PlayerAvatar";
 import { SeasonRosterWaitingRoom } from "@/components/season/SeasonRosterWaitingRoom";
 import { getLeaguePairGroups } from "@/lib/fixedPairLeague";
+import { AdminBlockHeader } from "@/components/admin/AdminBlockHeader";
 import { SeasonAdminSection } from "@/components/admin/season/SeasonAdminSection";
 import { SeasonDangerZone } from "@/components/admin/season/SeasonDangerZone";
 import { OrganizationBallsSettingsPanel } from "@/components/admin/season/OrganizationBallsSettingsPanel";
@@ -83,34 +84,6 @@ type SeasonNavigationLink = {
   danger?: boolean;
   primary?: boolean;
 };
-
-function SeasonBlockHeader({
-  id,
-  number,
-  title,
-  description,
-}: {
-  id: string;
-  number: number;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div id={id} className="flex items-start gap-3 px-1 pt-3">
-      <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-950 type-caption font-black text-white">
-        {number}
-      </span>
-      <div className="min-w-0">
-        <p className="type-caption font-black uppercase tracking-[0.2em] text-neutral-600">
-          {title}
-        </p>
-        <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
-          {description}
-        </p>
-      </div>
-    </div>
-  );
-}
 
 function SeasonNavigation({
   isActiveSeason,
@@ -1805,7 +1778,7 @@ export default function AdminSeasonPage() {
 
       {hasCreatedLeagueSeason && !isFinishedSeason ? (
         <>
-          <SeasonBlockHeader
+          <AdminBlockHeader
             id="bloque-estado"
             number={1}
             title={tx("Estado")}
@@ -1839,7 +1812,7 @@ export default function AdminSeasonPage() {
             </SeasonAdminSection>
           )}
 
-          <SeasonBlockHeader
+          <AdminBlockHeader
             id="bloque-jugadores"
             number={2}
             title={tx("Jugadores")}
@@ -1869,7 +1842,7 @@ export default function AdminSeasonPage() {
             />
           </SeasonAdminSection>
 
-          <SeasonBlockHeader
+          <AdminBlockHeader
             id="bloque-calendario"
             number={3}
             title={tx("Calendario y jornadas")}
@@ -1915,7 +1888,7 @@ export default function AdminSeasonPage() {
             </SeasonAdminSection>
           ) : null}
 
-          <SeasonBlockHeader
+          <AdminBlockHeader
             id="bloque-reglas"
             number={4}
             title={tx("Reglas de competición")}
@@ -1956,7 +1929,7 @@ export default function AdminSeasonPage() {
             />
           </SeasonAdminSection>
 
-          <SeasonBlockHeader
+          <AdminBlockHeader
             id="bloque-organizacion"
             number={5}
             title={tx("Organización")}
@@ -1973,7 +1946,7 @@ export default function AdminSeasonPage() {
             />
           </SeasonAdminSection>
 
-          <SeasonBlockHeader
+          <AdminBlockHeader
             id="bloque-zona-sensible"
             number={6}
             title={tx("Zona sensible")}
@@ -1989,7 +1962,7 @@ export default function AdminSeasonPage() {
         </>
       ) : hasCreatedLeagueSeason ? (
         <>
-          <SeasonBlockHeader
+          <AdminBlockHeader
             id="bloque-estado"
             number={1}
             title={tx("Estado")}
@@ -2036,7 +2009,7 @@ export default function AdminSeasonPage() {
             </AppCard>
           </div>
 
-          <SeasonBlockHeader
+          <AdminBlockHeader
             id="bloque-jugadores"
             number={2}
             title={tx("Jugadores")}

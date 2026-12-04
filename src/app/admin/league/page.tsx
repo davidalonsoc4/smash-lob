@@ -7,6 +7,8 @@ import { LeagueLocationsEditor } from "@/components/league/LeagueLocationsEditor
 import { LeagueLogo } from "@/components/league/LeagueLogo"
 import { AppCard } from "@/components/ui/AppCard"
 import { BackButton } from "@/components/ui/BackButton"
+import { AdminBlockHeader } from "@/components/admin/AdminBlockHeader"
+import { SeasonAdminSection } from "@/components/admin/season/SeasonAdminSection"
 import { useLeagueAccess } from "@/context/LeagueAccessProvider"
 import { useCurrentLeagueData } from "@/hooks/useCurrentLeagueData"
 import { useI18n } from "@/i18n/I18nProvider"
@@ -667,34 +669,37 @@ export default function AdminLeaguePage() {
 
       </header>
 
-      <AppCard className="p-2.5">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-neutral-400">
-          {tx("Accesos rápidos")}{" "}</p>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <a href="#identidad" className="inline-flex rounded-2xl bg-neutral-100 px-3 py-2 text-center text-xs font-black text-neutral-800 items-center justify-center">
-            {tx("Identidad")}
-          </a>
-          <a href="#lugares" className="inline-flex rounded-2xl bg-neutral-100 px-3 py-2 text-center text-xs font-black text-neutral-800 items-center justify-center">
-            {tx("Lugares")}
-          </a>
-          <a href="#estadisticas-perfil" className="inline-flex rounded-2xl bg-neutral-100 px-3 py-2 text-center text-xs font-black text-neutral-800 items-center justify-center">
-            {tx("Estadísticas")}{" "}</a>
-          {canDeleteLeague ? (
-            <a href="#zona-sensible" className="inline-flex rounded-2xl bg-red-50 px-3 py-2 text-center text-xs font-black text-red-700 items-center justify-center">
-              {tx("Zona sensible")}
+      <AppCard className="p-3">
+        <p className="text-sm font-black text-neutral-950">{tx("Accesos rápidos")}</p>
+        <div className={`mt-3 grid gap-2 ${canDeleteLeague ? "grid-cols-4" : "grid-cols-3"}`}>
+          {[
+            { href: "#bloque-identidad", label: tx("Identidad"), primary: true },
+            { href: "#bloque-lugares", label: tx("Lugares") },
+            { href: "#bloque-historial", label: tx("Estadísticas") },
+            ...(canDeleteLeague ? [{ href: "#bloque-zona-sensible", label: tx("Zona sensible"), danger: true }] : []),
+          ].map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              onClick={() => {
+                const target = document.getElementById(link.href.replace("#bloque-", ""))
+                if (target instanceof HTMLDetailsElement) target.open = true
+              }}
+              className={`rounded-xl px-2 py-2 text-center text-xs font-black ${link.danger ? "bg-red-50 text-red-700" : link.primary ? "bg-neutral-950 text-white" : "bg-neutral-100 text-neutral-800"}`}
+            >
+              {link.label}
             </a>
-          ) : null}
+          ))}
         </div>
       </AppCard>
 
-      <div className="px-1 pt-1">
-        <p className="type-caption font-black uppercase tracking-[0.2em] text-neutral-400">
-          {tx("Identidad")}
-        </p>
-        <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
-          {tx("Nombre, descripción y logotipo que identifican la competición.")}{" "}</p>
-      </div>
-      <div id="identidad" className="settings-search-target">
+      <AdminBlockHeader
+        id="bloque-identidad"
+        number={1}
+        title={tx("Identidad")}
+        description={tx("Nombre, descripción y logotipo que identifican la competición.")}
+      />
+      <SeasonAdminSection id="identidad" title={tx("Datos de la liga")} summary={activeLeague.name} className="settings-search-target">
         <LeagueIdentityForm
           key={`${activeLeague.id}-identity`}
           leagueId={activeLeague.id}
@@ -705,52 +710,52 @@ export default function AdminLeaguePage() {
           initialRecommendations={activeLeague.recommendations ?? ""}
           initialAccentColor={activeLeague.accentColor}
         />
-      </div>
+      </SeasonAdminSection>
 
-      <div className="px-1 pt-1">
-        <p className="type-caption font-black uppercase tracking-[0.2em] text-neutral-400">
-          {tx("Lugares habituales")}{" "}</p>
-        <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
-          {tx("Clubes, municipios, pistas y enlaces de localización usados con frecuencia.")}{" "}</p>
-      </div>
-      <div id="lugares" className="settings-search-target">
+      <AdminBlockHeader
+        id="bloque-lugares"
+        number={2}
+        title={tx("Lugares habituales")}
+        description={tx("Clubes, municipios, pistas y enlaces de localización usados con frecuencia.")}
+      />
+      <SeasonAdminSection id="lugares" title={tx("Lugares habituales")} summary={`${activeLeague.locations.length} ${tx("Lugares")}`} className="settings-search-target">
         <LeagueLocationsForm
           key={`${activeLeague.id}-locations`}
           leagueId={activeLeague.id}
           seasonId={activeSeason.id}
           initialLocations={activeLeague.locations}
         />
-      </div>
+      </SeasonAdminSection>
 
-      <div className="px-1 pt-1">
-        <p className="type-caption font-black uppercase tracking-[0.2em] text-neutral-400">
-          {tx("Historial y perfiles")}{" "}</p>
-        <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
-          {tx("Decide si los perfiles incluyen estadísticas de temporadas anteriores.")}{" "}</p>
-      </div>
-      <div id="estadisticas-perfil" className="settings-search-target">
+      <AdminBlockHeader
+        id="bloque-historial"
+        number={3}
+        title={tx("Historial y perfiles")}
+        description={tx("Decide si los perfiles incluyen estadísticas de temporadas anteriores.")}
+      />
+      <SeasonAdminSection id="estadisticas-perfil" title={tx("Historial y perfiles")} summary={activeLeague.showHistoricalProfileStats === true ? tx("Activado") : tx("Desactivado")} className="settings-search-target">
         <ProfileStatisticsVisibilityCard
           leagueId={activeLeague.id}
           enabled={activeLeague.showHistoricalProfileStats === true}
         />
-      </div>
+      </SeasonAdminSection>
 
       {canDeleteLeague ? (
         <>
-          <div className="px-1 pt-1">
-            <p className="type-caption font-black uppercase tracking-[0.2em] text-red-400">
-              {tx("Zona sensible")}
-            </p>
-            <p className="mt-1 text-xs font-semibold leading-5 text-red-600">
-              {tx("Acciones permanentes reservadas al creador de la liga.")}{" "}</p>
-          </div>
-          <div id="zona-sensible" className="settings-search-target">
-          <DeleteLeagueCard
-            leagueId={activeLeague.id}
-            leagueName={activeLeague.name}
-            onDeleteLeague={deleteLeague}
+          <AdminBlockHeader
+            id="bloque-zona-sensible"
+            number={4}
+            title={tx("Zona sensible")}
+            description={tx("Acciones permanentes reservadas al creador de la liga.")}
+            danger
           />
-          </div>
+          <SeasonAdminSection id="zona-sensible" title={tx("Eliminar liga")} className="settings-search-target">
+            <DeleteLeagueCard
+              leagueId={activeLeague.id}
+              leagueName={activeLeague.name}
+              onDeleteLeague={deleteLeague}
+            />
+          </SeasonAdminSection>
         </>
       ) : null}
     </div>

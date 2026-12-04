@@ -4106,6 +4106,12 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.33 — Administrar liga con el mismo patrón por bloques (04/12/2026)
+Solo PRE.
+- **Administrar liga** sigue el mismo diseño que Administrar temporada: cuatro bloques numerados (Identidad, Lugares habituales, Historial y perfiles, Zona sensible), cada uno con un apartado plegable que muestra debajo del título su valor actual (nombre de la liga, número de lugares, estadísticas históricas activadas o no). Accesos rápidos en una fila que abre el apartado.
+- El encabezado numerado pasa a un componente compartido (`AdminBlockHeader`) que usan las dos pantallas. Se conservan los `id` de cada apartado (identidad, lugares, estadisticas-perfil, zona-sensible).
+- Sin migraciones.
+
 ## v1.23.0-pre.32 — Administrar temporada con un único orden por bloques (04/12/2026)
 Solo PRE.
 - **Mismo orden en todos los estados** (próxima, activa, finalizada): 1 Estado (comenzar / cerrar / reabrir y siguiente temporada), 2 Jugadores (plantilla, inscripción, nombres), 3 Calendario (jornadas, margen, visibilidad, equilibrio), 4 Reglas (MVP, confirmación, tres sets, disponibilidad, acciones), 5 Organización (bolas), 6 Zona sensible. Antes el orden cambiaba según el estado y repetía el código tres veces.
