@@ -1683,6 +1683,7 @@ export function NewSeasonForm({
         )}
       </AppCard>
 
+      {isLightCreator ? null : (
       <AppCard data-season-duration>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -1801,7 +1802,7 @@ export function NewSeasonForm({
               </p>
             </label>
         )}
-      </AppCard>
+      </AppCard>)}
 
       {isPairLeague && rosterMode === "fixed" && calendarMode === "manual" && !areLeagueMatchesPaired(manualCalendarMatches, fixedPairs) ? <p role="status" className="text-sm font-semibold text-amber-700">{tx("Los cruces manuales deben respetar las parejas elegidas. Ajusta los jugadores o restaura el calendario automático.")}</p> : null}
       {rosterMode === "fixed" && calendarMode === "manual" ? (

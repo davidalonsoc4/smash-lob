@@ -4106,6 +4106,12 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.35 — Creador Ligero: temporadas solo a una vuelta (04/12/2026)
+Solo PRE.
+- El Creador Ligero solo crea temporadas **a una vuelta**: el servidor rechaza (`season_length_not_allowed`) cualquier modo distinto de `single` (doble vuelta o ampliada) y el formulario de nueva temporada oculta la tarjeta de duración para este rol. Tests unitarios ampliados.
+- Cuenta de prueba del rol en PRE: davidalonsoc8@gmail.com (asignado directamente en la base de PRE; no es superusuario ni creador completo).
+- Sin migraciones.
+
 ## v1.23.0-pre.34 — Barra de búsqueda fija en las pantallas de administración (04/12/2026)
 Solo PRE.
 - **Caja de búsqueda al inicio** de Administración de liga (panel), Administrar liga y Administrar temporada, además del botón flotante de ajustes. Filtra en vivo: oculta lo que no coincide y abre los apartados que sí. Ignora mayúsculas y tildes, y todas las palabras escritas deben aparecer en el título, el valor actual o sus palabras clave (`src/lib/adminSearchKeywords.ts`).

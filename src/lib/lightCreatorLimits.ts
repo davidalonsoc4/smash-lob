@@ -39,10 +39,14 @@ type SeasonLimitInput = {
   registrationFeeEnabled: boolean
   organizationBallsAssigned: boolean
   mvpSystem: string
+  /** Omitted when the request cannot change the season length. */
+  scheduleMode?: string
 }
 
 /** Returns the reason a season request leaves the light creator profile, or null if it fits. */
 export function getLightCreatorSeasonViolation(input: SeasonLimitInput) {
+  // One round robin only: seasons are never doubled or extended.
+  if (input.scheduleMode !== undefined && input.scheduleMode !== "single") return "season_length_not_allowed"
   if (input.roundWindowMode !== "none") return "date_margins_not_allowed"
   if (input.registrationFeeEnabled) return "registration_fee_not_allowed"
   if (input.organizationBallsAssigned) return "balls_not_allowed"

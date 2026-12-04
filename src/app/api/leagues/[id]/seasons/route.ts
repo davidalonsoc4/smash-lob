@@ -382,7 +382,7 @@ export async function POST(
   }
 
   if (await isLightCreatorUser(access.actor.supabase, access.actor.user.id)) {
-    const violation = getLightCreatorSeasonViolation({ roundWindowMode, registrationFeeEnabled, organizationBallsAssigned, mvpSystem })
+    const violation = getLightCreatorSeasonViolation({ scheduleMode, roundWindowMode, registrationFeeEnabled, organizationBallsAssigned, mvpSystem })
     if (violation) return NextResponse.json({ error: violation }, { status: 403 })
   }
 
