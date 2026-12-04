@@ -34,7 +34,7 @@ export async function GET() {
     supabase
       .from("app_users")
       .select(
-        "id,email,display_name,first_name,last_name,avatar_url,is_superuser,can_create_leagues,profile_completed_at,availability_completed_at,created_at,suspended_at,suspension_reason",
+        "id,email,display_name,first_name,last_name,avatar_url,is_superuser,can_create_leagues,light_creator,profile_completed_at,availability_completed_at,created_at,suspended_at,suspension_reason",
       )
       .order("created_at", { ascending: false }),
     supabase
@@ -202,6 +202,7 @@ export async function GET() {
       lastName: user.last_name ?? "",
       isSuperuser: Boolean(user.is_superuser),
       canCreateLeagues: Boolean(user.can_create_leagues),
+      lightCreator: Boolean(user.light_creator),
       profileCompleted: Boolean(user.profile_completed_at),
       availabilityCompleted: Boolean(user.availability_completed_at),
       createdAt: user.created_at,

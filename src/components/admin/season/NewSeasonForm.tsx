@@ -412,14 +412,16 @@ const mvpSystemOptions: {
 function MvpSystemOptions({
   value,
   onChange,
+  lightCreator = false,
 }: {
   value: MvpSystem;
   onChange: (value: MvpSystem) => void;
+  lightCreator?: boolean;
 }) {
   const { tx } = useI18n()
   return (
     <div className="mt-3 grid gap-2">
-      {mvpSystemOptions.map((option) => {
+      {mvpSystemOptions.filter((option) => !lightCreator || option.value === "none" || option.value === "automatic").map((option) => {
         const selected = value === option.value;
 
         return (
@@ -545,6 +547,7 @@ export function NewSeasonForm({
     deleteLeague,
     getLeagueInviteCode,
     isSuperuser,
+    isLightCreator,
     leagues: accessibleLeagues,
     linkCurrentUserToLeaguePlayer,
     userId,
@@ -644,7 +647,7 @@ export function NewSeasonForm({
   const [secretDaysBefore, setSecretDaysBefore] = useState("7");
   const [roundWindowDays, setRoundWindowDays] = useState("15");
   const [requiresThreeSets, setRequiresThreeSets] = useState(true);
-  const [mvpSystem, setMvpSystem] = useState<MvpSystem>("automatic_advanced");
+  const [mvpSystem, setMvpSystem] = useState<MvpSystem>(isLightCreator ? "automatic" : "automatic_advanced");
   const [resultConfirmationMode, setResultConfirmationMode] =
     useState<ResultConfirmationMode>("none");
   const [availabilityRecommendationsEnabled, setAvailabilityRecommendationsEnabled] = useState(false);
@@ -2084,6 +2087,7 @@ export function NewSeasonForm({
         ) : null}
       </AppCard>
 
+      {isLightCreator ? null : (
       <AppCard>
         <p className="font-bold">{t.adminSeason.roundWindowTitle}</p>
         <p className="mt-1 text-xs font-semibold text-neutral-500">
@@ -2227,7 +2231,7 @@ export function NewSeasonForm({
             </label>
           </div>
         ) : null}
-      </AppCard>
+      </AppCard>)}
 
 </div></details>
 <details className="league-creation-details"><summary><span className="league-creation-block-title"><span className="league-creation-range">4–7</span>{tx("Reglas de juego")}</span><span className="text-xs font-normal text-neutral-500">{tx(requiresThreeSets ? "Tres sets completos" : "Al mejor de tres sets")}</span></summary><div className="space-y-3 p-3 pt-0">      <AppCard>
@@ -2273,6 +2277,7 @@ export function NewSeasonForm({
           {tx("Decide si habrá MVP de jornada y cómo se seleccionará.")}{" "}</p>
 
         <MvpSystemOptions
+          lightCreator={isLightCreator}
           value={mvpSystem}
           onChange={(nextSystem) => {
             setMvpSystem(nextSystem);
@@ -2298,7 +2303,7 @@ export function NewSeasonForm({
       </AppCard>
 
 </div></details>
-<details className="league-creation-details"><summary><span className="league-creation-block-title"><span className="league-creation-range">8–9</span>{tx("Organización y pagos")}</span><span className="text-xs font-normal text-neutral-500">{hasRegistrationFee ? `${registrationFeeAmount} €` : tx("Sin cuota")}</span></summary><div className="space-y-3 p-3 pt-0">      <AppCard>
+{isLightCreator ? null : (<><details className="league-creation-details"><summary><span className="league-creation-block-title"><span className="league-creation-range">8–9</span>{tx("Organización y pagos")}</span><span className="text-xs font-normal text-neutral-500">{hasRegistrationFee ? `${registrationFeeAmount} €` : tx("Sin cuota")}</span></summary><div className="space-y-3 p-3 pt-0">      <AppCard>
         <div className="league-creation-block-title"><span aria-hidden="true" className="league-creation-number">8</span><p className="text-sm font-black">{tx("Bolas asignadas por la organización")}</p></div>
         <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
           {tx("La organización entrega un bote por partido. Se desactiva la compra de bolas y la app asigna el encargado con el menor número de custodios posible.")}
@@ -2451,7 +2456,7 @@ export function NewSeasonForm({
         ) : null}
       </AppCard>
 
-</div></details>
+</div></details></>)}
 </div>
 {creationStep === "summary" ? <SeasonCreationSummary groups={summaryGroups} participants={summaryParticipants} onEdit={goToCreationStep} /> : null}
       {creationStep === "basic" ? <AppCard><div className="flex items-center justify-between gap-3"><h3 className="text-sm font-bold">{tx(customized ? "Ajustes personalizados" : "Configuración básica")}</h3><button type="button" onClick={() => goToCreationStep("advanced")} className="league-creation-secondary league-creation-advanced">{tx("Personalizar ajustes avanzados")}</button></div><p className="mt-2 text-xs leading-5 text-neutral-500">{totalSeasonRounds} {t.adminSeason.roundsShortLabel} · {tx(calendarMode === "balanced" ? "Calendario automático" : "Calendario manual")} · {tx(calendarVisibilityMode === "full" ? "Calendario completo visible" : "Publicación progresiva")} · {tx(scheduledStartAt ? "Inicio programado" : "Inicio manual")}</p><p className="mt-1 text-xs leading-5 text-neutral-500">{tx(requiresThreeSets ? "Tres sets completos" : "Al mejor de tres sets")} · {tx(mvpSystem === "automatic_advanced" ? "MVP automático avanzado" : mvpSystem === "automatic" ? "MVP automático" : "MVP personalizado")} · {tx(hasRegistrationFee ? "Con cuota" : "Sin cuota")}</p></AppCard> : null}

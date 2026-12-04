@@ -4106,6 +4106,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.30 — Rol «Creador Ligero» (04/12/2026)
+Solo PRE.
+- **Nuevo rol «Creador Ligero»** (columna `app_users.light_creator`; interruptor en Administración de usuarios, deshabilitado si la cuenta ya es creador completo). Crea ligas como un creador, pero con límites aplicados en servidor: solo ligas individuales, una liga en propiedad (tope provisional hasta que existan los créditos), temporadas sin margen de fechas, sin cuota de inscripción, sin bolas de la organización y MVP solo Ninguno o Automático.
+- **Torneos separados**: `canCreateTournaments` ya no se concede con el permiso de crear ligas al Creador Ligero; solo superusuario y creador completo.
+- Formularios: sin «Por parejas fijas» al crear liga; la nueva temporada oculta margen de jornadas y «Organización y pagos» y arranca con MVP automático; en Administrar temporada se ocultan Margen de jornadas, Bolas e Inscripción, y solo se ofrecen MVP Ninguno y Automático.
+- Créditos: aparcados por decisión del usuario; no hay nada construido.
+- **Migración nueva** `20261204100000_light_creator_role` (PRE aplicada; PROD pendiente de autorización).
+
 ## v1.23.0-pre.29 — Fuera el aviso «Partido personal» del amistoso (04/12/2026)
 Solo PRE.
 - Se quita la caja azul «Partido personal» del final del detalle del amistoso. La aclaración (no afecta a clasificación, estadísticas oficiales ni récords) queda solo en la guía del amistoso, que ahora la muestra como paso centrado, sin elemento al que apuntar.

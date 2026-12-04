@@ -43,9 +43,9 @@ const actionClass = "app-action-button flex min-h-11 items-center justify-center
 export function CompetitionsOverview({ view = "summary" }: { view?: "summary" | "leagues" | "tournaments" }) {
   const { t, tx, locale } = useI18n()
   const { changeActiveLeague } = useActiveLeague()
-  const { canCreateLeagues, isSuperuser, isAccessHydrated, getMembershipForLeague, isLeagueAdmin, isLeagueSpectator, userLeagues, overview, preloadLeagueSnapshot } = useLeagueAccess()
+  const { canCreateLeagues, isLightCreator, isSuperuser, isAccessHydrated, getMembershipForLeague, isLeagueAdmin, isLeagueSpectator, userLeagues, overview, preloadLeagueSnapshot } = useLeagueAccess()
   const canCreateCompetition = canCreateLeagues
-  const canCreateTournament = areTournamentsEnabled() && canCreateTournaments({ canCreateLeagues, isSuperuser })
+  const canCreateTournament = areTournamentsEnabled() && canCreateTournaments({ canCreateLeagues, isLightCreator, isSuperuser })
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const memberLeagues = userLeagues.filter(league => getMembershipForLeague(league.id))
   const { matches, resultConfirmations } = useMatchData()

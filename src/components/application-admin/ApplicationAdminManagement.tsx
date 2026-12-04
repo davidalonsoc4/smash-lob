@@ -27,6 +27,7 @@ type ApplicationUser = {
   lastName: string
   isSuperuser: boolean
   canCreateLeagues: boolean
+  lightCreator: boolean
   profileCompleted: boolean
   availabilityCompleted: boolean
   createdAt: string
@@ -312,6 +313,7 @@ function ApplicationUsersView() {
           firstName: formatProfileName(user.firstName),
           lastName: formatProfileName(user.lastName),
           canCreateLeagues: user.canCreateLeagues,
+          lightCreator: user.lightCreator,
         }),
       })
       const result = (await response.json()) as { error?: string }
@@ -691,6 +693,18 @@ function ApplicationUsersView() {
                       canCreateLeagues: event.target.checked,
                     })
                   }
+                />
+              </label>
+              <label className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-neutral-100 px-3 py-2">
+                <span>
+                  <span className="block text-xs font-black text-neutral-700">Creador Ligero</span>
+                  <span className="block type-caption font-semibold text-neutral-500">Solo ligas individuales con límites; sin torneos</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={user.lightCreator}
+                  disabled={user.canCreateLeagues}
+                  onChange={(event) => updateLocalUser(user.id, { lightCreator: event.target.checked })}
                 />
               </label>
               <div className="mt-3 grid grid-cols-2 gap-2">

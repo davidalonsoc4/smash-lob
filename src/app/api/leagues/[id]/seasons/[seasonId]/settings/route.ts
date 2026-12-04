@@ -11,6 +11,7 @@ import {
   updateServerSeasonRoundSettings,
 } from "@/lib/serverSeasonMutations"
 import { parseJsonBody, validateUuid } from "@/lib/serverRequest"
+import { getLightCreatorSeasonViolation, isLightCreatorUser } from "@/lib/lightCreatorLimits"
 import { hasScheduledStartChanged } from "@/lib/organizationBallsAssignment"
 import type { SeasonRoundSettings } from "@/context/SeasonSettingsProvider"
 
@@ -237,6 +238,11 @@ export async function PUT(
     || (body?.ballsAssignmentMode !== undefined && body.ballsAssignmentMode !== "priority" && body.ballsAssignmentMode !== "selected")
   ) {
     return NextResponse.json({ error: "invalid_request" }, { status: 400 })
+  }
+
+  if (await isLightCreatorUser(access.actor.supabase, access.actor.user.id)) {
+    const violation = getLightCreatorSeasonViolation({ roundWindowMode, registrationFeeEnabled: registrationFee.enabled, organizationBallsAssigned, mvpSystem })
+    if (violation) return NextResponse.json({ error: violation }, { status: 403 })
   }
 
   const effectiveOpeningRoundAt =

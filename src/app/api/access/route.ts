@@ -105,7 +105,7 @@ export async function GET(request: Request) {
 
   const {
     supabase,
-    user: { id: userId, email, isSuperuser, isAppAdmin, canCreateLeagues },
+    user: { id: userId, email, isSuperuser, isAppAdmin, canCreateLeagues, isLightCreator },
   } = authResult.actor
   const requestedAdminContext = new URL(request.url).searchParams.get("context") === "admin"
   const overviewOnly = !requestedAdminContext && request.headers.get(LEAGUE_ACCESS_SCOPE_HEADER) === "overview"
@@ -171,6 +171,7 @@ export async function GET(request: Request) {
       isSuperuser,
       isAppAdmin,
       canCreateLeagues,
+      isLightCreator,
       leagues: [],
       memberships: ownMemberships,
       spectatorLeagueIds: effectiveSpectatorLeagueIds,
@@ -210,6 +211,7 @@ export async function GET(request: Request) {
       isSuperuser,
       isAppAdmin,
       canCreateLeagues,
+      isLightCreator,
       leagues,
       memberships: isSuperuser ? [] : ownMemberships,
       spectatorLeagueIds: effectiveSpectatorLeagueIds,
@@ -653,6 +655,7 @@ export async function GET(request: Request) {
     isSuperuser,
     isAppAdmin,
     canCreateLeagues,
+    isLightCreator,
     leagues,
     memberships,
     spectatorLeagueIds: effectiveSpectatorLeagueIds,

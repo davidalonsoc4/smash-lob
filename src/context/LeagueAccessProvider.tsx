@@ -83,6 +83,7 @@ type LeagueAccessContextValue = {
   isSuperuser: boolean;
   isAppAdmin: boolean;
   canCreateLeagues: boolean;
+  isLightCreator: boolean;
   isAdminViewEnabled: boolean;
   setAdminViewEnabled: (enabled: boolean) => void;
   getLeagueExperienceMode: (leagueId: string) => LeagueExperienceMode;
@@ -535,9 +536,11 @@ export function LeagueAccessProvider({ children }: LeagueAccessProviderProps) {
   const [isSuperuserFromDb, setIsSuperuserFromDb] = useState(false);
   const [isAppAdminFromDb, setIsAppAdminFromDb] = useState(false);
   const [canCreateLeaguesFromDb, setCanCreateLeaguesFromDb] = useState(false);
+  const [isLightCreatorFromDb, setIsLightCreatorFromDb] = useState(false);
   const isSuperuser = Boolean(userId) && isSuperuserFromDb;
   const isAppAdmin = Boolean(userId) && isAppAdminFromDb;
   const canCreateLeagues = Boolean(userId) && canCreateLeaguesFromDb;
+  const isLightCreator = canCreateLeagues && isLightCreatorFromDb;
   const [isAdminViewEnabled, setIsAdminViewEnabledState] = useState(
     readStoredAdminViewEnabled,
   );
@@ -618,6 +621,7 @@ export function LeagueAccessProvider({ children }: LeagueAccessProviderProps) {
         setIsSuperuserFromDb(snapshot.isSuperuser);
         setIsAppAdminFromDb(Boolean(snapshot.isAppAdmin));
         setCanCreateLeaguesFromDb(snapshot.canCreateLeagues);
+        setIsLightCreatorFromDb(Boolean(snapshot.isLightCreator));
         setSpectatorLeagueIds(snapshot.spectatorLeagueIds);
         writeCachedSpectatorLeagueIds(
           userId as string,
@@ -706,6 +710,7 @@ export function LeagueAccessProvider({ children }: LeagueAccessProviderProps) {
       setIsSuperuserFromDb(snapshot.isSuperuser);
       setIsAppAdminFromDb(Boolean(snapshot.isAppAdmin));
       setCanCreateLeaguesFromDb(snapshot.canCreateLeagues);
+      setIsLightCreatorFromDb(Boolean(snapshot.isLightCreator));
       setSpectatorLeagueIds(snapshot.spectatorLeagueIds);
       writeCachedSpectatorLeagueIds(userId, snapshot.spectatorLeagueIds);
 
@@ -1894,6 +1899,7 @@ export function LeagueAccessProvider({ children }: LeagueAccessProviderProps) {
       isSuperuser,
       isAppAdmin,
       canCreateLeagues,
+      isLightCreator,
       isAdminViewEnabled,
       setAdminViewEnabled,
       getLeagueExperienceMode,
@@ -1975,6 +1981,7 @@ export function LeagueAccessProvider({ children }: LeagueAccessProviderProps) {
       isSuperuser,
       isAppAdmin,
       canCreateLeagues,
+      isLightCreator,
       isAdminViewEnabled,
       setAdminViewEnabled,
       leagues,

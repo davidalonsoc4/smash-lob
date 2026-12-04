@@ -23,6 +23,8 @@ export type AuthenticatedAppUser = {
     isSuperuser: boolean
     isAppAdmin: boolean
     canCreateLeagues: boolean
+    /** Light creator: creates leagues with limits and never tournaments (full creators are not light). */
+    isLightCreator: boolean
     handle: string | null
     handleChangedAt: string | null
   }
@@ -49,7 +51,7 @@ export async function requireAuthenticatedAppUser(): Promise<
     return { ok: false, status: 501, error: "missing_service_role" }
   }
 
-  const userSelect = "id,email,display_name,first_name,last_name,profile_completed_at,availability_completed_at,standard_availability_timezone,standard_availability_weekly_slots,avatar_url,preferred_side,dominant_hand,is_superuser,is_app_admin,can_create_leagues,handle,handle_changed_at,suspended_at,suspension_reason"
+  const userSelect = "id,email,display_name,first_name,last_name,profile_completed_at,availability_completed_at,standard_availability_timezone,standard_availability_weekly_slots,avatar_url,preferred_side,dominant_hand,is_superuser,is_app_admin,can_create_leagues,light_creator,handle,handle_changed_at,suspended_at,suspension_reason"
   const { data: existingUser, error: existingUserError } = await supabase
     .from("app_users")
     .select(userSelect)
@@ -105,7 +107,8 @@ export async function requireAuthenticatedAppUser(): Promise<
         dominantHand: normalizeDominantHand(user.dominant_hand),
         isSuperuser: Boolean(user.is_superuser),
         isAppAdmin: Boolean(user.is_app_admin),
-        canCreateLeagues: Boolean(user.can_create_leagues),
+        canCreateLeagues: Boolean(user.can_create_leagues || user.light_creator),
+        isLightCreator: Boolean(user.light_creator && !user.can_create_leagues && !user.is_superuser),
         handle: typeof user.handle === "string" ? user.handle : null,
         handleChangedAt: user.handle_changed_at ?? null,
       },

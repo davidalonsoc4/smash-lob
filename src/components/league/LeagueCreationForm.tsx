@@ -16,7 +16,7 @@ export function LeagueCreationForm({ initialLeague, onComplete, onBack, onNext, 
   onNext?: (league: League) => void; expandCustomization?: boolean; modalityLocked?: boolean
 }) {
   const { tx, t } = useI18n()
-  const { canCreateLeagues, updateLeagueDetails, updateLeagueLogo, updateLeagueAccentColor } = useLeagueAccess()
+  const { canCreateLeagues, isLightCreator, updateLeagueDetails, updateLeagueLogo, updateLeagueAccentColor } = useLeagueAccess()
   const [name, setName] = useState(initialLeague?.name ?? "")
   const [description, setDescription] = useState(initialLeague?.description ?? "")
   const [recommendations, setRecommendations] = useState(initialLeague?.recommendations ?? "")
@@ -63,7 +63,7 @@ export function LeagueCreationForm({ initialLeague, onComplete, onBack, onNext, 
       <AppCard className="space-y-4">
         <label className="block"><span className="text-sm font-bold">{t.newLeague.leagueName}</span><input autoComplete="off" maxLength={120} required value={name} disabled={saving} onChange={e => setName(e.target.value)} placeholder={t.newLeague.leagueNamePlaceholder} className="league-creation-input mt-2" /></label>
         <label className="block"><span className="text-sm font-bold">{tx("Modalidad de liga")}</span><select aria-label={tx("Modalidad de liga")} value={modality} disabled={saving || modalityLocked || (!onNext && Boolean(initialLeague))} onChange={e => setModality(e.target.value as typeof modality)} className="league-creation-input mt-2">
-          <option value="individual">{tx("Individual de Smash & Lob")}</option><option value="fixed_pairs">{tx("Por parejas fijas")}</option>
+          <option value="individual">{tx("Individual de Smash & Lob")}</option>{isLightCreator ? null : <option value="fixed_pairs">{tx("Por parejas fijas")}</option>}
         </select><span className="mt-2 block text-xs leading-5 text-neutral-500">{modality === "individual" ? tx("Cada jugador compite individualmente y cambia de compañero a lo largo de la temporada.") : tx("De 2 a 16 parejas. Cada pareja mantiene sus jugadores y compite en una clasificación conjunta durante la temporada.")}</span>
           <span className="mt-1 block text-xs text-neutral-500">{tx("La modalidad queda fijada al crear la liga.")}</span>
         </label>

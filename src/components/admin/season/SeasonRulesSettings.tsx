@@ -10,6 +10,7 @@ import { showActionFeedback } from "@/lib/actionFeedback"
 import { type LeagueLocation, createScheduledLeagueLocationValue, findLeagueLocationByScheduleLocation, getLeagueLocationTownNameLabel, sortLeagueLocationsByTownNameLabel, normalizeLeagueLocations, normalizeScheduleLocationValue } from "@/lib/leagueLocations"
 import type { MvpSystem } from "@/lib/mvp"
 import type { ResultConfirmationMode } from "@/lib/resultConfirmations"
+import { useLeagueAccess } from "@/context/LeagueAccessProvider"
 import { useCurrentLeagueData } from "@/hooks/useCurrentLeagueData"
 import { getEffectiveRevealedThroughRound } from "@/lib/progressiveCalendar"
 import { datetimeLocalToIso, formatNextScheduledStartForInput, toDatetimeLocalValue } from "@/lib/seasonScheduling"
@@ -57,9 +58,10 @@ function MvpSystemOptions({
   onChange: (value: MvpSystem) => void;
 }) {
   const { tx } = useI18n()
+  const { isLightCreator } = useLeagueAccess()
   return (
     <div className="mt-3 grid gap-2">
-      {mvpSystemOptions.map((option) => {
+      {mvpSystemOptions.filter((option) => !isLightCreator || option.value === "none" || option.value === "automatic" || option.value === value).map((option) => {
         const selected = value === option.value;
 
         return (

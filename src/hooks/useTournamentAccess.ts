@@ -13,10 +13,10 @@ import { canCreateTournaments } from "@/lib/tournamentPermissions"
  */
 export function useTournamentAccess(readList = true) {
   const enabled = areTournamentsEnabled()
-  const { canCreateLeagues, isSuperuser, isAccessHydrated } = useLeagueAccess()
+  const { canCreateLeagues, isLightCreator, isSuperuser, isAccessHydrated } = useLeagueAccess()
   const { tournamentList } = useAccountProfile()
   const { data, failed } = useSessionResource(tournamentList, enabled && readList)
-  const canCreate = enabled && canCreateTournaments({ canCreateLeagues, isSuperuser })
+  const canCreate = enabled && canCreateTournaments({ canCreateLeagues, isLightCreator, isSuperuser })
   return {
     canCreate,
     canView: canCreate || (enabled && Boolean(data?.length)),

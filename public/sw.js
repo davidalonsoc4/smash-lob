@@ -1,4 +1,4 @@
-const CACHE_VERSION = "smash-lob-v1.23.0-pre.29"
+const CACHE_VERSION = "smash-lob-v1.23.0-pre.30"
 const APP_SHELL = [
   "/offline",
   "/manifest.webmanifest",

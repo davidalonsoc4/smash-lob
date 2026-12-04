@@ -12,6 +12,7 @@ type UpdateUserBody = {
   firstName?: unknown
   lastName?: unknown
   canCreateLeagues?: unknown
+  lightCreator?: unknown
 }
 
 async function requireSuperuser() {
@@ -46,7 +47,9 @@ export async function PATCH(
   const canCreateLeagues =
     typeof body?.canCreateLeagues === "boolean" ? body.canCreateLeagues : null
 
-  if (firstName.length < 2 || lastName.length < 2 || canCreateLeagues === null) {
+  const lightCreator = typeof body?.lightCreator === "boolean" ? body.lightCreator : null
+
+  if (firstName.length < 2 || lastName.length < 2 || canCreateLeagues === null || lightCreator === null) {
     return NextResponse.json({ error: "invalid_user_update" }, { status: 400 })
   }
 
@@ -55,7 +58,7 @@ export async function PATCH(
   const { supabase } = authResult.actor
   const { data: existingTarget, error: existingTargetError } = await supabase
     .from("app_users")
-    .select("id,email,first_name,last_name,can_create_leagues")
+    .select("id,email,first_name,last_name,can_create_leagues,light_creator")
     .eq("id", userId)
     .maybeSingle()
 
@@ -71,6 +74,7 @@ export async function PATCH(
       display_name: displayName,
       profile_completed_at: new Date().toISOString(),
       can_create_leagues: canCreateLeagues,
+      light_creator: lightCreator,
     })
     .eq("id", userId)
     .select("id,email,is_superuser")
@@ -101,6 +105,7 @@ export async function PATCH(
     Boolean(existingTarget.can_create_leagues) !== canCreateLeagues
       ? "canCreateLeagues"
       : null,
+    Boolean(existingTarget.light_creator) !== lightCreator ? "lightCreator" : null,
   ].filter((field): field is string => Boolean(field))
 
   if (changedFields.length > 0) {
@@ -116,8 +121,9 @@ export async function PATCH(
           firstName: existingTarget.first_name,
           lastName: existingTarget.last_name,
           canCreateLeagues: Boolean(existingTarget.can_create_leagues),
+          lightCreator: Boolean(existingTarget.light_creator),
         },
-        next: { firstName, lastName, canCreateLeagues },
+        next: { firstName, lastName, canCreateLeagues, lightCreator },
       },
     })
   }
@@ -132,6 +138,7 @@ export async function PATCH(
       lastName,
       isSuperuser: Boolean(user.is_superuser),
       canCreateLeagues,
+      lightCreator,
     },
   })
 }

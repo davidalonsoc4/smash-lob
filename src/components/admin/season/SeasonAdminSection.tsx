@@ -1,5 +1,9 @@
 import { useEffect, useRef, type ReactNode } from "react"
+import { useLeagueAccess } from "@/context/LeagueAccessProvider"
 import { useTheme } from "@/context/ThemeProvider"
+
+/** Sections a light creator never sees: date margins, ball custody and registration fees. */
+const LIGHT_CREATOR_HIDDEN_SECTIONS = new Set(["margen-jornadas", "bolas-organizacion", "inscripcion"])
 
 /** Keep forms mounted so collapsing a section preserves unsaved edits. */
 export function SeasonAdminSection({ id, title, children, className = "", ...props }: {
@@ -10,6 +14,7 @@ export function SeasonAdminSection({ id, title, children, className = "", ...pro
   "data-tour"?: string
 }) {
   const { visualStyle } = useTheme()
+  const { isLightCreator } = useLeagueAccess()
   const disclosure = useRef<HTMLDetailsElement>(null)
 
   useEffect(() => {
@@ -22,6 +27,8 @@ export function SeasonAdminSection({ id, title, children, className = "", ...pro
     window.addEventListener("hashchange", revealLinkedSection)
     return () => window.removeEventListener("hashchange", revealLinkedSection)
   }, [id, visualStyle])
+
+  if (isLightCreator && LIGHT_CREATOR_HIDDEN_SECTIONS.has(id)) return null
 
   if (visualStyle !== "competition") {
     return <div id={id} className={className} {...props}>{children}</div>

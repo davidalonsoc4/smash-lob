@@ -17,6 +17,7 @@ import {
 import { parseJsonBody, validateUuid } from "@/lib/serverRequest"
 import type { RoundWindowMode, SeasonRoundSettings } from "@/context/SeasonSettingsProvider"
 import type { RosterMode } from "@/data/fakeData"
+import { getLightCreatorSeasonViolation, isLightCreatorUser } from "@/lib/lightCreatorLimits"
 import { isSeasonPlayerCountInRange } from "@/lib/seasonPlayerCount"
 import { isBallsAssignmentPriorityRef } from "@/lib/organizationBallsAssignment"
 import {
@@ -378,6 +379,11 @@ export async function POST(
     (rosterMode === "self_registration" && calendarMode !== "balanced")
   ) {
     return NextResponse.json({ error: "invalid_request" }, { status: 400 })
+  }
+
+  if (await isLightCreatorUser(access.actor.supabase, access.actor.user.id)) {
+    const violation = getLightCreatorSeasonViolation({ roundWindowMode, registrationFeeEnabled, organizationBallsAssigned, mvpSystem })
+    if (violation) return NextResponse.json({ error: violation }, { status: 403 })
   }
 
   const effectiveOpeningRoundAt =

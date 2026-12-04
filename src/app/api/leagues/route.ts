@@ -3,6 +3,7 @@ import { normalizeLeagueLocations } from "@/lib/leagueLocations"
 import { saveGlobalLocations } from "@/lib/serverGlobalLocations"
 import { createSupabaseServiceClient } from "@/lib/supabaseServer"
 import { requireAuthenticatedAppUser } from "@/lib/serverAuth"
+import { LIGHT_CREATOR_MAX_LEAGUES, countLeaguesCreatedBy } from "@/lib/lightCreatorLimits"
 import {
   normalizeBoundedText,
   parseJsonBody,
@@ -151,7 +152,7 @@ export async function POST(request: Request) {
 
   const {
     supabase,
-    user: { id, email, isSuperuser, canCreateLeagues },
+    user: { id, email, isSuperuser, canCreateLeagues, isLightCreator },
   } = authResult.actor
   const body = await parseJsonBody<CreateLeagueBody>(request)
   const modality = body?.modality ?? "individual"
@@ -182,6 +183,11 @@ export async function POST(request: Request) {
 
   if (!canCreate) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 })
+  }
+
+  if (isLightCreator) {
+    if (modality !== "individual") return NextResponse.json({ error: "modality_not_allowed" }, { status: 403 })
+    if (await countLeaguesCreatedBy(supabase, id) >= LIGHT_CREATOR_MAX_LEAGUES) return NextResponse.json({ error: "league_limit_reached" }, { status: 403 })
   }
 
   try {

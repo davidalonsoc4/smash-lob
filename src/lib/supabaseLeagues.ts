@@ -57,6 +57,7 @@ type LeagueSnapshotAccess = {
   isAppAdmin?: boolean
   leagues: League[]
   canCreateLeagues: boolean
+  isLightCreator?: boolean
   memberships: UserLeagueMembership[]
   spectatorLeagueIds: string[]
 }
