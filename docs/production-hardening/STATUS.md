@@ -4106,6 +4106,11 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.29 — Fuera el aviso «Partido personal» del amistoso (04/12/2026)
+Solo PRE.
+- Se quita la caja azul «Partido personal» del final del detalle del amistoso. La aclaración (no afecta a clasificación, estadísticas oficiales ni récords) queda solo en la guía del amistoso, que ahora la muestra como paso centrado, sin elemento al que apuntar.
+- Sin migraciones.
+
 ## v1.23.0-pre.28 — Eliminar partido en el menú ⋯, textos de las guías y avisos flotantes (03/12/2026)
 Solo PRE.
 - **Amistoso**: «Eliminar partido» sale de la pantalla y pasa a la última opción del menú ⋯ (en rojo, con la misma confirmación; solo quien puede borrarlo). El menú admite entradas marcadas como destructivas (`danger`).

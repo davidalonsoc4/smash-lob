@@ -848,7 +848,7 @@ const tourStructure: Array<{
       { selector: "[data-tour='friendly-schedule']", side: "top" },
       { selector: "[data-tour='friendly-result']", side: "top" },
       { selector: "[data-tour='match-chat-access']", side: "left" },
-      { selector: "[data-tour='friendly-personal-note']", side: "top" },
+      { side: "center" },
       { selector: "[data-tour='match-actions-menu']", side: "left" },
     ],
   },

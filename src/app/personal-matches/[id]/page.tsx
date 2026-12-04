@@ -217,11 +217,6 @@ function PersonalMatchDetail({ account, id, initialItem }: { account: string; id
         </BottomSheet>
       ) : null}
 
-      <AppCard data-tour="friendly-personal-note" className="border-blue-100 bg-blue-50 p-3">
-        <p className="text-xs font-black text-blue-950">{tx("Partido personal")}</p>
-        <p className="mt-1 type-caption font-semibold leading-4 text-blue-700">{tx("Este encuentro no pertenece a ninguna competición y no afecta a clasificación, estadísticas oficiales, récords ni MVP de tus ligas.")}</p>
-      </AppCard>
-
       {error ? (
         <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{error}</p>
       ) : null}
