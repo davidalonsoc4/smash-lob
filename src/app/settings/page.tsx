@@ -8,7 +8,8 @@ import { useAccountProfile } from "@/context/AccountProfileProvider"
 import { useSessionResource } from "@/hooks/useSessionResource"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { signOut, useSession } from "next-auth/react"
+import { useSession } from "next-auth/react"
+import { LinkedAccountsSection } from "@/components/settings/LinkedAccountsSection"
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
 import {
@@ -232,16 +233,9 @@ function AppearanceSettingsLink() {
 function SessionSection() {
   const { tx } = useI18n()
 
-  const { t } = useI18n()
   return (
     <SettingsSection title={tx("Sesión")}>
-      <button
-        type="button"
-        onClick={() => signOut({ callbackUrl: "/" })}
-        className="w-full px-3 py-3 text-left text-sm font-black text-red-700 transition active:bg-red-50"
-      >
-        {t.auth.signOut}
-      </button>
+      <LinkedAccountsSection />
     </SettingsSection>
   )
 }

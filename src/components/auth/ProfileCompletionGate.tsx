@@ -1,7 +1,8 @@
 "use client"
 
 import { ChangeEvent, FormEvent, useState } from "react"
-import { signOut, useSession } from "next-auth/react"
+import { useSession } from "next-auth/react"
+import { signOutCurrentAccount } from "@/lib/clientLinkedAccounts"
 import { ImageCropDialog } from "@/components/images/ImageCropDialog"
 import { AppBootSkeleton } from "@/components/loading/PageSkeletons"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
@@ -289,7 +290,7 @@ export function ProfileCompletionGate({ children }: { children: React.ReactNode 
             </p>
             <button
               type="button"
-              onClick={() => void signOut({ callbackUrl: "/" })}
+              onClick={() => void signOutCurrentAccount()}
               className="flex mt-5 w-full rounded-2xl bg-neutral-950 px-3 py-3 text-sm font-black text-white items-center justify-center text-center"
             >
               Cerrar sesión

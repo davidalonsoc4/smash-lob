@@ -3,7 +3,8 @@
 import { FormEvent, type ReactNode, useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { signOut, useSession } from "next-auth/react"
+import { useSession } from "next-auth/react"
+import { signOutCurrentAccount } from "@/lib/clientLinkedAccounts"
 import { AppBootSkeleton } from "@/components/loading/PageSkeletons"
 import { AppCard } from "@/components/ui/AppCard"
 import { useActiveLeague } from "@/context/ActiveLeagueProvider"
@@ -288,7 +289,7 @@ export function LeagueEntryGate({ children }: LeagueEntryGateProps) {
 
         <button
           type="button"
-          onClick={() => signOut({ callbackUrl: "/" })}
+          onClick={() => void signOutCurrentAccount()}
           className="flex w-full rounded-2xl bg-white px-3 py-2.5 text-sm font-black text-neutral-800 shadow-sm items-center justify-center text-center"
         >
           {t.auth.signOut}

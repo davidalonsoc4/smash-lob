@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.31 — Varias cuentas en el mismo dispositivo (04/12/2026)
+Solo PRE.
+- **Hasta 3 cuentas con sesión a la vez** y cambio entre ellas sin volver a iniciar sesión. En Ajustes → Sesión: lista de cuentas (la activa marcada), tocar otra para cambiar, «Añadir otra cuenta» (abre el selector de Google; si se cancela se conserva la cuenta actual) y «Quitar».
+- Las sesiones guardadas viven en dos cookies httpOnly (`sl-linked-1/2`), con el mismo formato cifrado y caducidad que la sesión normal; solo se puede cambiar a cuentas con las que ya se inició sesión en ese dispositivo. Ruta nueva `/api/linked-accounts` (protegida, con límite de peticiones).
+- «Cerrar sesión» (Ajustes y pantallas de acceso) sale solo de la cuenta actual y pasa a la siguiente; sin más cuentas, cierra la sesión del todo. Al cambiar se recarga la app para descartar cachés de la cuenta anterior.
+- Sin migraciones.
+
 ## v1.23.0-pre.30 — Rol «Creador Ligero» (04/12/2026)
 Solo PRE.
 - **Nuevo rol «Creador Ligero»** (columna `app_users.light_creator`; interruptor en Administración de usuarios, deshabilitado si la cuenta ya es creador completo). Crea ligas como un creador, pero con límites aplicados en servidor: solo ligas individuales, una liga en propiedad (tope provisional hasta que existan los créditos), temporadas sin margen de fechas, sin cuota de inscripción, sin bolas de la organización y MVP solo Ninguno o Automático.
