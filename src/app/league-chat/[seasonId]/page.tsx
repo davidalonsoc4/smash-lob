@@ -1,7 +1,7 @@
 "use client"
 
 import { FeedbackToast } from "@/components/ui/FeedbackToast"
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useSession } from "next-auth/react"
 import { openChatWithPreview } from "@/lib/chatEntryRequest"
 import { useParams } from "next/navigation"
@@ -15,6 +15,7 @@ import { LeagueChatMessageMenu } from "@/components/league/LeagueChatMessageMenu
 import { LeagueChatReactionChips } from "@/components/league/LeagueChatReactions"
 import { applyLeagueChatReaction, type LeagueChatReaction, type LeagueChatReactionKey } from "@/lib/leagueChatReactions"
 import { LeagueChatAnnouncementCard } from "@/components/league/LeagueChatAnnouncementCard"
+import { ChatMentionSuggestions, ChatMentionText, useChatMentions } from "@/components/chats/ChatMentions"
 import { LeagueChatComposerTools } from "@/components/league/LeagueChatComposerTools"
 import { LeagueChatPollBody, type LeagueChatPoll } from "@/components/league/LeagueChatPollBody"
 import { canDeleteLeagueChatMessage, canEditLeagueChatMessage } from "@/lib/leagueChatChangeWindow"
@@ -36,6 +37,8 @@ import { extractVideoPoster, readImageSize } from "@/lib/videoPoster"
 
 /** Distance from the bottom (px) under which the reader counts as "following" the conversation. */
 const FOLLOW_THRESHOLD = 96
+type Mentionable = MatchChatParticipant & { handle: string }
+const NO_MENTIONABLE: Mentionable[] = []
 
 type ReplyPreview = { id: string; sender_user_id?: string; sender_display_name: string; body: string; deleted?: boolean; media_kind?: "image" | "video" | null }
 type Message = { id: string; sender_user_id: string; sender_display_name: string; body: string; created_at: string; edited_at?: string | null; deleted_at?: string | null; media_kind?: "image" | "video" | null; media_url?: string | null; media_poster_url?: string | null; media_width?: number | null; media_height?: number | null; media_duration_ms?: number | null; reply_to_id?: string | null; poll?: LeagueChatPoll | null; reply?: ReplyPreview | null; upload_progress?: number | null; is_announcement?: boolean; reactions?: LeagueChatReaction[] }
@@ -416,6 +419,17 @@ function LeagueSeasonChat({ seasonId, account }: { seasonId: string; account?: s
     if (confirmed?.id) setChat(current => current ? { ...current, messages: mergeMessages(current.messages, [confirmed]) } : current)
     else setReactions(previous)
   }
+  const chatParticipants = chat?.participants
+  const mentionable = useMemo(() => chatParticipants?.filter((item): item is Mentionable => Boolean(item.handle)) ?? NO_MENTIONABLE, [chatParticipants])
+  const mentions = useChatMentions({ participants: mentionable, meUserId: chat?.me })
+  function insertMention(participant: Mentionable) {
+    const input = composerRef.current
+    if (!input) return
+    const result = mentions.choose(body, input.selectionStart ?? body.length, participant)
+    if (!result) return
+    setBody(result.text)
+    window.requestAnimationFrame(() => { input.focus({ preventScroll: true }); input.setSelectionRange(result.cursor, result.cursor); resizeMatchChatComposer(input) })
+  }
   const participantNames = new Map((chat?.participants ?? []).flatMap(participant => participant.userId ? [[participant.userId, participant.displayName] as const] : []))
   function openMenuFor(message: Message, rect: DOMRect) {
     setEditBody(message.body)
@@ -465,7 +479,7 @@ function LeagueSeasonChat({ seasonId, account }: { seasonId: string; account?: s
           previousSameSender={sameGroup}
           {...(message.sender_user_id === "league" ? { senderAvatar: <LeagueLogo league={league ?? { name: message.sender_display_name, logoUrl: null }} size="sm" className="!h-7 !w-7 !rounded-full" />, senderColor: normalizeAccentColor(league?.accentColor ?? DEFAULT_LEAGUE_ACCENT) } : {})}
           senderHref={profileHref(chat.participants?.find(item => item.userId === message.sender_user_id))}
-          bodyContent={message.deleted_at ? <em>{tx("Mensaje eliminado")}</em> : message.poll ? <LeagueChatPollBody question={message.body} poll={message.poll} names={participantNames} mine={message.sender_user_id === chat.me} disabled={message === pending || chat.readOnly} onVote={optionId => void vote(message, optionId)} /> : message.media_url ? <LeagueChatMediaBody message={message} mine={message.sender_user_id === chat.me || message === pending} /> : undefined}
+          bodyContent={message.deleted_at ? <em>{tx("Mensaje eliminado")}</em> : message.poll ? <LeagueChatPollBody question={message.body} poll={message.poll} names={participantNames} mine={message.sender_user_id === chat.me} disabled={message === pending || chat.readOnly} onVote={optionId => void vote(message, optionId)} /> : message.media_url ? <LeagueChatMediaBody message={message} mine={message.sender_user_id === chat.me || message === pending} /> : message.body.includes("@") ? <ChatMentionText body={message.body} participants={mentionable} /> : undefined}
           ownTimeSpacer={Boolean(message.media_url) || Boolean(message.poll)}
           editedLabel={message.edited_at && !message.deleted_at ? tx("Editado") : undefined}
           overlayMeta={Boolean(message.media_url && !message.body.trim() && !message.deleted_at && !message.edited_at)}
@@ -504,7 +518,7 @@ function LeagueSeasonChat({ seasonId, account }: { seasonId: string; account?: s
       <span className="min-w-0 flex-1 truncate text-xs font-bold text-neutral-700">{tx(attachment.kind === "video" ? "Vídeo" : "Foto")}: {attachment.file.name} · {(attachment.file.size / 1048576).toFixed(1)} MB</span>
       <button type="button" onClick={clearAttachment} aria-label={tx("Quitar archivo")} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-700"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="h-4 w-4"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
     </div> : null}
-    {chat?.readOnly ? <MatchChatReadOnlyBar>{tx("Temporada finalizada · Solo lectura")}</MatchChatReadOnlyBar> : chat ? <MatchChatComposer body={body} composerRef={composerRef} onSubmit={send} onBodyChange={(value, element) => { setBody(value); resizeMatchChatComposer(element) }} sending={pending !== null} hasTopAttachment={Boolean(attachment) || Boolean(replyTo)} allowEmpty={Boolean(attachment)} leadingAction={chat.canPublishMedia || chat.canAnnounce ? <LeagueChatComposerTools seasonId={seasonId} onShareTutorial={shareTutorial} canPublishMedia={Boolean(chat.canPublishMedia)} canAnnounce={Boolean(chat.canAnnounce)} disabled={pending !== null} fileInputRef={fileInputRef} onPickFile={pickFile} onAnnounce={() => setAnnounce(true)} onAsLeague={() => { setAsLeague(true); setAnnounce(false) }} onCreatePoll={createPoll} /> : undefined} /> : null}
+    {chat?.readOnly ? <MatchChatReadOnlyBar>{tx("Temporada finalizada · Solo lectura")}</MatchChatReadOnlyBar> : chat ? <><ChatMentionSuggestions suggestions={mentions.suggestions} onChoose={insertMention} /><MatchChatComposer body={body} composerRef={composerRef} onSubmit={send} onBodyChange={(value, element) => { setBody(value); resizeMatchChatComposer(element); mentions.update(value, element.selectionStart ?? value.length) }} onTextareaClick={event => mentions.update(event.currentTarget.value, event.currentTarget.selectionStart ?? event.currentTarget.value.length)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && mentions.suggestions[0]) { event.preventDefault(); insertMention(mentions.suggestions[0]) } }} sending={pending !== null} hasTopAttachment={Boolean(attachment) || Boolean(replyTo)} allowEmpty={Boolean(attachment)} leadingAction={chat.canPublishMedia || chat.canAnnounce ? <LeagueChatComposerTools seasonId={seasonId} onShareTutorial={shareTutorial} canPublishMedia={Boolean(chat.canPublishMedia)} canAnnounce={Boolean(chat.canAnnounce)} disabled={pending !== null} fileInputRef={fileInputRef} onPickFile={pickFile} onAnnounce={() => setAnnounce(true)} onAsLeague={() => { setAsLeague(true); setAnnounce(false) }} onCreatePoll={createPoll} /> : undefined} /></> : null}
     {action?.mode === "menu" && menuAnchor && actionMessage ? <LeagueChatMessageMenu anchor={menuAnchor} mine={actionIsMine} label={optionsLabel}
       onClose={() => { setAction(null); setMenuAnchor(null) }}
       reactions={{ current: actionMessage.reactions?.find(reaction => reaction.mine)?.key ?? null, translate: tx, onPick: key => { setAction(null); setMenuAnchor(null); void react(actionMessage, key) } }}

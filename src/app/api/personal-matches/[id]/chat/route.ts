@@ -10,7 +10,8 @@ import {
   isMatchChatReadOnly,
   isPersonalMatchChatExpired,
 } from "@/lib/matchChatWindow"
-import { dispatchPersonalMatchPush } from "@/lib/serverPersonalMatchPush"
+import { assignMentionHandlesByKey, findMentionedCandidates } from "@/lib/chatMentions"
+import { dispatchPersonalMatchPush, getPersonalMatchLinkedUserIds } from "@/lib/serverPersonalMatchPush"
 import {
   broadcastPersonalMatchChatRefresh,
   getPersonalMatchChatRealtimeTopic,
@@ -129,8 +130,11 @@ async function getParticipants(
     ]),
   )
 
-  return (participantsResult.data ?? []).map((row) => ({
+  const rows = participantsResult.data ?? []
+  const handleById = assignMentionHandlesByKey(rows.map((row) => ({ key: String(row.id), name: typeof row.display_name === "string" ? row.display_name : "Jugador" })))
+  return rows.map((row) => ({
     participantId: String(row.id),
+    handle: handleById.get(String(row.id)) ?? "Jugador",
     userId: typeof row.user_id === "string" ? row.user_id : null,
     displayName:
       typeof row.display_name === "string" ? row.display_name : "Jugador",
@@ -356,14 +360,34 @@ export async function POST(request: Request, { params }: Ctx) {
     return reply("personal_match_chat_write_failed", 500)
   }
 
+  // A direct @mention reaches that person whatever their notification settings say; everyone else follows their preferences.
+  const mentioned = text.includes("@")
+    ? findMentionedCandidates(text, await getParticipants(db, match.id).catch(() => []), user.id)
+    : []
+  const mentionedUserIds = mentioned.flatMap((item) => (item.userId ? [item.userId] : []))
+  const linkedUserIds = mentionedUserIds.length ? await getPersonalMatchLinkedUserIds(match.id) : []
+  const preview = text.length > 120 ? `${text.slice(0, 117)}...` : text
   await Promise.all([
     broadcastPersonalMatchChatRefresh(match.id),
+    mentionedUserIds.length
+      ? dispatchPersonalMatchPush({
+          matchId: match.id,
+          actorUserId: user.id,
+          recipientUserIds: mentionedUserIds,
+          title: `${senderDisplayName} te ha mencionado · Amistoso`,
+          body: preview,
+          url: `/personal-matches/${match.id}/chat`,
+          tag: `smash-lob-chat-personal-${match.id}`,
+          visiblePath: `/personal-matches/${match.id}/chat`,
+        }).catch(() => null)
+      : Promise.resolve(null),
     dispatchPersonalMatchPush({
       matchId: match.id,
       actorUserId: user.id,
+      ...(mentionedUserIds.length ? { recipientUserIds: linkedUserIds.filter((id) => !mentionedUserIds.includes(id)) } : {}),
       preferenceKey: "match_chat",
       title: "Nuevo mensaje · Amistoso",
-      body: `${senderDisplayName}: ${text.length > 120 ? `${text.slice(0, 117)}...` : text}`,
+      body: `${senderDisplayName}: ${preview}`,
       url: `/personal-matches/${match.id}/chat`,
       tag: `smash-lob-chat-personal-${match.id}`,
       visiblePath: `/personal-matches/${match.id}/chat`,

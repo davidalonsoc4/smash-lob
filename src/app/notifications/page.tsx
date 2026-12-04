@@ -373,6 +373,10 @@ function getNotificationTitle(event: ActivityEvent, currentUserId: string) {
     return Number.isFinite(round) && round > 0 ? `Chat · Jornada ${round}` : "Nuevo mensaje en el chat";
   }
 
+  if (event.type === "league_chat_message" && toStringArray(event.metadata.mentionedPlayerIds).includes(currentUserId)) {
+    return `${event.actorDisplayName || event.actorEmail || "Un jugador"} te ha mencionado`;
+  }
+
   if (event.type === "round_in_play") {
     return "Jornada en juego";
   }

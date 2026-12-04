@@ -26,6 +26,7 @@ import {
   type MatchChatParticipant,
   type MatchChatTextMessageData,
 } from "@/components/match/chat/MatchChatShared"
+import { ChatMentionSuggestions, ChatMentionText, useChatMentions } from "@/components/chats/ChatMentions"
 import { useMatchChatReactions } from "@/components/match/chat/MatchChatReactions"
 import type { LeagueChatReaction } from "@/lib/leagueChatReactions"
 import {
@@ -210,6 +211,16 @@ function PersonalMatchChat({ account, id }: { account?: string | null; id: strin
   const messages = snapshot?.messages ?? []
   const participants = snapshot?.participants ?? []
   const me = snapshot?.currentUserId ?? ""
+  const mentionable = useMemo(() => participants.filter((item): item is PersonalChatParticipant & { handle: string } => Boolean(item.handle)), [participants])
+  const mentions = useChatMentions({ participants: mentionable, meUserId: me })
+  function insertMention(participant: { handle: string; displayName: string; userId: string | null }) {
+    const input = composerRef.current
+    if (!input) return
+    const result = mentions.choose(body, input.selectionStart ?? body.length, participant as (typeof mentionable)[number])
+    if (!result) return
+    setBody(result.text)
+    window.requestAnimationFrame(() => { input.focus({ preventScroll: true }); input.setSelectionRange(result.cursor, result.cursor); resizeMatchChatComposer(input) })
+  }
 
   useMatchChatAutoScroll({
     messagesRef,
@@ -341,6 +352,7 @@ function PersonalMatchChat({ account, id }: { account?: string | null; id: strin
           me={me}
           participants={participants}
           previousSameSender={previousSameSender}
+          bodyContent={message.body.includes("@") ? <ChatMentionText body={message.body} participants={mentionable} /> : undefined}
           rowClassName={spacing}
         />, { mine: message.sender_user_id === me, enabled: Boolean(snapshot && !snapshot.readOnly && !snapshot.expired) && !message.id.startsWith("pending-") })}
       </Fragment>
@@ -367,16 +379,27 @@ function PersonalMatchChat({ account, id }: { account?: string | null; id: strin
         : tx("Partido finalizado · Chat en modo lectura")}
     </MatchChatReadOnlyBar>
   ) : (
-    <MatchChatComposer
-      body={body}
-      composerRef={composerRef}
-      onSubmit={send}
-      onBodyChange={(value, element) => {
-        setBody(value)
-        resizeMatchChatComposer(element)
-      }}
-      sending={sending}
-    />
+    <>
+      <ChatMentionSuggestions suggestions={mentions.suggestions} onChoose={insertMention} />
+      <MatchChatComposer
+        body={body}
+        composerRef={composerRef}
+        onSubmit={send}
+        onBodyChange={(value, element) => {
+          setBody(value)
+          resizeMatchChatComposer(element)
+          mentions.update(value, element.selectionStart ?? value.length)
+        }}
+        onTextareaClick={(event) => mentions.update(event.currentTarget.value, event.currentTarget.selectionStart ?? event.currentTarget.value.length)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey && mentions.suggestions[0]) {
+            event.preventDefault()
+            insertMention(mentions.suggestions[0])
+          }
+        }}
+        sending={sending}
+      />
+    </>
   )
 
   return (

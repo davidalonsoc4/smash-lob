@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.37 — Menciones con @ en todos los chats (04/12/2026)
+Solo PRE.
+- Al escribir **@** en el chat de liga y en el de amistosos salen los jugadores sugeridos (el chat de jornada ya lo tenía). Al elegir uno se completa su nombre; el texto mencionado se resalta en el mensaje. Solo se sugieren cuentas vinculadas del propio chat; Enter elige la primera sugerencia.
+- Una mención directa **se notifica siempre**, con independencia de los ajustes de la liga y de las preferencias personales (también en el chat de liga: el aviso «X te ha mencionado» se envía aunque la liga tenga el chat en silencio). El resto del chat sigue sus preferencias. En amistosos la mención va en un aviso aparte y el resto de participantes recibe el aviso normal.
+- Los nombres para mencionar son estables: sin tildes ni símbolos y con sufijo numérico si dos personas se llaman igual, ordenados por identificador para que no cambien según el orden de la consulta (`src/lib/chatMentions.ts`).
+- Sin migraciones.
+
 ## v1.23.0-pre.36 — Cambio de cuenta sin datos de la anterior (04/12/2026)
 Solo PRE. Avisado por el usuario con vídeo: al entrar con la segunda cuenta no aparecía la sección Sesión, no se podía volver a la propia, «Ajustes → Amigos» llevaba a una liga ajena y el buscador de amistosos mostraba jugadores de ligas a las que esa cuenta no pertenece.
 - La pantalla de ajustes de competición (acceso desde Mis competiciones) no incluía la sección **Sesión**; ahora la incluye.

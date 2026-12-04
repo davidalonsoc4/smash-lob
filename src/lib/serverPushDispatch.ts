@@ -472,6 +472,9 @@ function getNotificationTitle(
   }
 
   if (event.type === "league_chat_message") {
+    if (recipient?.userId && toStringArray(toRecord(event.metadata).mentionedUserIds).includes(recipient.userId)) {
+      return `${event.actor_display_name || event.actor_email || "Un jugador"} te ha mencionado`;
+    }
     return event.title || "Nuevo mensaje en el chat de liga";
   }
 
@@ -1045,7 +1048,8 @@ async function filterByPreferences({
   const mentionedUserIds = new Set(toStringArray(toRecord(event.metadata).mentionedUserIds));
 
   return recipients.filter((recipient) => {
-    if (event.type === "match_chat_message" && mentionedUserIds.has(recipient.userId)) {
+    // A direct mention always arrives, whatever the league or personal settings say.
+    if ((event.type === "match_chat_message" || event.type === "league_chat_message") && mentionedUserIds.has(recipient.userId)) {
       return true;
     }
     if (!leagueNotificationsEnabled) {
@@ -1258,7 +1262,7 @@ export async function dispatchPushForActivityEvent(
 
     const leagueSettings = normalizeLeagueActivitySettings(leagueData?.activity_settings);
     leagueNotificationsEnabled = getActivityDeliveryMode(leagueSettings, event.type) === "notify";
-    const hasMandatoryMention = event.type === "match_chat_message" && toStringArray(eventMetadata.mentionedUserIds).length > 0;
+    const hasMandatoryMention = (event.type === "match_chat_message" || event.type === "league_chat_message") && toStringArray(eventMetadata.mentionedUserIds).length > 0;
     if (!leagueNotificationsEnabled && !hasMandatoryMention) {
       return { ok: true, sent: 0, reason: "disabled_by_league" };
     }

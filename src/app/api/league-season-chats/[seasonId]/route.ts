@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { CHAT_LIST_ACCOUNT_HEADER } from "@/lib/chatListMemory"
 import { shouldAnnounceRead } from "@/lib/chatReadReceipts"
+import { assignMentionHandlesByKey, findMentionedCandidates } from "@/lib/chatMentions"
 import { getLeagueChatMediaKindFromPath, isLeagueChatMediaPathForSeason } from "@/lib/leagueChatMedia"
 import { LEAGUE_CHAT_MEDIA_BUCKET } from "@/lib/leagueChatMedia"
 import { canAnnounceInLeagueChat, canPublishLeagueChatMedia, leagueChatMediaExists } from "@/lib/serverLeagueChatMedia"
@@ -72,10 +73,11 @@ export async function GET(request: Request, context: Context) {
     ? await supabase.from("league_memberships").select("user_id,role").eq("league_id", access.season.league_id).in("user_id", memberIds)
     : { data: [], error: null }
   const roleByUser = new Map((roles.error ? [] : roles.data ?? []).map((item) => [item.user_id as string, item.role as string]))
+  const handleByUser = assignMentionHandlesByKey(memberRows.map((member) => ({ key: member.user_id, name: profileById.get(member.user_id)?.display_name || "Jugador" })))
   const participants = memberRows.map((member) => {
     const profile = profileById.get(member.user_id)
     const role = roleByUser.get(member.user_id)
-    return { userId: member.user_id, playerId: member.player_id ?? null, role: role === "creator" || role === "admin" ? role : null, displayName: profile?.display_name || "Jugador", avatarUrl: profile?.avatar_url ?? null, lastReadAt: member.last_read_at }
+    return { userId: member.user_id, handle: handleByUser.get(member.user_id) ?? "Jugador", playerId: member.player_id ?? null, role: role === "creator" || role === "admin" ? role : null, displayName: profile?.display_name || "Jugador", avatarUrl: profile?.avatar_url ?? null, lastReadAt: member.last_read_at }
   })
   const pageSize = searchParams.get("preview") === "1" ? 20 : 200
   const before = searchParams.get("before")
@@ -170,7 +172,7 @@ export async function POST(request: Request, context: Context) {
     if (!sentAsLeague.ok) return fail(sentAsLeague.error, sentAsLeague.status)
     await broadcastLeagueSeasonChatRefresh(access.season.league_id, seasonId)
     if (isAnnouncement) await notifyLeagueChatAnnouncement({ supabase, user, leagueId: access.season.league_id, seasonId, messageId: sentAsLeague.row.id, body })
-    else await notifyChatMessage({ access, seasonId, messageId: sentAsLeague.row.id, preview: body })
+    else await notifyChatMessage({ access, seasonId, messageId: sentAsLeague.row.id, preview: body, mentionText: body })
     const [shaped] = (await shapeLeagueChatMessages(access.actor, seasonId, [sentAsLeague.row as LeagueChatMessageRow])) ?? []
     return NextResponse.json({ message: shaped ?? null }, { status: 201 })
   }
@@ -232,9 +234,24 @@ export async function POST(request: Request, context: Context) {
   await broadcastLeagueSeasonChatRefresh(access.season.league_id, seasonId)
   const sentRow = result.data as LeagueChatMessageRow
   if (isAnnouncement) await notifyLeagueChatAnnouncement({ supabase, user, leagueId: access.season.league_id, seasonId, messageId: sentRow.id, body })
-  else await notifyChatMessage({ access, seasonId, messageId: sentRow.id, preview: sentRow.has_poll ? `Encuesta: ${body}` : body || (sentRow.media_kind === "video" ? "Vídeo" : sentRow.media_kind === "image" ? "Foto" : "") })
+  else await notifyChatMessage({ access, seasonId, messageId: sentRow.id, preview: sentRow.has_poll ? `Encuesta: ${body}` : body || (sentRow.media_kind === "video" ? "Vídeo" : sentRow.media_kind === "image" ? "Foto" : "") , mentionText: body })
   const [message] = (await shapeLeagueChatMessages(access.actor, seasonId, [result.data as LeagueChatMessageRow])) ?? []
   return NextResponse.json({ message: message ?? null }, { status: 201 })
+}
+
+/** People of the chat named with `@handle`. Handles are built exactly like the participant list does, so they match what the sender saw. */
+async function findMentionedInChat({ supabase, rows, text, senderUserId }: {
+  supabase: Extract<Awaited<ReturnType<typeof getLeagueSeasonChatActor>>, { ok: true }>["actor"]["supabase"]
+  rows: Array<{ user_id: string; player_id: string | null }>
+  text: string
+  senderUserId: string
+}) {
+  const profiles = rows.length ? await supabase.from("app_users").select("id,display_name").in("id", rows.map((row) => row.user_id)) : { data: [], error: null }
+  if (profiles.error) return []
+  const nameById = new Map((profiles.data ?? []).map((profile) => [profile.id as string, (profile.display_name as string | null) || "Jugador"]))
+  const handles = assignMentionHandlesByKey(rows.map((row) => ({ key: row.user_id, name: nameById.get(row.user_id) ?? "Jugador" })))
+  const candidates = rows.map((row) => ({ userId: row.user_id, playerId: row.player_id, displayName: nameById.get(row.user_id) ?? "Jugador", handle: handles.get(row.user_id) ?? "Jugador" }))
+  return findMentionedCandidates(text, candidates, senderUserId)
 }
 
 /**
@@ -242,11 +259,13 @@ export async function POST(request: Request, context: Context) {
  * conversation, it follows each person's "Chat" preference and the league's settings, and it stays silent when the
  * conversation is open on screen. The message is already saved if this fails.
  */
-async function notifyChatMessage({ access, seasonId, messageId, preview }: {
+async function notifyChatMessage({ access, seasonId, messageId, preview, mentionText = "" }: {
   access: Extract<Awaited<ReturnType<typeof getLeagueSeasonChatActor>>, { ok: true }>
   seasonId: string
   messageId: string
   preview: string
+  /** Text typed by the sender: an `@handle` in it is a direct mention, notified whatever the settings say. */
+  mentionText?: string
 }) {
   const { supabase, user } = access.actor
   try {
@@ -255,6 +274,7 @@ async function notifyChatMessage({ access, seasonId, messageId, preview }: {
       supabase.from("leagues").select("name").eq("id", access.season.league_id).maybeSingle(),
     ])
     const rows = participants.data ?? []
+    const mentioned = mentionText.includes("@") ? await findMentionedInChat({ supabase, rows, text: mentionText, senderUserId: user.id }) : []
     await recordServerActorActivity({
       supabase, user, membership: null,
       leagueId: access.season.league_id,
@@ -267,6 +287,7 @@ async function notifyChatMessage({ access, seasonId, messageId, preview }: {
         messagePreview: preview.slice(0, 200),
         targetUserIds: rows.map((row) => row.user_id),
         targetPlayerIds: rows.flatMap((row) => (row.player_id ? [row.player_id] : [])),
+        ...(mentioned.length ? { mentionedUserIds: mentioned.map((item) => item.userId), mentionedPlayerIds: mentioned.flatMap((item) => (item.playerId ? [item.playerId] : [])) } : {}),
       },
     })
   } catch {

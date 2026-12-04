@@ -28,6 +28,8 @@ export type MatchChatParticipant = {
   lastReadAt: string | null
   /** League chats know the linked player, so names and photos can open the profile. */
   playerId?: string | null
+  /** Name people can type after "@" to mention this person. */
+  handle?: string
   /** League chats mark the people who run the league. */
   role?: "creator" | "admin" | null
 }
