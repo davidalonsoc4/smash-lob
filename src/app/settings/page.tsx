@@ -494,6 +494,7 @@ function CompetitionSettingsPage({ allowCreation }: { allowCreation: boolean }) 
         </SettingsSection>
       ) : null}
       <AccountDataSection />
+      <SessionSection />
     </div>
   )
 }

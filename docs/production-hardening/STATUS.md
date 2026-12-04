@@ -4106,6 +4106,12 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.36 — Cambio de cuenta sin datos de la anterior (04/12/2026)
+Solo PRE. Avisado por el usuario con vídeo: al entrar con la segunda cuenta no aparecía la sección Sesión, no se podía volver a la propia, «Ajustes → Amigos» llevaba a una liga ajena y el buscador de amistosos mostraba jugadores de ligas a las que esa cuenta no pertenece.
+- La pantalla de ajustes de competición (acceso desde Mis competiciones) no incluía la sección **Sesión**; ahora la incluye.
+- Al cambiar, añadir o abandonar una cuenta se borran las cachés del navegador ligadas a la cuenta (ligas, liga activa, temporada, membresías, sessionStorage). Se conservan las preferencias del dispositivo (idioma, tema, estilo, tamaño de letra, etc.).
+- Sin migraciones.
+
 ## v1.23.0-pre.35 — Creador Ligero: temporadas solo a una vuelta (04/12/2026)
 Solo PRE.
 - El Creador Ligero solo crea temporadas **a una vuelta**: el servidor rechaza (`season_length_not_allowed`) cualquier modo distinto de `single` (doble vuelta o ampliada) y el formulario de nueva temporada oculta la tarjeta de duración para este rol. Tests unitarios ampliados.
