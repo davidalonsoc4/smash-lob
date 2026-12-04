@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.34 — Barra de búsqueda fija en las pantallas de administración (04/12/2026)
+Solo PRE.
+- **Caja de búsqueda al inicio** de Administración de liga (panel), Administrar liga y Administrar temporada, además del botón flotante de ajustes. Filtra en vivo: oculta lo que no coincide y abre los apartados que sí. Ignora mayúsculas y tildes, y todas las palabras escritas deben aparecer en el título, el valor actual o sus palabras clave (`src/lib/adminSearchKeywords.ts`).
+- Mientras se busca se ocultan los encabezados de bloque, la navegación y los resúmenes; los apartados no coincidentes quedan ocultos pero montados, de modo que no se pierde lo que se estuviera editando. Sin coincidencias aparece «Sin resultados».
+- En el panel de administración también filtran las filas de enlaces (con palabras clave como «mvp» o «cuota» para llegar a Administrar temporada) y se ocultan los grupos vacíos.
+- Sin migraciones.
+
 ## v1.23.0-pre.33 — Administrar liga con el mismo patrón por bloques (04/12/2026)
 Solo PRE.
 - **Administrar liga** sigue el mismo diseño que Administrar temporada: cuatro bloques numerados (Identidad, Lugares habituales, Historial y perfiles, Zona sensible), cada uno con un apartado plegable que muestra debajo del título su valor actual (nombre de la liga, número de lugares, estadísticas históricas activadas o no). Accesos rápidos en una fila que abre el apartado.

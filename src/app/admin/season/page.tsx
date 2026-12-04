@@ -10,6 +10,7 @@ import { PlayerAvatar } from "@/components/player/PlayerAvatar";
 import { SeasonRosterWaitingRoom } from "@/components/season/SeasonRosterWaitingRoom";
 import { getLeaguePairGroups } from "@/lib/fixedPairLeague";
 import { AdminBlockHeader } from "@/components/admin/AdminBlockHeader";
+import { AdminSearchBox, AdminSearchProvider, useAdminSearching } from "@/components/admin/AdminSearch";
 import { SeasonAdminSection } from "@/components/admin/season/SeasonAdminSection";
 import { SeasonDangerZone } from "@/components/admin/season/SeasonDangerZone";
 import { OrganizationBallsSettingsPanel } from "@/components/admin/season/OrganizationBallsSettingsPanel";
@@ -1597,6 +1598,15 @@ function LinkedSeasonTournaments({ leagueId, seasonId, seasonName, leagueName }:
 }
 
 export default function AdminSeasonPage() {
+  return (
+    <AdminSearchProvider>
+      <AdminSeasonPageContent />
+    </AdminSearchProvider>
+  );
+}
+
+function AdminSeasonPageContent() {
+  const searching = useAdminSearching();
   const { tx } = useI18n()
   const { t } = useI18n();
   const { getLeagueInviteCode, hasLeagueAdminRole, isSuperuser } = useLeagueAccess();
@@ -1754,7 +1764,9 @@ export default function AdminSeasonPage() {
         </h1>
       </header> : null}
 
-      {hasCreatedLeagueSeason ? <div data-tour="season-admin-navigation">
+      {hasCreatedLeagueSeason ? <AdminSearchBox /> : null}
+
+      {hasCreatedLeagueSeason ? <div data-tour="season-admin-navigation" hidden={searching}>
         <SeasonNavigation
         isActiveSeason={isActiveSeason}
         isUpcomingSeason={isUpcomingSeason}
@@ -1762,11 +1774,11 @@ export default function AdminSeasonPage() {
         />
       </div> : null}
 
-      {areTournamentsEnabled() && hasCreatedLeagueSeason ? <LinkedSeasonTournaments leagueId={activeLeague.id} seasonId={activeSeason.id} seasonName={activeSeason.name} leagueName={activeLeague.name} /> : null}
+      {areTournamentsEnabled() && hasCreatedLeagueSeason && !searching ? <LinkedSeasonTournaments leagueId={activeLeague.id} seasonId={activeSeason.id} seasonName={activeSeason.name} leagueName={activeLeague.name} /> : null}
 
 
       {hasCreatedLeagueSeason ? (
-        <div id="resumen-configuracion" className="settings-search-target">
+        <div id="resumen-configuracion" hidden={searching} className="settings-search-target">
           <SeasonConfigurationSummary
             activeSeason={activeSeason}
             roundSettings={roundSettings}
@@ -1969,7 +1981,7 @@ export default function AdminSeasonPage() {
             description={isSuperuser ? tx("Reabre la temporada si procede o prepara la siguiente edición.") : tx("La temporada finalizada permanece en solo lectura. Prepara la siguiente edición cuando corresponda.")}
           />
           {canReopenFinishedSeason ? (
-            <div id="reabrir" className="settings-search-target">
+            <div id="reabrir" hidden={searching} className="settings-search-target">
               <ReopenSeasonPanel
                 activeLeagueId={activeLeague.id}
                 activeSeasonId={activeSeason.id}
@@ -1977,7 +1989,7 @@ export default function AdminSeasonPage() {
             </div>
           ) : null}
 
-          <div id={showSeasonCreation ? undefined : seasonCreationAnchor} className="settings-search-target space-y-3">
+          <div id={showSeasonCreation ? undefined : seasonCreationAnchor} hidden={searching} className="settings-search-target space-y-3">
             <AppCard>
               <p className="font-bold">{tx("Preparar la siguiente temporada")}</p>
               <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
@@ -2015,7 +2027,7 @@ export default function AdminSeasonPage() {
             title={tx("Jugadores")}
             description={tx("Consulta la invitación y los jugadores de la temporada finalizada.")}
           />
-          <div id="invitacion" className="settings-search-target">
+          <div id="invitacion" hidden={searching} className="settings-search-target">
             <InviteLinkCard
               inviteCode={inviteCode}
               leagueName={activeLeague.name}

@@ -947,6 +947,8 @@ const EXACT_OVERRIDES = {
   "Activa": "Active",
   "Quitar cuenta de este dispositivo": "Remove account from this device",
   "Añadir otra cuenta": "Add another account",
+  "Buscar en esta pantalla": "Search this screen",
+  "Borrar": "Clear",
   "La temporada está en curso. Aquí puedes finalizarla.": "The season is in progress. You can finish it here.",
   "Comprueba los requisitos y comienza la temporada cuando esté lista.": "Check the requirements and start the season when it is ready.",
   "Organización": "Organization",

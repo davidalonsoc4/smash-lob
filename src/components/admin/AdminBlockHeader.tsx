@@ -1,3 +1,6 @@
+
+import { useAdminSearching } from "@/components/admin/AdminSearch"
+
 /** Numbered heading that groups related admin sections (same look in league and season admin). */
 export function AdminBlockHeader({
   id,
@@ -12,6 +15,8 @@ export function AdminBlockHeader({
   description: string
   danger?: boolean
 }) {
+  if (useAdminSearching()) return null
+
   return (
     <div id={id} className="flex items-start gap-3 px-1 pt-3">
       <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full type-caption font-black text-white ${danger ? "bg-red-600" : "bg-neutral-950"}`}>

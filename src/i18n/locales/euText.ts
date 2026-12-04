@@ -944,6 +944,8 @@ const EXACT_OVERRIDES = {
   "Activa": "Aktibo",
   "Quitar cuenta de este dispositivo": "Kendu kontua gailu honetatik",
   "Añadir otra cuenta": "Gehitu beste kontu bat",
+  "Buscar en esta pantalla": "Bilatu pantaila honetan",
+  "Borrar": "Garbitu",
   "La temporada está en curso. Aquí puedes finalizarla.": "Denboraldia abian da. Hemen amaitu dezakezu.",
   "Comprueba los requisitos y comienza la temporada cuando esté lista.": "Egiaztatu baldintzak eta hasi denboraldia prest dagoenean.",
   "Organización": "Antolakuntza",

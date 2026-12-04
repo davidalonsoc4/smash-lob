@@ -11,6 +11,7 @@ import { useCurrentLeagueData } from "@/hooks/useCurrentLeagueData"
 import { useI18n } from "@/i18n/I18nProvider"
 import { getPublicInviteUrl } from "@/lib/inviteUrls"
 import { useTournamentAccess } from "@/hooks/useTournamentAccess"
+import { AdminSearchBox, AdminSearchItem, AdminSearchProvider, useAdminSearchMatch, useAdminSearching } from "@/components/admin/AdminSearch"
 import { useSeasonSettings } from "@/context/SeasonSettingsProvider"
 
 const qaModeEnabled = process.env.NEXT_PUBLIC_QA_MODE === "true"
@@ -24,9 +25,10 @@ function AdminGroup({
   description: string
   children: ReactNode
 }) {
+  const searching = useAdminSearching()
   return (
-    <section className="space-y-2">
-      <div className="px-1">
+    <section className={`space-y-2 ${searching ? "[&:not(:has([data-admin-search-item]))]:hidden" : ""}`}>
+      <div className="px-1" hidden={searching}>
         <p className="type-caption font-black uppercase tracking-[0.2em] text-neutral-400">
           {title}
         </p>
@@ -54,6 +56,8 @@ function AdminLinkRow({
   badge?: ReactNode
   tone?: "default" | "warning" | "qa"
 }) {
+  const { matches } = useAdminSearchMatch(href, [title, description])
+  if (!matches) return null
   const toneClass =
     tone === "warning"
       ? "bg-amber-50"
@@ -64,6 +68,7 @@ function AdminLinkRow({
   return (
     <Link
       href={href}
+      data-admin-search-item
       className={`flex items-center gap-3 px-3 py-3 transition active:bg-neutral-50 ${toneClass}`}
     >
       <div className="min-w-0 flex-1">
@@ -135,7 +140,7 @@ function AdminInviteCard({ leagueId }: { leagueId: string }) {
   }
 
   return (
-    <div id="invitations" className="settings-search-target px-3 py-3">
+    <AdminSearchItem id="invitations" keywordKey="invitations" texts={[tx("Invitaciones"), tx("Código de invitación"), tx("Regenerar invitación")]} className="settings-search-target px-3 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-black text-neutral-950">{tx("Invitaciones")}</p>
@@ -190,11 +195,20 @@ function AdminInviteCard({ leagueId }: { leagueId: string }) {
           {tx(error)}
         </p>
       ) : null}
-    </div>
+    </AdminSearchItem>
   )
 }
 
 export default function AdminPage() {
+  return (
+    <AdminSearchProvider>
+      <AdminPageContent />
+    </AdminSearchProvider>
+  )
+}
+
+function AdminPageContent() {
+  const searching = useAdminSearching()
   const { tx } = useI18n()
   const { t } = useI18n()
   const { hasLeagueAdminRole, updateLeagueStatusColorsEnabled, isSuperuser, isAppAdmin } =
@@ -260,6 +274,8 @@ export default function AdminPage() {
           {tx("Administración de liga")}{" "}</h1>
       </header>
 
+      <AdminSearchBox />
+
       <AdminGroup
         title={tx("General y apariencia")}
         description={tx("Identidad, lugares habituales y presentación visual de la liga.")}
@@ -269,7 +285,7 @@ export default function AdminPage() {
           title={tx("Configuración general")}
           description={tx("Edita nombre, descripción, logo, lugares y estadísticas históricas.")}
         />
-        <div id="status-colors" className="settings-search-target px-3 py-3">
+        <AdminSearchItem id="status-colors" keywordKey="status-colors" texts={[tx("Código de color"), tx("Usa colores suaves en etiquetas de estado, pagos y jornadas.")]} className="settings-search-target px-3 py-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-black text-neutral-950">{tx("Código de color")}</p>
@@ -299,7 +315,7 @@ export default function AdminPage() {
               {tx(statusColorsError)}
             </p>
           ) : null}
-        </div>
+        </AdminSearchItem>
       </AdminGroup>
 
       <AdminGroup
@@ -333,7 +349,7 @@ export default function AdminPage() {
           title={tx("Administrar MVP")}
           description={tx("Consulta los MVP de jornadas cerradas y el resultado de la temporada.")}
         />
-        {canCreateTournament && leagueSeasons.length > 0 ? <div id="organize-tournament" className="settings-search-target px-3 py-3">
+        {canCreateTournament && leagueSeasons.length > 0 ? <div id="organize-tournament" hidden={searching} className="settings-search-target px-3 py-3">
           <p className="text-sm font-black text-neutral-950">{tx("Organizar torneo")}</p><p className="mt-0.5 text-xs font-semibold leading-5 text-neutral-500">{tx("Crea un torneo con los jugadores inscritos en esta temporada.")}</p>
           <label className="mt-3 block"><span className="mb-1 block type-caption font-black uppercase tracking-wider text-neutral-500">{tx("Temporada")}</span><select value={selectedSeasonId} onChange={(event) => setSelectedTournamentSeasonId(event.target.value)} className="min-h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm font-bold text-neutral-900">{leagueSeasons.map((season) => <option key={season.id} value={season.id}>{season.name}</option>)}</select></label>
           <Link href={`/tournaments/new?sourceLeagueId=${encodeURIComponent(activeLeague.id)}&sourceSeasonId=${encodeURIComponent(selectedSeasonId)}&sourceLeagueName=${encodeURIComponent(activeLeague.name)}`} className="mt-2 flex min-h-11 items-center justify-center rounded-xl bg-neutral-950 px-4 py-2 text-center text-sm font-black text-white transition active:scale-[0.99]">{tx("Organizar torneo")}</Link>

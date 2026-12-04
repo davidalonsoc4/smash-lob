@@ -8,6 +8,7 @@ import { LeagueLogo } from "@/components/league/LeagueLogo"
 import { AppCard } from "@/components/ui/AppCard"
 import { BackButton } from "@/components/ui/BackButton"
 import { AdminBlockHeader } from "@/components/admin/AdminBlockHeader"
+import { AdminSearchBox, AdminSearchProvider, useAdminSearching } from "@/components/admin/AdminSearch"
 import { SeasonAdminSection } from "@/components/admin/season/SeasonAdminSection"
 import { useLeagueAccess } from "@/context/LeagueAccessProvider"
 import { useCurrentLeagueData } from "@/hooks/useCurrentLeagueData"
@@ -630,6 +631,15 @@ function LeagueLocationsForm({
 }
 
 export default function AdminLeaguePage() {
+  return (
+    <AdminSearchProvider>
+      <AdminLeaguePageContent />
+    </AdminSearchProvider>
+  )
+}
+
+function AdminLeaguePageContent() {
+  const searching = useAdminSearching()
   const { tx } = useI18n()
   const { t } = useI18n()
   const { deleteLeague, hasLeagueAdminRole, isLeagueCreator } = useLeagueAccess()
@@ -669,7 +679,9 @@ export default function AdminLeaguePage() {
 
       </header>
 
-      <AppCard className="p-3">
+      <AdminSearchBox />
+
+      <AppCard hidden={searching} className="p-3">
         <p className="text-sm font-black text-neutral-950">{tx("Accesos rápidos")}</p>
         <div className={`mt-3 grid gap-2 ${canDeleteLeague ? "grid-cols-4" : "grid-cols-3"}`}>
           {[
