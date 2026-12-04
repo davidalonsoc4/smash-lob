@@ -56,9 +56,22 @@ export function applyMention(value: string, cursor: number, handle: string) {
   return { text: `${value.slice(0, tokenStart)}${inserted}${value.slice(cursor)}`, cursor: tokenStart + inserted.length }
 }
 
-/** Same as `assignMentionHandles` but stable: handles never depend on the order a query returns people in. */
-export function assignMentionHandlesByKey(entries: Array<{ key: string; name: string }>) {
+/**
+ * Handle per person, stable whatever order a query returns people in. People with an account use their real
+ * `@handle` (what they see in their profile); the rest get a name-based one that never clashes with a real one.
+ */
+export function assignMentionHandlesByKey(entries: Array<{ key: string; name: string; handle?: string | null }>) {
   const sorted = [...entries].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
-  const handles = assignMentionHandles(sorted.map((entry) => entry.name))
-  return new Map(sorted.map((entry, index) => [entry.key, handles[index]] as const))
+  const used = new Set(sorted.flatMap((entry) => (entry.handle ? [fold(entry.handle)] : [])))
+  const result = new Map<string, string>()
+  for (const entry of sorted) {
+    if (entry.handle) { result.set(entry.key, entry.handle); continue }
+    const base = mentionHandle(entry.name)
+    let handle = base
+    let suffix = 2
+    while (used.has(fold(handle))) handle = `${base}${suffix++}`
+    used.add(fold(handle))
+    result.set(entry.key, handle)
+  }
+  return result
 }

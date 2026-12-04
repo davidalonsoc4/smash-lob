@@ -1,5 +1,6 @@
 "use client"
 
+import { ChatMentionText } from "@/components/chats/ChatMentions"
 import { compactParticipantName, groupChatProposalVoters } from "@/lib/chatProposalVoters"
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -133,10 +134,6 @@ function mapLoadedChatSnapshot(data: unknown): LoadedChatSnapshot {
   }
 }
 
-function MentionText({ body, participants }: { body: string; participants: Participant[] }) {
-  const handles = new Set(participants.filter((item) => item.userId).map((item) => item.handle.toLocaleLowerCase("es-ES")))
-  return <>{body.split(/(@[A-Za-z0-9_]+)/g).map((part, index) => handles.has(part.slice(1).toLocaleLowerCase("es-ES")) ? <span key={`${part}-${index}`} className="font-black underline decoration-2 underline-offset-2">{part}</span> : part)}</>
-}
 
 export default function MatchChatPage() {
   const account = useSession().data?.user?.email
@@ -521,7 +518,7 @@ function MatchChat({ account, id }: { account?: string | null; id: string }) {
             const quotedOriginal = quotedReply ? messages.find((item) => item.id === quotedReply.messageId) : null
             const quotedParticipant = quotedReply ? (quotedOriginal ? participants.find((item) => item.userId === quotedOriginal.sender_user_id) : participants.find((item) => item.displayName === quotedReply.senderDisplayName)) : null
             const quotedHref = participantProfileHref(quotedParticipant)
-            return (systemMessage ? wrap : reactable)(<MatchChatTextMessage key={messageKey} message={message} me={me} participants={participants} previousSameSender={Boolean(previousSameSender)} senderHref={senderHref} quotedReply={quotedReply ? { senderDisplayName: quotedReply.senderDisplayName, body: quotedReply.body, href: quotedHref } : null} bodyContent={<MentionText body={message.body} participants={participants} />} pending={message.id.startsWith("optimistic-")} rowClassName={`${rowSpacing} ${enterClass}`} gestureProps={replyGestureProps} />)
+            return (systemMessage ? wrap : reactable)(<MatchChatTextMessage key={messageKey} message={message} me={me} participants={participants} previousSameSender={Boolean(previousSameSender)} senderHref={senderHref} quotedReply={quotedReply ? { senderDisplayName: quotedReply.senderDisplayName, body: quotedReply.body, href: quotedHref } : null} bodyContent={<ChatMentionText body={message.body} participants={participants} />} pending={message.id.startsWith("optimistic-")} rowClassName={`${rowSpacing} ${enterClass}`} gestureProps={replyGestureProps} />)
           })}
         </div>
       </div></div>

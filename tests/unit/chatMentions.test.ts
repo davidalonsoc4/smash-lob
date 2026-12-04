@@ -30,6 +30,16 @@ describe("chat mentions", () => {
     expect(a.get("b")).toBe("David2")
   })
 
+  it("uses the real account handle and keeps generated ones from clashing with it", () => {
+    const handles = assignMentionHandlesByKey([
+      { key: "a", name: "Álvaro Ruiz", handle: "alvaro_ruiz" },
+      { key: "b", name: "David", handle: "david" },
+      { key: "c", name: "David" },
+    ])
+    expect(handles.get("a")).toBe("alvaro_ruiz")
+    expect(handles.get("c")).toBe("David2")
+  })
+
   it("finds linked people other than the sender", () => {
     expect(findMentionedCandidates("hola @alvaroperez y @DAVID y @Invitado", people, "u2").map((item) => item.userId)).toEqual(["u1"])
     expect(findMentionedCandidates("sin menciones", people, "u9")).toEqual([])

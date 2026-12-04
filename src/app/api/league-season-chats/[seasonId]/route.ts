@@ -64,7 +64,7 @@ export async function GET(request: Request, context: Context) {
   const memberRows = members.data ?? []
   const memberIds = memberRows.map((member) => member.user_id)
   const profiles = memberIds.length
-    ? await supabase.from("app_users").select("id,display_name,avatar_url").in("id", memberIds)
+    ? await supabase.from("app_users").select("id,display_name,avatar_url,handle").in("id", memberIds)
     : { data: [], error: null }
   if (profiles.error) return fail("league_chat_participants_failed", 500)
   const profileById = new Map((profiles.data ?? []).map((profile) => [profile.id, profile]))
@@ -73,7 +73,7 @@ export async function GET(request: Request, context: Context) {
     ? await supabase.from("league_memberships").select("user_id,role").eq("league_id", access.season.league_id).in("user_id", memberIds)
     : { data: [], error: null }
   const roleByUser = new Map((roles.error ? [] : roles.data ?? []).map((item) => [item.user_id as string, item.role as string]))
-  const handleByUser = assignMentionHandlesByKey(memberRows.map((member) => ({ key: member.user_id, name: profileById.get(member.user_id)?.display_name || "Jugador" })))
+  const handleByUser = assignMentionHandlesByKey(memberRows.map((member) => ({ key: member.user_id, name: profileById.get(member.user_id)?.display_name || "Jugador", handle: profileById.get(member.user_id)?.handle ?? null })))
   const participants = memberRows.map((member) => {
     const profile = profileById.get(member.user_id)
     const role = roleByUser.get(member.user_id)
@@ -246,10 +246,11 @@ async function findMentionedInChat({ supabase, rows, text, senderUserId }: {
   text: string
   senderUserId: string
 }) {
-  const profiles = rows.length ? await supabase.from("app_users").select("id,display_name").in("id", rows.map((row) => row.user_id)) : { data: [], error: null }
+  const profiles = rows.length ? await supabase.from("app_users").select("id,display_name,handle").in("id", rows.map((row) => row.user_id)) : { data: [], error: null }
   if (profiles.error) return []
   const nameById = new Map((profiles.data ?? []).map((profile) => [profile.id as string, (profile.display_name as string | null) || "Jugador"]))
-  const handles = assignMentionHandlesByKey(rows.map((row) => ({ key: row.user_id, name: nameById.get(row.user_id) ?? "Jugador" })))
+  const realHandleById = new Map((profiles.data ?? []).map((profile) => [profile.id as string, (profile.handle as string | null) ?? null]))
+  const handles = assignMentionHandlesByKey(rows.map((row) => ({ key: row.user_id, name: nameById.get(row.user_id) ?? "Jugador", handle: realHandleById.get(row.user_id) ?? null })))
   const candidates = rows.map((row) => ({ userId: row.user_id, playerId: row.player_id, displayName: nameById.get(row.user_id) ?? "Jugador", handle: handles.get(row.user_id) ?? "Jugador" }))
   return findMentionedCandidates(text, candidates, senderUserId)
 }

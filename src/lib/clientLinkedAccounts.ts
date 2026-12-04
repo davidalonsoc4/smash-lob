@@ -52,11 +52,31 @@ export function clearAccountBoundStorage() {
   try {
     const keys = Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index))
     for (const key of keys) {
+      if (key === STORAGE_OWNER_KEY) continue
       if (key?.startsWith("smash-lob-") && !DEVICE_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix))) window.localStorage.removeItem(key)
     }
     window.sessionStorage.clear()
   } catch {
     // Storage can be unavailable (private mode); the server still decides what each account sees.
+  }
+}
+
+const STORAGE_OWNER_KEY = "smash-lob-storage-owner"
+
+/**
+ * Cached leagues and memberships are not keyed by account. Whatever way the account changed (switching, signing out
+ * and in again, a session that expired), data stamped for another person is dropped. True when the page must reload.
+ */
+export function claimAccountStorage(email: string) {
+  try {
+    const owner = window.localStorage.getItem(STORAGE_OWNER_KEY)
+    if (owner === email) return false
+    // Keys that already exist without an owner may belong to anyone, so they are cleared as well.
+    clearAccountBoundStorage()
+    window.localStorage.setItem(STORAGE_OWNER_KEY, email)
+    return true
+  } catch {
+    return false
   }
 }
 

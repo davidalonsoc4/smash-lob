@@ -116,7 +116,7 @@ async function getParticipants(
     ),
   )
   const avatarsResult = userIds.length
-    ? await db.from("app_users").select("id,avatar_url").in("id", userIds)
+    ? await db.from("app_users").select("id,avatar_url,handle").in("id", userIds)
     : { data: [], error: null }
 
   if (avatarsResult.error) {
@@ -131,7 +131,8 @@ async function getParticipants(
   )
 
   const rows = participantsResult.data ?? []
-  const handleById = assignMentionHandlesByKey(rows.map((row) => ({ key: String(row.id), name: typeof row.display_name === "string" ? row.display_name : "Jugador" })))
+  const accountHandleByUserId = new Map((avatarsResult.data ?? []).map((row) => [String(row.id), typeof row.handle === "string" ? row.handle : null]))
+  const handleById = assignMentionHandlesByKey(rows.map((row) => ({ key: String(row.id), name: typeof row.display_name === "string" ? row.display_name : "Jugador", handle: typeof row.user_id === "string" ? accountHandleByUserId.get(row.user_id) ?? null : null })))
   return rows.map((row) => ({
     participantId: String(row.id),
     handle: handleById.get(String(row.id)) ?? "Jugador",

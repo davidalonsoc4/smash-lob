@@ -1,5 +1,6 @@
 "use client";
 
+import { claimAccountStorage } from "@/lib/clientLinkedAccounts";
 import {
   createContext,
   type ReactNode,
@@ -584,6 +585,10 @@ export function LeagueAccessProvider({ children }: LeagueAccessProviderProps) {
 
     return nextLeagues;
   }
+  useEffect(() => {
+    // Another account's cached leagues must never be shown to this one.
+    if (userId && claimAccountStorage(userId)) window.location.reload();
+  }, [userId]);
   const [inviteCodeOverrides, setInviteCodeOverrides] = useState<
     Record<string, string>
   >(readStoredInviteCodes);

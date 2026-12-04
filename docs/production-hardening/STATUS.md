@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.38 — Menciones con el @ real y el nombre en negrita (04/12/2026)
+Solo PRE. Avisado por el usuario: las sugerencias mostraban un @ inventado (`@AndoniRios`) en vez del @ de la cuenta y el mensaje enseñaba `@AndoniRios`.
+- Las sugerencias muestran el **@ real de la cuenta** (el de su perfil, p. ej. `@alvaro_ruiz`); quien no tiene @ usa uno generado sin choques con los reales. Aplica a chat de liga, de jornada y de amistosos.
+- En el mensaje enviado la mención se ve como el **nombre y apellido reales en negrita** (sin @).
+- **Cuentas:** la caché del navegador (ligas, membresías) queda marcada con el correo de su dueño; si al abrir la app la sesión es de otra cuenta, se borra y se recarga, entre lo que sea que provocara el cambio (cambiar, cerrar sesión y entrar, sesión caducada). Comprobado en la base de PRE que la cuenta de prueba no tiene membresías ni acceso de espectador, así que cualquier liga que se abriera con ella venía de datos guardados de otra cuenta.
+- Sin migraciones.
+
 ## v1.23.0-pre.37 — Menciones con @ en todos los chats (04/12/2026)
 Solo PRE.
 - Al escribir **@** en el chat de liga y en el de amistosos salen los jugadores sugeridos (el chat de jornada ya lo tenía). Al elegir uno se completa su nombre; el texto mencionado se resalta en el mensaje. Solo se sugieren cuentas vinculadas del propio chat; Enter elige la primera sugerencia.

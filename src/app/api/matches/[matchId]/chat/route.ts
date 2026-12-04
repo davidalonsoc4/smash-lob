@@ -1,3 +1,4 @@
+import { assignMentionHandlesByKey } from "@/lib/chatMentions"
 import { CHAT_LIST_ACCOUNT_HEADER } from "@/lib/chatListMemory"
 import { NextResponse } from "next/server"
 import { getServerMatchActor } from "@/lib/serverMatchAccess"
@@ -26,7 +27,6 @@ const dbError = (message: string) => reply(message.includes("match_chat_") ? "ma
 const toRecord = (value: unknown): Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {}
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : ""
 
-function mentionHandle(displayName: string) { const compact = displayName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9_]+/g, ""); return compact.slice(0, 40) || "Jugador" }
 
 async function participant(matchId: string, requireMutableSeason = false) {
   if (!validateUuid(matchId)) return { denied: reply("invalid_match_id", 400) }
@@ -64,13 +64,14 @@ async function getParticipants(db: ServerLeagueActor["supabase"], match: { parti
   if (playersResult.error || membershipsResult.error) throw new Error("match_chat_participants_lookup_failed")
   const userByPlayer = new Map<string, string | null>((membershipsResult.data ?? []).map((row) => [String(row.player_id), typeof row.user_id === "string" ? row.user_id : null]))
   const userIds = Array.from(new Set(Array.from(userByPlayer.values()).filter((value): value is string => Boolean(value))))
-  const avatarsResult = userIds.length ? await db.from("app_users").select("id,avatar_url").in("id", userIds) : { data: [], error: null }
+  const avatarsResult = userIds.length ? await db.from("app_users").select("id,avatar_url,handle").in("id", userIds) : { data: [], error: null }
   if (avatarsResult.error) throw new Error("match_chat_participants_lookup_failed")
   const avatarByUser = new Map<string, string | null>((avatarsResult.data ?? []).map((row) => [String(row.id), typeof row.avatar_url === "string" ? row.avatar_url : null]))
   const nameByPlayer = new Map<string, string>((playersResult.data ?? []).map((row) => [String(row.id), String(row.display_name ?? "Jugador")]))
   const competitiveAvatarByPlayer = new Map<string, string | null>((playersResult.data ?? []).map((row) => [String(row.id), typeof row.competitive_avatar_url === "string" ? row.competitive_avatar_url : null]))
-  const usedHandles = new Set<string>()
-  return ids.map((playerId) => { const displayName = nameByPlayer.get(playerId) ?? "Jugador", userId = userByPlayer.get(playerId) ?? null, baseHandle = mentionHandle(displayName); let handle = baseHandle, suffix = 2; while (usedHandles.has(handle.toLocaleLowerCase("es-ES"))) handle = `${baseHandle}${suffix++}`; usedHandles.add(handle.toLocaleLowerCase("es-ES")); return { playerId, userId, displayName, handle, avatarUrl: competitiveAvatarByPlayer.get(playerId) ?? (userId ? avatarByUser.get(userId) ?? null : null) } satisfies ChatParticipant })
+  const accountHandleByUser = new Map<string, string | null>((avatarsResult.data ?? []).map((row) => [String(row.id), typeof row.handle === "string" ? row.handle : null]))
+  const handleByPlayer = assignMentionHandlesByKey(ids.map((playerId) => { const userId = userByPlayer.get(playerId) ?? null; return { key: playerId, name: nameByPlayer.get(playerId) ?? "Jugador", handle: userId ? accountHandleByUser.get(userId) ?? null : null } }))
+  return ids.map((playerId) => { const displayName = nameByPlayer.get(playerId) ?? "Jugador", userId = userByPlayer.get(playerId) ?? null; return { playerId, userId, displayName, handle: handleByPlayer.get(playerId) ?? "Jugador", avatarUrl: competitiveAvatarByPlayer.get(playerId) ?? (userId ? avatarByUser.get(userId) ?? null : null) } satisfies ChatParticipant })
 }
 
 function parseStructuredMessage(input: ChatBody) {

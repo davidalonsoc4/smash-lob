@@ -4,13 +4,14 @@ import { activeMentionQuery, applyMention, mentionSuggestionsFor, type MentionCa
 const MENTION_SPLIT = /(@[A-Za-z0-9_]+)/g
 const fold = (value: string) => value.toLocaleLowerCase("es-ES")
 
-/** Message text with the mentions of people in the chat highlighted. */
+/** Message text where each `@handle` of someone in the chat is shown as that person's real name, in bold. */
 export function ChatMentionText({ body, participants }: { body: string; participants: MentionCandidate[] }) {
-  const handles = new Set(participants.filter((item) => item.userId).map((item) => fold(item.handle)))
-  if (!handles.size || !body.includes("@")) return <>{body}</>
-  return <>{body.split(MENTION_SPLIT).map((part, index) => handles.has(fold(part.slice(1))) && part.startsWith("@")
-    ? <span key={`${part}-${index}`} className="font-black underline decoration-2 underline-offset-2">{part}</span>
-    : part)}</>
+  const nameByHandle = new Map(participants.filter((item) => item.userId).map((item) => [fold(item.handle), item.displayName] as const))
+  if (!nameByHandle.size || !body.includes("@")) return <>{body}</>
+  return <>{body.split(MENTION_SPLIT).map((part, index) => {
+    const name = part.startsWith("@") ? nameByHandle.get(fold(part.slice(1))) : undefined
+    return name ? <strong key={`${part}-${index}`} className="font-black">{name}</strong> : part
+  })}</>
 }
 
 /** Suggestions while typing `@`: owns the query, the matches and how a choice is written back into the text. */
