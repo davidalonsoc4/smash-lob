@@ -215,6 +215,8 @@ export async function POST(request: Request) {
           league_id: leagueRow.id,
           player_id: null,
           role: "creator",
+          // A new league starts in the player experience; the creator switches to admin tools from settings.
+          experience_mode: "player_experience",
         })
 
       if (membershipError) {

@@ -33,9 +33,19 @@ export function useConsoleData<T>(query: string | null) {
 export const card = "rounded-xl border border-neutral-800 bg-neutral-900 p-4"
 export const inputClass = "w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-neutral-400"
 export const buttonClass = "rounded-lg border border-neutral-700 px-3 py-1.5 text-xs font-bold text-neutral-100 hover:bg-neutral-800 disabled:opacity-40"
-export const split = "grid h-full min-h-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]"
+export const splitClass = (open: boolean) => `grid h-full min-h-0 gap-4 ${open ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]" : "grid-cols-1"}`
 export const listBox = "min-h-0 max-h-[40vh] flex-1 divide-y divide-neutral-800 overflow-y-auto rounded-xl border border-neutral-800 lg:max-h-none"
-export const detailBox = "min-h-0 overflow-y-auto rounded-xl border border-neutral-800 bg-neutral-900 p-4"
+export const detailBox = "console-slide min-h-0 overflow-y-auto rounded-xl border border-neutral-800 p-4"
+
+/** Side panel that only exists while something is selected; it slides in from the right. */
+export function DetailPane({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  return (
+    <div className={detailBox}>
+      <div className="mb-2 flex justify-end"><button className={buttonClass} onClick={onClose} aria-label="Cerrar panel">✕ Cerrar</button></div>
+      {children}
+    </div>
+  )
+}
 export const dangerClass = "rounded-lg border border-red-900 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-950 disabled:opacity-40"
 
 export function Status({ loading, error }: { loading: boolean; error: string | null }) {
@@ -126,7 +136,7 @@ export function UsersPanel() {
   const [selected, setSelected] = useState<string | null>(null)
   const { data, error, loading, reload } = useConsoleData<{ items: UserRow[] }>(`section=users&q=${encodeURIComponent(term)}`)
   return (
-    <div className={split}>
+    <div className={splitClass(Boolean(selected))}>
       <div className="flex min-h-0 flex-col gap-3">
         <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setTerm(query) }}>
           <input className={inputClass} placeholder="Buscar por correo, nombre o @" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -147,7 +157,7 @@ export function UsersPanel() {
           ))}
         </div>
       </div>
-      <div className={detailBox}>{selected ? <UserDetailView key={selected} userId={selected} onChanged={reload} /> : <p className="text-sm text-neutral-500">Elige una persona para ver y cambiar sus roles.</p>}</div>
+      {selected ? <DetailPane onClose={() => setSelected(null)}><UserDetailView key={selected} userId={selected} onChanged={reload} /></DetailPane> : null}
     </div>
   )
 }
@@ -194,7 +204,7 @@ export function LeaguesPanel() {
   const { data, error, loading } = useConsoleData<{ items: LeagueRow[] }>("section=leagues")
   const [selected, setSelected] = useState<string | null>(null)
   return (
-    <div className={split}>
+    <div className={splitClass(Boolean(selected))}>
       <div className="flex min-h-0 flex-col gap-3">
         <Status loading={loading} error={error} />
         <div className={listBox}>
@@ -206,7 +216,7 @@ export function LeaguesPanel() {
           ))}
         </div>
       </div>
-      <div className={detailBox}>{selected ? <LeagueDetailView key={selected} leagueId={selected} /> : <p className="text-sm text-neutral-500">Elige una liga para ver sus miembros y roles.</p>}</div>
+      {selected ? <DetailPane onClose={() => setSelected(null)}><LeagueDetailView key={selected} leagueId={selected} /></DetailPane> : null}
     </div>
   )
 }
@@ -246,7 +256,7 @@ export function ChatsPanel() {
   const kinds: Array<[ChatKind | "all", string]> = [["all", "Todos"], ["league", "Chats de liga"], ["match", "Chats de jornada"], ["personal", "Chats de amistosos"]]
   const items = (data?.items ?? []).filter((chat) => !term || `${chat.title} ${chat.subtitle} ${chat.lastBody ?? ""}`.toLowerCase().includes(term.toLowerCase()))
   return (
-    <div className={split}>
+    <div className={splitClass(Boolean(selected))}>
       <div className="flex min-h-0 flex-col gap-3">
         <div className="flex flex-wrap gap-2">{kinds.map(([value, label]) => <button key={value} onClick={() => { setKind(value); setSelected(null) }} className={`${buttonClass} ${kind === value ? "bg-neutral-100 !text-neutral-950" : ""}`}>{label}</button>)}</div>
         <input className={inputClass} placeholder="Buscar un chat o su último mensaje" value={term} onChange={(event) => setTerm(event.target.value)} />
@@ -262,7 +272,7 @@ export function ChatsPanel() {
           {!loading && items.length === 0 ? <p className="p-4 text-sm text-neutral-500">Sin chats.</p> : null}
         </div>
       </div>
-      <div className={detailBox}>{selected ? <ChatHistory key={selected.key} chat={selected} /> : <p className="text-sm text-neutral-500">Elige un chat para leer su histórico de mensajes.</p>}</div>
+      {selected ? <DetailPane onClose={() => setSelected(null)}><ChatHistory key={selected.key} chat={selected} /></DetailPane> : null}
     </div>
   )
 }

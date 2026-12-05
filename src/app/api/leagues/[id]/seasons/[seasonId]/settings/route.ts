@@ -194,7 +194,7 @@ export async function PUT(
   const requiresThreeSets =
     typeof body?.requiresThreeSets === "boolean" ? body.requiresThreeSets : null
   const mvpSystem = parseMvpSystem(body?.mvpSystem)
-  const resultConfirmationMode = parseResultConfirmationMode(
+  let resultConfirmationMode = parseResultConfirmationMode(
     body?.resultConfirmationMode
   )
   const manualActiveRound = parseOptionalPositiveInteger(body?.manualActiveRound)
@@ -243,6 +243,8 @@ export async function PUT(
   if (await isLightCreatorUser(access.actor.supabase, access.actor.user.id)) {
     const violation = getLightCreatorSeasonViolation({ roundWindowMode, registrationFeeEnabled: registrationFee.enabled, organizationBallsAssigned, mvpSystem })
     if (violation) return NextResponse.json({ error: violation }, { status: 403 })
+    // Light creators run without result confirmations; whatever the request says, it stays that way.
+    resultConfirmationMode = "none"
   }
 
   const effectiveOpeningRoundAt =

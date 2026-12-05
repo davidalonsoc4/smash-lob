@@ -4106,6 +4106,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.43 — Creador Ligero sin confirmaciones, paneles laterales y esquema con flechas (05/12/2026)
+Solo PRE.
+- **Creador Ligero:** ya no ve ni configura la confirmación de resultados (ni al crear la temporada ni en Administrar temporada); el servidor la fija siempre en «Sin confirmación» para ligeros. En Administrar temporada se oculta el bloque «Organización» (y su enlace) y «Zona sensible» pasa a ser el 5.
+- **Liga nueva:** el creador empieza en modo experiencia jugador (`league_memberships.experience_mode = player_experience`) para todos los creadores.
+- **Consola:** el panel de detalle de Usuarios, Ligas, Chats y Esquema no existe hasta elegir algo; entonces entra deslizándose desde la derecha y se cierra con «Cerrar». El esquema pasa a diagrama de flujo con flechas desde la tabla que referencia hacia la referenciada y el nombre de la columna sobre cada flecha.
+- Consola: el esquema se acerca y aleja con pellizco de dos dedos en el móvil; el panel de detalle usa el mismo fondo que la página y ninguna lista de la consola muestra barra de scroll.
+- Sin migraciones.
+
 ## v1.23.0-pre.42 — Consola: chats con histórico, esquema en red, resultados y sin scroll de página (05/12/2026)
 Solo PRE. Cambios pedidos tras probar la consola:
 - **Chats:** la lista muestra chats (no mensajes) con pestañas Todos / Liga / Jornada / Amistosos; al elegir uno, a la derecha se lee su histórico (hasta 1000 mensajes) y se pueden borrar mensajes. Se agrupan los últimos 5000 mensajes de cada tabla.

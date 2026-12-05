@@ -130,7 +130,8 @@ export function ConsoleApp() {
 
   const title = SECTIONS.find(([id]) => id === section)?.[1]
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-neutral-950 text-neutral-100 md:flex-row">
+    <div className="console-root flex h-dvh flex-col overflow-hidden bg-neutral-950 text-neutral-100 md:flex-row">
+      <style>{".console-root *{scrollbar-width:none}.console-root *::-webkit-scrollbar{display:none}.console-slide{animation:console-slide .22s ease-out}@keyframes console-slide{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}"}</style>
       <aside className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r border-neutral-800 p-4 md:flex">
         <h1 className="mb-6 text-lg font-black">Smash &amp; Lob<br /><span className="text-neutral-500">Admin</span></h1>
         <nav className="flex-1 space-y-1">{SECTIONS.map(([id, label, icon]) => <button key={id} onClick={() => setSection(id)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-bold ${section === id ? "bg-neutral-100 text-neutral-950" : "text-neutral-300 hover:bg-neutral-900"}`}><span aria-hidden>{icon}</span>{label}</button>)}</nav>

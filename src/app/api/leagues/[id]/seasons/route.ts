@@ -328,7 +328,7 @@ export async function POST(
   const ballsAssignmentMode = body?.ballsAssignmentMode === "selected" ? "selected" : "priority"
   const ballsAssignmentCustodianIds = parseBallsAssignmentPriority(body?.ballsAssignmentCustodianIds ?? [])
   const mvpSystem = parseMvpSystem(body?.mvpSystem)
-  const resultConfirmationMode = parseResultConfirmationMode(
+  let resultConfirmationMode = parseResultConfirmationMode(
     body?.resultConfirmationMode
   )
   const activeSeasonId =
@@ -384,6 +384,8 @@ export async function POST(
   if (await isLightCreatorUser(access.actor.supabase, access.actor.user.id)) {
     const violation = getLightCreatorSeasonViolation({ scheduleMode, roundWindowMode, registrationFeeEnabled, organizationBallsAssigned, mvpSystem })
     if (violation) return NextResponse.json({ error: violation }, { status: 403 })
+    // Light creators run without result confirmations; whatever the request says, it stays that way.
+    resultConfirmationMode = "none"
   }
 
   const effectiveOpeningRoundAt =

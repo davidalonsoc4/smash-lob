@@ -3,8 +3,8 @@ import { useAdminSearchMatch } from "@/components/admin/AdminSearch"
 import { useLeagueAccess } from "@/context/LeagueAccessProvider"
 import { useTheme } from "@/context/ThemeProvider"
 
-/** Sections a light creator never sees: date margins, ball custody and registration fees. */
-const LIGHT_CREATOR_HIDDEN_SECTIONS = new Set(["margen-jornadas", "bolas-organizacion", "inscripcion"])
+/** Sections a light creator never sees: date margins, ball custody, registration fees and result confirmations. */
+const LIGHT_CREATOR_HIDDEN_SECTIONS = new Set(["margen-jornadas", "bolas-organizacion", "inscripcion", "confirmaciones"])
 
 /** Keep forms mounted so collapsing a section preserves unsaved edits. */
 export function SeasonAdminSection({ id, title, summary, children, className = "", ...props }: {

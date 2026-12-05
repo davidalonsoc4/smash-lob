@@ -96,6 +96,7 @@ function SeasonNavigation({
   hasCreatedLeagueSeason: boolean;
 }) {
   const { tx } = useI18n()
+  const { isLightCreator } = useLeagueAccess()
   let links: SeasonNavigationLink[];
 
   if (isActiveSeason || isUpcomingSeason) {
@@ -104,7 +105,7 @@ function SeasonNavigation({
       { href: "#bloque-jugadores", label: tx("Jugadores") },
       { href: "#bloque-calendario", label: "Calendario" },
       { href: "#bloque-reglas", label: "Reglas" },
-      { href: "#bloque-organizacion", label: "Organización" },
+      ...(isLightCreator ? [] : [{ href: "#bloque-organizacion", label: "Organización" }]),
       { href: "#bloque-zona-sensible", label: "Zona sensible", danger: true },
     ];
   } else if (hasCreatedLeagueSeason) {
@@ -1609,7 +1610,7 @@ function AdminSeasonPageContent() {
   const searching = useAdminSearching();
   const { tx } = useI18n()
   const { t } = useI18n();
-  const { getLeagueInviteCode, hasLeagueAdminRole, isSuperuser } = useLeagueAccess();
+  const { getLeagueInviteCode, hasLeagueAdminRole, isSuperuser, isLightCreator } = useLeagueAccess();
   const { hydrateSeasonSnapshot, playerProfiles, seasons, seasonPlayers } = useSeasonSettings();
   const { replaceSeasonMatches } = useMatchData();
   const {
@@ -1941,6 +1942,7 @@ function AdminSeasonPageContent() {
             />
           </SeasonAdminSection>
 
+          {isLightCreator ? null : (<>
           <AdminBlockHeader
             id="bloque-organizacion"
             number={5}
@@ -1957,10 +1959,11 @@ function AdminSeasonPageContent() {
               creatorPlayerName={registrationRecipientPlayer?.displayName ?? null}
             />
           </SeasonAdminSection>
+          </>)}
 
           <AdminBlockHeader
             id="bloque-zona-sensible"
-            number={6}
+            number={isLightCreator ? 5 : 6}
             title={tx("Zona sensible")}
             description={tx("Acciones que pueden eliminar la temporada o su calendario.")}
           />

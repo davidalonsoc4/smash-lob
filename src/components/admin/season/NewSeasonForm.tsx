@@ -2289,6 +2289,7 @@ export function NewSeasonForm({
 
 
 
+      {isLightCreator ? null : (
       <AppCard>
         <div className="league-creation-block-title"><span aria-hidden="true" className="league-creation-number">7</span><p className="text-sm font-black">{tx("Confirmación de resultados")}</p></div>
         <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
@@ -2302,6 +2303,7 @@ export function NewSeasonForm({
           }}
         />
       </AppCard>
+      )}
 
 </div></details>
 {isLightCreator ? null : (<><details className="league-creation-details"><summary><span className="league-creation-block-title"><span className="league-creation-range">8–9</span>{tx("Organización y pagos")}</span><span className="text-xs font-normal text-neutral-500">{hasRegistrationFee ? `${registrationFeeAmount} €` : tx("Sin cuota")}</span></summary><div className="space-y-3 p-3 pt-0">      <AppCard>

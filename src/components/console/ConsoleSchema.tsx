@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react"
-import { Status, buttonClass, inputClass, useConsoleData } from "@/components/console/ConsolePanels"
+import { DetailPane, Status, buttonClass, inputClass, useConsoleData } from "@/components/console/ConsolePanels"
 
 // No "use client" here: imported only by ConsoleApp, which is the client boundary.
 
@@ -19,6 +19,8 @@ export function SchemaPanel() {
   const heat = useRef(1)
   const frameId = useRef(0)
   const wrapper = useRef<HTMLDivElement>(null)
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef<{ dist: number; mx: number; my: number } | null>(null)
   const drag = useRef<{ kind: "node"; name: string; moved: boolean } | { kind: "pan"; sx: number; sy: number; vx: number; vy: number } | null>(null)
 
   const tables = useMemo(() => data?.tables ?? [], [data])
@@ -26,16 +28,20 @@ export function SchemaPanel() {
 
   // Tables matching the filter plus the ones they connect to, so the relations stay readable.
   const { visible, edges } = useMemo(() => {
-    const allEdges = new Map<string, [string, string]>()
+    const allEdges = new Map<string, { from: string; to: string; label: string }>()
     for (const table of tables) for (const column of table.columns) {
       const target = column.references?.split(".")[0]
-      if (target && target !== table.name) allEdges.set([table.name, target].sort().join("|"), [table.name, target])
+      if (!target || target === table.name) continue
+      const key = `${table.name}>${target}`
+      const existing = allEdges.get(key)
+      if (existing) existing.label = `${existing.label}, ${column.name}`
+      else allEdges.set(key, { from: table.name, to: target, label: column.name })
     }
     const matching = new Set(tables.filter((t) => !term || t.name.includes(term) || t.description.toLowerCase().includes(term)).map((t) => t.name))
     const shown = new Set(matching)
-    if (term) for (const [from, to] of allEdges.values()) { if (matching.has(from)) shown.add(to); if (matching.has(to)) shown.add(from) }
+    if (term) for (const { from, to } of allEdges.values()) { if (matching.has(from)) shown.add(to); if (matching.has(to)) shown.add(from) }
     const knownTables = new Set(tables.map((t) => t.name))
-    return { visible: tables.filter((t) => shown.has(t.name)), edges: [...allEdges.values()].filter(([a, b]) => shown.has(a) && shown.has(b) && knownTables.has(a) && knownTables.has(b)) }
+    return { visible: tables.filter((t) => shown.has(t.name)), edges: [...allEdges.values()].filter((edge) => shown.has(edge.from) && shown.has(edge.to) && knownTables.has(edge.from) && knownTables.has(edge.to)) }
   }, [tables, term])
 
   const reheat = useCallback(() => { heat.current = 1 }, [])
@@ -71,7 +77,7 @@ export function SchemaPanel() {
           a.vx += (dx / d) * force; a.vy += (dy / d) * force
           b.vx -= (dx / d) * force; b.vy -= (dy / d) * force
         }
-        for (const [from, to] of edges) {
+        for (const { from, to } of edges) {
           const a = bodies.current.get(from), b = bodies.current.get(to)
           if (!a || !b) continue
           const dx = b.x - a.x, dy = b.y - a.y
@@ -107,16 +113,36 @@ export function SchemaPanel() {
 
   const onNodeDown = (event: ReactPointerEvent, name: string) => {
     event.stopPropagation()
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     wrapper.current?.setPointerCapture(event.pointerId)
     const body = bodies.current.get(name)
     if (body) body.fixed = true
     drag.current = { kind: "node", name, moved: false }
   }
   const onBackgroundDown = (event: ReactPointerEvent) => {
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     wrapper.current?.setPointerCapture(event.pointerId)
     drag.current = { kind: "pan", sx: event.clientX, sy: event.clientY, vx: view.x, vy: view.y }
   }
   const onMove = (event: ReactPointerEvent) => {
+    if (pointers.current.has(event.pointerId)) pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    // Two fingers: pinch to zoom around their midpoint and drag the canvas with them.
+    if (pointers.current.size >= 2) {
+      const [a, b] = [...pointers.current.values()]
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
+      const last = pinch.current
+      pinch.current = { dist, mx, my }
+      const box = wrapper.current?.getBoundingClientRect()
+      if (last && box) {
+        setView((v) => {
+          const k = Math.min(2.5, Math.max(0.2, v.k * (dist / last.dist)))
+          const px = mx - box.left, py = my - box.top
+          return { k, x: px - ((last.mx - box.left - v.x) / v.k) * k, y: py - ((last.my - box.top - v.y) / v.k) * k }
+        })
+      }
+      return
+    }
     const current = drag.current
     if (!current) return
     if (current.kind === "pan") { setView((v) => ({ ...v, x: current.vx + event.clientX - current.sx, y: current.vy + event.clientY - current.sy })); return }
@@ -127,7 +153,9 @@ export function SchemaPanel() {
     current.moved = true
     reheat(); publish()
   }
-  const onUp = () => {
+  const onUp = (event: ReactPointerEvent) => {
+    pointers.current.delete(event.pointerId)
+    pinch.current = null
     const current = drag.current
     if (current?.kind === "node") {
       const body = bodies.current.get(current.name)
@@ -147,7 +175,7 @@ export function SchemaPanel() {
     })
   }
 
-  const focus = selected ? new Set([selected, ...edges.flatMap(([a, b]) => (a === selected ? [b] : b === selected ? [a] : []))]) : null
+  const focus = selected ? new Set([selected, ...edges.flatMap(({ from, to }) => (from === selected ? [to] : to === selected ? [from] : []))]) : null
   const detail = tables.find((t) => t.name === selected) ?? null
   const referencedBy = detail ? tables.filter((t) => t.columns.some((c) => c.references?.startsWith(`${detail.name}.`))).map((t) => t.name) : []
 
@@ -161,15 +189,29 @@ export function SchemaPanel() {
         <span className="text-xs text-neutral-500">{visible.length} tablas · arrastra el fondo para mover, la rueda para acercar, una caja para recolocarla, púlsala para ver el detalle</span>
       </div>
       <Status loading={loading} error={error} />
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className={`grid min-h-0 flex-1 gap-3 ${detail ? "lg:grid-cols-[minmax(0,1fr)_340px]" : "grid-cols-1"}`}>
         <div ref={wrapper} onPointerDown={onBackgroundDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} className="relative min-h-[320px] cursor-grab touch-none overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950 active:cursor-grabbing">
           <svg className="h-full w-full select-none">
             <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-              {edges.map(([from, to]) => {
+              <defs>
+                <marker id="schema-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#a3a3a3" /></marker>
+                <marker id="schema-arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#D7A544" /></marker>
+              </defs>
+              {edges.map(({ from, to, label }) => {
                 const a = pos[from], b = pos[to]
                 if (!a || !b) return null
-                const active = !focus || (selected && (from === selected || to === selected))
-                return <line key={`${from}|${to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={active && selected ? "#D7A544" : "#525252"} strokeWidth={active && selected ? 2.5 : 1.2} opacity={focus && !active ? 0.15 : 0.9} />
+                const hot = selected !== null && (from === selected || to === selected)
+                // The arrow stops at the border of the target box instead of its centre.
+                const dx = b.x - a.x, dy = b.y - a.y
+                const scale = Math.min((NODE_W / 2) / (Math.abs(dx) || 1), (NODE_H / 2) / (Math.abs(dy) || 1))
+                const ex = b.x - dx * scale, ey = b.y - dy * scale
+                const sx = a.x + dx * scale, sy = a.y + dy * scale
+                return (
+                  <g key={`${from}>${to}`} opacity={focus && !hot ? 0.12 : 1}>
+                    <line x1={sx} y1={sy} x2={ex} y2={ey} stroke={hot ? "#D7A544" : "#737373"} strokeWidth={hot ? 2.4 : 1.3} markerEnd={hot ? "url(#schema-arrow-hot)" : "url(#schema-arrow)"} />
+                    {hot || !focus ? <text x={(sx + ex) / 2} y={(sy + ey) / 2 - 4} fontSize={9.5} textAnchor="middle" fill={hot ? "#D7A544" : "#737373"}>{label.length > 28 ? `${label.slice(0, 27)}…` : label}</text> : null}
+                  </g>
+                )
               })}
               {visible.map((table) => {
                 const body = pos[table.name]
@@ -187,8 +229,8 @@ export function SchemaPanel() {
             </g>
           </svg>
         </div>
-        <div className="min-h-0 overflow-y-auto rounded-xl border border-neutral-800 bg-neutral-900 p-4">
-          {detail ? (
+        {detail ? (
+          <DetailPane onClose={() => setSelected(null)}>
             <div className="space-y-3">
               <div><h3 className="text-lg font-black">{detail.name}</h3><p className="text-sm text-neutral-400">{detail.description || "Sin descripción"}</p></div>
               <div><p className="mb-1 text-xs font-black uppercase tracking-wider text-neutral-500">Columnas ({detail.columns.length})</p>
@@ -196,8 +238,8 @@ export function SchemaPanel() {
               <div><p className="mb-1 text-xs font-black uppercase tracking-wider text-neutral-500">Referenciada por</p>
                 <div className="flex flex-wrap gap-1">{referencedBy.length ? referencedBy.map((name) => <button key={name} className={buttonClass} onClick={() => setSelected(name)}>{name}</button>) : <span className="text-xs text-neutral-500">Ninguna</span>}</div></div>
             </div>
-          ) : <p className="text-sm text-neutral-500">Pulsa una tabla del diagrama para ver todas sus columnas y con qué se relaciona.</p>}
-        </div>
+          </DetailPane>
+        ) : null}
       </div>
     </div>
   )
