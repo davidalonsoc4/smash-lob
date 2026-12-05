@@ -4106,6 +4106,13 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.39 — Se retira el uso de varias cuentas en un dispositivo (05/12/2026)
+Solo PRE. Decisión del usuario: la función de varias cuentas (pre.31) se aparca por mucho tiempo; se pensó solo para usar la cuenta de admin a la vez y daba datos cruzados entre cuentas.
+- Eliminados: la ruta `/api/linked-accounts`, `serverLinkedAccounts.ts`, la sección de cuentas de Ajustes y los textos asociados. `Sesión` vuelve a ser solo el botón de cerrar sesión.
+- Se conserva (no es multicuenta): al cerrar sesión y al abrir la app con otra cuenta se borran las cachés del navegador de la anterior (`src/lib/clientAccountStorage.ts`).
+- Las cookies `sl-linked-1/2` que hayan quedado en un dispositivo ya no se leen; caducan solas a los 30 días.
+- Sin migraciones.
+
 ## v1.23.0-pre.38 — Menciones con el @ real y el nombre en negrita (04/12/2026)
 Solo PRE. Avisado por el usuario: las sugerencias mostraban un @ inventado (`@AndoniRios`) en vez del @ de la cuenta y el mensaje enseñaba `@AndoniRios`.
 - Las sugerencias muestran el **@ real de la cuenta** (el de su perfil, p. ej. `@alvaro_ruiz`); quien no tiene @ usa uno generado sin choques con los reales. Aplica a chat de liga, de jornada y de amistosos.

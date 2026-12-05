@@ -2,7 +2,7 @@
 
 import { ChangeEvent, FormEvent, useState } from "react"
 import { useSession } from "next-auth/react"
-import { signOutCurrentAccount } from "@/lib/clientLinkedAccounts"
+import { signOutCurrentAccount } from "@/lib/clientAccountStorage"
 import { ImageCropDialog } from "@/components/images/ImageCropDialog"
 import { AppBootSkeleton } from "@/components/loading/PageSkeletons"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"

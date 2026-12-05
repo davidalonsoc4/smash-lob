@@ -9,7 +9,7 @@ import { useSessionResource } from "@/hooks/useSessionResource"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { LinkedAccountsSection } from "@/components/settings/LinkedAccountsSection"
+import { signOutCurrentAccount } from "@/lib/clientAccountStorage"
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
 import {
@@ -231,11 +231,17 @@ function AppearanceSettingsLink() {
   )
 }
 function SessionSection() {
-  const { tx } = useI18n()
+  const { tx, t } = useI18n()
 
   return (
     <SettingsSection title={tx("Sesión")}>
-      <LinkedAccountsSection />
+      <button
+        type="button"
+        onClick={() => void signOutCurrentAccount()}
+        className="w-full px-3 py-3 text-left text-sm font-black text-red-700 transition active:bg-red-50"
+      >
+        {t.auth.signOut}
+      </button>
     </SettingsSection>
   )
 }

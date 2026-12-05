@@ -101,8 +101,6 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/leagues/[id]/spectators` | GET | Protegido | getServerLeagueActor / getServerLeagueViewer |
 | `/api/leagues/[id]/spectators` | DELETE | Protegido | getServerLeagueActor / getServerLeagueViewer |
 | `/api/leagues/[id]/users` | GET | Protegido | getServerLeagueActor / getServerLeagueViewer |
-| `/api/linked-accounts` | GET | Protegido | requireAuthenticatedAppUser |
-| `/api/linked-accounts` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/locations` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/locations` | POST | Protegido | requireAuthenticatedAppUser |
 | `/api/matches/[matchId]/chat` | GET | Protegido | getServerMatchActor |

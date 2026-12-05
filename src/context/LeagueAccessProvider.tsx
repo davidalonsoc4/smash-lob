@@ -1,6 +1,6 @@
 "use client";
 
-import { claimAccountStorage } from "@/lib/clientLinkedAccounts";
+import { claimAccountStorage } from "@/lib/clientAccountStorage";
 import {
   createContext,
   type ReactNode,
