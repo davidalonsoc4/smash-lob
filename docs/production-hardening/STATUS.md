@@ -4106,6 +4106,9 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.41 — Iconos propios de la consola de administración (05/12/2026)
+Solo PRE. La PWA de la consola usa un escudo dorado con una A sobre negro; en PRE (`admin.pre.*`) lleva además la cinta roja PRE y se instala con otro nombre («S&L Admin PRE») y otro id, así que conviven con la de PROD. Icono, maskable, apple-touch y favicon por entorno, elegidos por el host en el manifiesto y en el layout. Los PNG salen de `scripts/generate-admin-icons.mjs`. Sin migraciones.
+
 ## v1.23.0-pre.40 — Panel de administración propio y arreglo de Ajustes → Amigos (05/12/2026)
 Solo PRE.
 - **Causa real de «Ajustes → Amigos / Crear liga abre una liga»:** la cuenta de prueba es *espectadora* de «Smash & Lob League» (fila antigua en `league_spectators`, copiada de PROD). El guardián de espectadores (`LeagueEntryGate`) solo permitía unas rutas y mandaba el resto a `/league/home` (la cuenta atrás de esa liga). Ahora `/friends`, `/notifications` y `/league/new` están permitidas a espectadores. (Corrección de lo dicho en pre.38: esa cuenta sí tenía un acceso de espectador.)
