@@ -4106,6 +4106,9 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.45 — Consola: pestaña «BD» (05/12/2026)
+Solo PRE. La pestaña «Esquema BD» pasa a llamarse «BD» para que no ocupe dos líneas en la barra móvil. Sin migraciones.
+
 ## v1.23.0-pre.44 — Mi perfil rediseñado, favicon propio de la consola y disponibilidad (05/12/2026)
 Solo PRE.
 - **Mi perfil:** pantalla reestructurada con cabecera (avatar, nombre, @usuario copiable y roles), chips de sección (Datos, Disponibilidad, Accesos), datos personales y disponibilidad en tarjetas, y un bloque de accesos directos a todo lo que es de la persona: perfil de jugador, partidos, competiciones, amigos y privacidad, apariencia e idioma (`ProfileShortcuts.tsx`). Se conservan los estilos existentes.

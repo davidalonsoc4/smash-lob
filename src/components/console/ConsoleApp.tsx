@@ -94,7 +94,7 @@ function SystemPanel() {
 }
 
 const SECTIONS = [
-  ["overview", "Resumen", "▦"], ["users", "Usuarios", "☺"], ["leagues", "Ligas", "☰"], ["chats", "Chats", "✉"], ["matches", "Partidos", "▤"], ["results", "Resultados", "◎"], ["schema", "Esquema BD", "⌬"], ["system", "Sistema", "⚙"],
+  ["overview", "Resumen", "▦"], ["users", "Usuarios", "☺"], ["leagues", "Ligas", "☰"], ["chats", "Chats", "✉"], ["matches", "Partidos", "▤"], ["results", "Resultados", "◎"], ["schema", "BD", "⌬"], ["system", "Sistema", "⚙"],
 ] as const
 type SectionId = (typeof SECTIONS)[number][0]
 
