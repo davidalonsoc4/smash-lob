@@ -106,7 +106,7 @@ export async function listLeagues(db: Db) {
 export async function getLeague(db: Db, leagueId: string) {
   const [league, members, spectators, seasons] = await Promise.all([
     db.from("leagues").select("*").eq("id", leagueId).maybeSingle(),
-    db.from("league_memberships").select("user_id,role,player_id,app_users(email,display_name),players(display_name)").eq("league_id", leagueId),
+    db.from("league_memberships").select("id,user_id,role,player_id,app_users(email,display_name),players(display_name)").eq("league_id", leagueId),
     db.from("league_spectators").select("user_id,app_users(email,display_name)").eq("league_id", leagueId),
     db.from("seasons").select("id,name,status,total_rounds,completed_rounds").eq("league_id", leagueId).order("created_at"),
   ])

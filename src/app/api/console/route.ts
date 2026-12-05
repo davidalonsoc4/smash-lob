@@ -3,6 +3,9 @@ import { requireConsoleAdmin } from "@/lib/serverConsoleAccess"
 import { enforceRequestRateLimit } from "@/lib/serverRateLimit"
 import { parseJsonBody, validateUuid } from "@/lib/serverRequest"
 import {
+  deleteRecord, getFriendlyParticipants, getRecord, isRecordEntity, leaguePlayers, linkParticipant, setMatchPlayers, updateRecord,
+} from "@/lib/serverConsoleRecords"
+import {
   deleteChatMessage, getChat, getLeague, getOverview, getResults, getSchema, getSystem, getUser, isChatKind, isMatchKind, listChats, listMatches, listLeagues, listUsers,
 } from "@/lib/serverConsoleData"
 
@@ -48,6 +51,12 @@ export async function GET(request: Request) {
           player: (params.get("player") ?? "").slice(0, 60), hourFrom: hour("hourFrom"), hourTo: hour("hourTo"), weekday,
         }), { headers })
       }
+      case "record": {
+        const entity = params.get("entity")
+        return isRecordEntity(entity) && validateUuid(id) ? NextResponse.json(await getRecord(access.supabase, entity, id as string), { headers }) : fail("invalid_request", 400)
+      }
+      case "leagueplayers": return validateUuid(id) ? NextResponse.json({ items: await leaguePlayers(access.supabase, id as string) }, { headers }) : fail("invalid_id", 400)
+      case "participants": return validateUuid(id) ? NextResponse.json({ items: await getFriendlyParticipants(access.supabase, id as string) }, { headers }) : fail("invalid_id", 400)
       case "results": return NextResponse.json(await getResults(access.supabase), { headers })
       case "schema": return NextResponse.json({ tables: await getSchema() }, { headers })
       case "system": return NextResponse.json(await getSystem(), { headers })
@@ -122,6 +131,31 @@ export async function POST(request: Request) {
     if (!(await deleteChatMessage(supabase, body.kind, body.id as string))) return fail("update_failed", 500)
     await audit("delete_message", { kind: body.kind, id: body.id })
     return NextResponse.json({ ok: true }, { headers })
+  }
+  const ids = (value: unknown) => (Array.isArray(value) && value.every((item) => validateUuid(item)) ? (value as string[]) : null)
+  try {
+    if (body.action === "update_record" && isRecordEntity(body.entity) && validateUuid(body.id) && body.patch && typeof body.patch === "object" && !Array.isArray(body.patch)) {
+      const { clean } = await updateRecord(supabase, body.entity, body.id as string, body.patch as Record<string, unknown>)
+      await audit("update_record", { entity: body.entity, id: body.id, changes: clean })
+      return NextResponse.json({ ok: true }, { headers })
+    }
+    if (body.action === "delete_record" && isRecordEntity(body.entity) && validateUuid(body.id) && body.confirm === true) {
+      await deleteRecord(supabase, body.entity, body.id as string)
+      await audit("delete_record", { entity: body.entity, id: body.id })
+      return NextResponse.json({ ok: true }, { headers })
+    }
+    if (body.action === "set_match_players" && validateUuid(body.id) && ids(body.teamA) && ids(body.teamB)) {
+      await setMatchPlayers(supabase, body.id as string, body.teamA as string[], body.teamB as string[])
+      await audit("set_match_players", { id: body.id, teamA: body.teamA, teamB: body.teamB })
+      return NextResponse.json({ ok: true }, { headers })
+    }
+    if (body.action === "link_participant" && validateUuid(body.id) && (body.email === null || typeof body.email === "string")) {
+      const userId = await linkParticipant(supabase, body.id as string, (body.email as string | null) || null)
+      await audit("link_participant", { id: body.id, userId })
+      return NextResponse.json({ ok: true }, { headers })
+    }
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : "update_failed", 400)
   }
 
   return fail("invalid_request", 400)

@@ -4106,6 +4106,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.48 — Consola: editar todo, atrás del móvil, filtros flotantes (05/12/2026)
+Solo PRE.
+- **Edición total desde la consola:** editor genérico de registros (`serverConsoleRecords.ts`, `ConsoleRecords.tsx`) con todas las columnas de cuenta, liga, temporada, partido de liga, amistoso, jugador de liga y acceso a liga, validadas por tipo (columnas de identidad bloqueadas). Cambio de jugadores en partidos de liga (solo jugadores de esa liga) y en amistosos (nombre externo o cuenta vinculada por correo), reprogramación y cambio de lugar desde los campos del partido, y eliminación con confirmación escrita (liga, temporada, partido, amistoso). Todo queda en el registro de auditoría (`console:update_record`, `console:delete_record`, `console:set_match_players`, `console:link_participant`). Ojo: se escribe directo en la base con la clave de servicio, sin pasar por las reglas de la app, y la base valida sus propias restricciones.
+- **Botón atrás:** cada cambio de pantalla y cada detalle abierto añaden una entrada al historial; atrás vuelve al paso anterior en vez de salir de la app.
+- **Detalle en móvil:** el panel de detalle ocupa la pantalla por encima de la lista (ya no se pisa).
+- **Filtros:** viven en un menú flotante (Usuarios, Ligas, Partidos), sin ocupar espacio fijo.
+- Sin migraciones.
+
 ## v1.23.0-pre.47 — Consola: todo clicable, filtros y estadísticas de partidos (05/12/2026)
 Solo PRE.
 - **Resumen clicable:** cada tarjeta (usuarios, altas 7/30 días, roles, suspendidos, perfiles incompletos, partidos por estado, volumen por tabla, últimas altas) abre la pantalla correspondiente con el filtro ya aplicado, en escritorio y móvil.

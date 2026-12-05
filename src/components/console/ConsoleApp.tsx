@@ -1,11 +1,12 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { signIn, signOut, useSession } from "next-auth/react"
 import {
-  ChatsPanel, LeaguesPanel, MatchesPanel, Pill, ResultsPanel, Status, UsersPanel, buttonClass, card, emptyMatchFilters, emptyUserFilters, useConsoleData,
-  type MatchFilterState, type UserFilterState,
+  ChatsPanel, LeaguesPanel, Pill, ResultsPanel, Status, UsersPanel, buttonClass, card, emptyUserFilters, useConsoleData,
+  type UserFilterState,
 } from "@/components/console/ConsolePanels"
+import { MatchesPanel, emptyMatchFilters, type MatchFilterState } from "@/components/console/ConsoleMatches"
 import { SchemaPanel } from "@/components/console/ConsoleSchema"
 
 type Overview = {
@@ -154,16 +155,33 @@ export function ConsoleApp() {
   const { status, data: session } = useSession()
   const [section, setSection] = useState<SectionId>("overview")
   const [nav, setNav] = useState<{ key: number; users: UserFilterState; select: string | null; matches: MatchFilterState; chatKind: "all" | "league" | "match" | "personal" }>({ key: 0, users: emptyUserFilters, select: null, matches: emptyMatchFilters, chatKind: "all" })
-  const go: Go = (target) => {
-    setNav((current) => ({
-      key: current.key + 1,
+  const keyRef = useRef(0)
+  const apply = (target: Target, key: number) => {
+    keyRef.current = key
+    setNav({
+      key,
       users: target.section === "users" ? { ...emptyUserFilters, ...target.filters } : emptyUserFilters,
       select: target.section === "users" ? target.select ?? null : null,
       matches: target.section === "matches" ? { ...emptyMatchFilters, ...target.filters } : emptyMatchFilters,
       chatKind: target.section === "chats" ? target.kind ?? "all" : "all",
-    }))
+    })
     setSection(target.section)
   }
+  // Every screen change is a history entry, so the phone's back button returns to the previous screen instead of leaving the app.
+  const go: Go = (target) => {
+    const key = keyRef.current + 1
+    window.history.pushState({ c: true, key, target }, "")
+    apply(target, key)
+  }
+  useEffect(() => {
+    if (!(window.history.state as { c?: boolean } | null)?.c) window.history.replaceState({ c: true, key: 0, target: { section: "overview" } }, "")
+    const onPop = (event: PopStateEvent) => {
+      const state = event.state as { c?: boolean; key: number; target: Target } | null
+      if (state?.c && state.key !== keyRef.current) apply(state.target, state.key)
+    }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [])
   const me = useConsoleData<{ email: string }>(status === "authenticated" ? "section=me" : null)
 
   if (status === "loading") return <Screen><p className="text-sm text-neutral-400">Cargando…</p></Screen>
