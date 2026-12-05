@@ -33,9 +33,9 @@ export function useConsoleData<T>(query: string | null) {
 export const card = "rounded-xl border border-neutral-800 bg-neutral-900 p-4"
 export const inputClass = "w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-neutral-400"
 export const buttonClass = "rounded-lg border border-neutral-700 px-3 py-1.5 text-xs font-bold text-neutral-100 hover:bg-neutral-800 disabled:opacity-40"
-export const splitClass = (open: boolean) => `grid h-full min-h-0 gap-4 ${open ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]" : "grid-cols-1"}`
+export const splitClass = (open: boolean) => `grid h-full min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] gap-4 ${open ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]" : ""}`
 export const listBox = "min-h-0 max-h-[40vh] flex-1 divide-y divide-neutral-800 overflow-y-auto rounded-xl border border-neutral-800 lg:max-h-none"
-export const detailBox = "console-slide min-h-0 overflow-y-auto rounded-xl border border-neutral-800 p-4"
+export const detailBox = "console-slide min-h-0 min-w-0 overflow-x-hidden overflow-y-auto break-words rounded-xl border border-neutral-800 p-4"
 
 /** Side panel that only exists while something is selected; it slides in from the right. */
 export function DetailPane({ onClose, children }: { onClose: () => void; children: ReactNode }) {
@@ -137,7 +137,7 @@ export function UsersPanel() {
   const { data, error, loading, reload } = useConsoleData<{ items: UserRow[] }>(`section=users&q=${encodeURIComponent(term)}`)
   return (
     <div className={splitClass(Boolean(selected))}>
-      <div className="flex min-h-0 flex-col gap-3">
+      <div className="flex min-h-0 min-w-0 flex-col gap-3">
         <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setTerm(query) }}>
           <input className={inputClass} placeholder="Buscar por correo, nombre o @" value={query} onChange={(event) => setQuery(event.target.value)} />
           <button className={buttonClass}>Buscar</button>
@@ -205,7 +205,7 @@ export function LeaguesPanel() {
   const [selected, setSelected] = useState<string | null>(null)
   return (
     <div className={splitClass(Boolean(selected))}>
-      <div className="flex min-h-0 flex-col gap-3">
+      <div className="flex min-h-0 min-w-0 flex-col gap-3">
         <Status loading={loading} error={error} />
         <div className={listBox}>
           {(data?.items ?? []).map((league) => (
@@ -257,7 +257,7 @@ export function ChatsPanel() {
   const items = (data?.items ?? []).filter((chat) => !term || `${chat.title} ${chat.subtitle} ${chat.lastBody ?? ""}`.toLowerCase().includes(term.toLowerCase()))
   return (
     <div className={splitClass(Boolean(selected))}>
-      <div className="flex min-h-0 flex-col gap-3">
+      <div className="flex min-h-0 min-w-0 flex-col gap-3">
         <div className="flex flex-wrap gap-2">{kinds.map(([value, label]) => <button key={value} onClick={() => { setKind(value); setSelected(null) }} className={`${buttonClass} ${kind === value ? "bg-neutral-100 !text-neutral-950" : ""}`}>{label}</button>)}</div>
         <input className={inputClass} placeholder="Buscar un chat o su último mensaje" value={term} onChange={(event) => setTerm(event.target.value)} />
         <Status loading={loading} error={error} />
@@ -360,7 +360,7 @@ export function MatchesPanel({ initialKind = "league", initialStatus = "all" }: 
   const chip = (active: boolean) => `rounded-full px-3 py-1 text-xs font-bold ${active ? "bg-neutral-100 text-neutral-950" : "bg-neutral-900 text-neutral-300"}`
   return (
     <div className={splitClass(Boolean(selected))}>
-      <div className="flex min-h-0 flex-col gap-3">
+      <div className="flex min-h-0 min-w-0 flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           {(["league", "friendly"] as const).map((value) => <button key={value} className={chip(kind === value)} onClick={() => { setKind(value); setSelected(null) }}>{value === "league" ? "Liga" : "Amistosos"}</button>)}
           <span className="w-px bg-neutral-800" />

@@ -4106,6 +4106,9 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.46 — Consola: sin scroll lateral al abrir detalles (05/12/2026)
+Solo PRE. En móvil, al abrir el detalle de Partidos, Chats, Usuarios o Ligas la columna se ensanchaba y permitía scroll lateral; la rejilla ahora fija una columna que no crece con el contenido y el panel recorta el desbordamiento. Sin migraciones.
+
 ## v1.23.0-pre.45 — Consola: pestaña «BD» (05/12/2026)
 Solo PRE. La pestaña «Esquema BD» pasa a llamarse «BD» para que no ocupe dos líneas en la barra móvil. Sin migraciones.
 

@@ -159,7 +159,7 @@ export function ConsoleApp() {
         <p className="truncate text-xs text-neutral-500">{me.data.email}</p>
         <button className={`${buttonClass} mt-2`} onClick={() => void signOut({ callbackUrl: window.location.href })}>Salir</button>
       </aside>
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col p-4 md:p-6">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden p-4 md:p-6">
         <header className="mb-4 flex shrink-0 items-center justify-between"><h2 className="text-2xl font-black">{title}</h2><button className={`${buttonClass} md:hidden`} onClick={() => void signOut({ callbackUrl: window.location.href })}>Salir</button></header>
         <div className="min-h-0 flex-1 overflow-y-auto">
         {section === "overview" ? <OverviewPanel /> : null}
