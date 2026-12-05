@@ -4106,6 +4106,16 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.40 — Panel de administración propio y arreglo de Ajustes → Amigos (05/12/2026)
+Solo PRE.
+- **Causa real de «Ajustes → Amigos / Crear liga abre una liga»:** la cuenta de prueba es *espectadora* de «Smash & Lob League» (fila antigua en `league_spectators`, copiada de PROD). El guardián de espectadores (`LeagueEntryGate`) solo permitía unas rutas y mandaba el resto a `/league/home` (la cuenta atrás de esa liga). Ahora `/friends`, `/notifications` y `/league/new` están permitidas a espectadores. (Corrección de lo dicho en pre.38: esa cuenta sí tenía un acceso de espectador.)
+- **Consola de administración** (`/console`, pensada para `admin.smashandlob.com`): acceso solo con Google para `smashlobadmin@gmail.com` y `davidalonsoc4@gmail.com` (más las de `CONSOLE_ADMIN_EMAILS`); cualquier otra cuenta recibe «Acceso denegado». PWA propia (`/console/manifest.webmanifest`), vista de escritorio con menú lateral y móvil con barra inferior.
+  - Resumen (altas, roles, filas por tabla, auditoría), Usuarios (roles, suspender, ligas), Ligas (miembros, hacer/quitar admin, sacar, espectadores), Chats (buscar y borrar mensajes de liga, jornada y amistosos), Esquema BD (tablas y claves foráneas) y Sistema (despliegues de Vercel y commits de GitHub si hay tokens `CONSOLE_VERCEL_TOKEN`/`CONSOLE_VERCEL_PROJECT_ID`/`CONSOLE_GITHUB_TOKEN`).
+  - API `/api/console` protegida por `requireConsoleAdmin`; las acciones se registran en `application_admin_audit_log` con prefijo `console:`.
+  - `src/proxy.ts`: en un host `admin.*` todo lo que no sea API o consola se reescribe a `/console`; el resto de hosts mantiene sus rutas.
+- Pendiente fuera del código: dominio `admin.smashandlob.com` en Vercel + DNS y su URI de retorno en Google (`/api/auth/callback/google`).
+- Sin migraciones.
+
 ## v1.23.0-pre.39 — Se retira el uso de varias cuentas en un dispositivo (05/12/2026)
 Solo PRE. Decisión del usuario: la función de varias cuentas (pre.31) se aparca por mucho tiempo; se pensó solo para usar la cuenta de admin a la vez y daba datos cruzados entre cuentas.
 - Eliminados: la ruta `/api/linked-accounts`, `serverLinkedAccounts.ts`, la sección de cuentas de Ajustes y los textos asociados. `Sesión` vuelve a ser solo el botón de cerrar sesión.

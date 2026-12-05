@@ -39,6 +39,8 @@ Generado por `npm run api-security:check`. Cualquier ruta o método nuevo debe q
 | `/api/auth/[...nextauth]` | GET | Público explícito | Allowlist revisada |
 | `/api/auth/[...nextauth]` | POST | Público explícito | Allowlist revisada |
 | `/api/chats` | GET | Protegido | requireAuthenticatedAppUser |
+| `/api/console` | GET | Protegido | requireConsoleAdmin (allowlist of console administrator accounts) |
+| `/api/console` | POST | Protegido | requireConsoleAdmin (allowlist of console administrator accounts) |
 | `/api/experimental/avatar-lab/dicebear-big-smile` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/experimental/avatar-lab/notion-avatar` | GET | Protegido | requireAuthenticatedAppUser |
 | `/api/friends` | GET | Protegido | requireAuthenticatedAppUser |

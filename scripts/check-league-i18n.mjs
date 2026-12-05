@@ -196,6 +196,8 @@ const excludedLeaguePaths = [
   "/features/timer-lab/",
   "/components/legal/",
   "/components/changelog/",
+  "/components/console/",
+  "/app/console/",
   "/auth/error/",
   "/components/auth/AuthGate.tsx",
   "/components/auth/ProfileCompletionGate.tsx",

@@ -115,6 +115,10 @@ export function LeagueEntryGate({ children }: LeagueEntryGateProps) {
     isTournamentRoute ||
     isPersonalMatchesRoute ||
     isIndependentChatRoute ||
+    // Account-level screens: watching a league must not lock a person out of their own friends or new competitions.
+    pathname === "/friends" ||
+    pathname === "/notifications" ||
+    isNewLeagueRoute ||
     pathname === "/help" ||
     pathname === "/changelog" ||
     (isSuperuser && pathname.startsWith("/application-admin")) ||
