@@ -53,6 +53,11 @@ const guardDetectors = [
       source.includes("isSuperuser"),
   },
   {
+    level: "console-admin",
+    evidence: "requireConsoleAdmin (allowlist of console administrator accounts)",
+    test: (source, route) => route.startsWith("/api/console") && source.includes("requireConsoleAdmin("),
+  },
+  {
     level: "cron-secret",
     evidence: "CRON_SECRET",
     test: (source) => source.includes("CRON_SECRET"),

@@ -4106,6 +4106,12 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.22.19 — Panel de administración en PROD (05/12/2026)
+Autorizado por el usuario el 05/12/2026 («subir a prod solo el panel de administración»); el resto de cambios de `staging` se queda para la 2.0. Solo se lleva a `main` el código del panel (`admin.smashandlob.com`, ruta interna `/console`): páginas y API (`/api/console`, solo cuentas autorizadas), enrutado por nombre de host en `proxy.ts`, iconos propios, y los ajustes de los comprobadores (inventario de API, i18n). Se probó antes en PRE como 1.23.0-pre.40 a pre.48.
+- El panel se adaptó para convivir con la base de datos de PROD, que aún no tiene `app_users.handle`, `app_users.light_creator` ni la tabla `friendships`: solo pide las columnas que existen, oculta el interruptor de Creador Ligero y muestra «n/d» en `friendships`.
+- Sin migraciones. Sin variables nuevas obligatorias (`CONSOLE_ADMIN_EMAILS` opcional; `CONSOLE_VERCEL_*` y `CONSOLE_GITHUB_TOKEN` opcionales para la sección Sistema).
+- Después de publicar hay que quitar `admin.smashandlob.com` de la rama `staging` en Vercel para que sirva producción.
+
 ## v1.22.18 — Nivel en las ligas, perfiles y pantallas al momento (02/12/2026)
 Autorizado por el usuario el 02/12/2026 («Vale, pues lo subimos a producción… si no hay nada a medias, directamente sube»), tras probarlo en PRE como 1.22.18-pre.9 («funciona bastante bien»). Reúne 1.22.17-pre.1 a 1.22.18-pre.9: partidos de temporadas anteriores, nivel y rachas en perfiles de liga, temporadas sin recargar, límite de peticiones compartido, perfiles y demás pantallas con identificador al momento, y arranque en frío con el perfil y las ligas pedidos a la vez que la sesión. La fase secreta (1.22.17) ya estaba en PROD con el mismo contenido.
 - Migración `20261130100000_shared_request_rate_limit.sql` (tabla y función nuevas, sin tocar datos existentes), aplicada en PROD antes de publicar.

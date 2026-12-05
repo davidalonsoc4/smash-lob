@@ -24,7 +24,20 @@ function isPublicSpectatorViewRequest(request: NextRequest) {
   return /^\/spectate\/[^/]+\/view$/.test(request.nextUrl.pathname)
 }
 
+const LEGACY_PROXY_PATHS = /^\/(?:tournaments|tournament-invite|api\/tournaments|api\/tournament-invites|settings\/sounds|experimental\/avatar-lab|experimental\/timer-lab|invite|launch|spectate)(?:\/|$)/
+
+/** admin.* serves only the administration panel: everything that is not an API call or the panel itself becomes the panel. */
+function isAdminHost(request: NextRequest) {
+  return (request.headers.get("host") ?? "").toLowerCase().startsWith("admin.")
+}
+
 export function proxy(request: NextRequest) {
+  if (isAdminHost(request)) {
+    const { pathname } = request.nextUrl
+    if (pathname.startsWith("/api/") || pathname === "/console" || pathname.startsWith("/console/")) return NextResponse.next()
+    return NextResponse.rewrite(new URL("/console", request.url))
+  }
+  if (!LEGACY_PROXY_PATHS.test(request.nextUrl.pathname)) return NextResponse.next()
   if (/^\/(?:tournaments|tournament-invite|api\/tournaments|api\/tournament-invites|settings\/sounds)(?:\/|$)/.test(request.nextUrl.pathname)) {
     return areTournamentsEnabled() ? NextResponse.next() : new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } })
   }
@@ -78,6 +91,8 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    // Every page and API request except static files: the admin host is told apart by its name, the rest by path.
+    "/((?!_next/|.*\\..*).*)",
     "/tournaments/:path*", "/tournament-invite/:path*", "/api/tournaments/:path*", "/api/tournament-invites/:path*", "/settings/sounds",
     "/experimental/avatar-lab/:path*",
     "/experimental/timer-lab",

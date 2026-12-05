@@ -1,6 +1,6 @@
 {
-  "maxTotalSourceLines": 137500,
-  "maxClientFiles": 219,
+  "maxTotalSourceLines": 140000,
+  "maxClientFiles": 221,
   "maxClientPages": 50,
   "maxApiRouteLines": 1000,
   "files": {
