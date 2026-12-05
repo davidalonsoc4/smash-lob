@@ -22,7 +22,10 @@ export async function GET(request: Request) {
     switch (section) {
       case "me": return NextResponse.json({ email: access.email }, { headers })
       case "overview": return NextResponse.json(await getOverview(access.supabase), { headers })
-      case "users": return NextResponse.json({ items: await listUsers(access.supabase, params.get("q") ?? "") }, { headers })
+      case "users": return NextResponse.json({ items: await listUsers(access.supabase, {
+        q: (params.get("q") ?? "").slice(0, 80), role: (params.get("role") ?? "").slice(0, 20), sinceDays: Math.min(3650, Math.max(0, Number(params.get("since")) || 0)),
+        leagueId: validateUuid(params.get("league")) ? params.get("league") : null,
+      }) }, { headers })
       case "user": return validateUuid(id) ? NextResponse.json(await getUser(access.supabase, id as string), { headers }) : fail("invalid_id", 400)
       case "leagues": return NextResponse.json({ items: await listLeagues(access.supabase) }, { headers })
       case "league": return validateUuid(id) ? NextResponse.json(await getLeague(access.supabase, id as string), { headers }) : fail("invalid_id", 400)
@@ -36,7 +39,14 @@ export async function GET(request: Request) {
       }
       case "matches": {
         const kind = params.get("kind") ?? "league"
-        return isMatchKind(kind) ? NextResponse.json({ items: await listMatches(access.supabase, kind, (params.get("status") ?? "all").slice(0, 40)) }, { headers }) : fail("invalid_kind", 400)
+        if (!isMatchKind(kind)) return fail("invalid_kind", 400)
+        const date = (name: string) => { const value = params.get(name); return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null }
+        const hour = (name: string) => { const value = params.get(name); const n = value === null || value === "" ? NaN : Number(value); return Number.isInteger(n) && n >= 0 && n <= 23 ? n : null }
+        const day = params.get("weekday"); const weekday = day !== null && day !== "" && Number.isInteger(Number(day)) && Number(day) >= 0 && Number(day) <= 6 ? Number(day) : null
+        return NextResponse.json(await listMatches(access.supabase, {
+          kind, status: (params.get("status") ?? "all").slice(0, 40), from: date("from"), to: date("to"), leagueId: validateUuid(params.get("league")) ? params.get("league") : null,
+          player: (params.get("player") ?? "").slice(0, 60), hourFrom: hour("hourFrom"), hourTo: hour("hourTo"), weekday,
+        }), { headers })
       }
       case "results": return NextResponse.json(await getResults(access.supabase), { headers })
       case "schema": return NextResponse.json({ tables: await getSchema() }, { headers })

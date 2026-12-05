@@ -110,6 +110,12 @@ export function LeagueEntryGate({ children }: LeagueEntryGateProps) {
     pathname === "/settings" ||
     pathname === "/settings/profile" ||
     pathname === "/settings/suggestions" ||
+    // Account-level settings and the personal (global) profile belong to the person, not to the league being watched.
+    pathname === "/settings/privacy" ||
+    pathname === "/settings/notifications" ||
+    pathname === "/settings/appearance" ||
+    pathname === "/profile" ||
+    pathname.startsWith("/profile/") ||
     isSoundSettingsRoute ||
     isLeaguesRoute ||
     isTournamentRoute ||

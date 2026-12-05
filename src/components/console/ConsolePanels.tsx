@@ -130,18 +130,32 @@ function UserDetailView({ userId, onChanged }: { userId: string; onChanged: () =
   )
 }
 
-export function UsersPanel() {
-  const [query, setQuery] = useState("")
-  const [term, setTerm] = useState("")
-  const [selected, setSelected] = useState<string | null>(null)
-  const { data, error, loading, reload } = useConsoleData<{ items: UserRow[] }>(`section=users&q=${encodeURIComponent(term)}`)
+export type UserFilterState = { q: string; role: string; since: string; league: string }
+export const emptyUserFilters: UserFilterState = { q: "", role: "", since: "", league: "" }
+const ROLE_FILTERS: Array<[string, string]> = [["", "Todos los roles"], ["super", "Superusuarios"], ["admin", "Admins de la app"], ["creator", "Creadores completos"], ["light", "Creadores Ligeros"], ["suspended", "Suspendidos"], ["incomplete", "Perfil incompleto"]]
+
+export function UsersPanel({ initial = emptyUserFilters, initialSelected = null }: { initial?: UserFilterState; initialSelected?: string | null }) {
+  const [filters, setFilters] = useState<UserFilterState>(initial)
+  const [query, setQuery] = useState(initial.q)
+  const [selected, setSelected] = useState<string | null>(initialSelected)
+  const leagues = useConsoleData<{ items: LeagueRow[] }>("section=leagues")
+  const { data, error, loading, reload } = useConsoleData<{ items: UserRow[] }>(`section=users&q=${encodeURIComponent(filters.q)}&role=${filters.role}&since=${filters.since}&league=${filters.league}`)
+  const setFilter = (patch: Partial<UserFilterState>) => setFilters((current) => ({ ...current, ...patch }))
+  const filtered = filters.q || filters.role || filters.since || filters.league
   return (
     <div className={splitClass(Boolean(selected))}>
       <div className="flex min-h-0 min-w-0 flex-col gap-3">
-        <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setTerm(query) }}>
+        <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setFilter({ q: query }) }}>
           <input className={inputClass} placeholder="Buscar por correo, nombre o @" value={query} onChange={(event) => setQuery(event.target.value)} />
           <button className={buttonClass}>Buscar</button>
         </form>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <select className={inputClass} value={filters.role} onChange={(event) => setFilter({ role: event.target.value })}>{ROLE_FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+          <select className={inputClass} value={filters.since} onChange={(event) => setFilter({ since: event.target.value })}><option value="">Cualquier alta</option><option value="7">Altas últimos 7 días</option><option value="30">Altas últimos 30 días</option><option value="90">Altas últimos 90 días</option></select>
+          <select className={inputClass} value={filters.league} onChange={(event) => setFilter({ league: event.target.value })}><option value="">Todas las ligas</option>{(leagues.data?.items ?? []).map((league) => <option key={league.id} value={league.id}>{league.name}</option>)}</select>
+          {filtered ? <button className={buttonClass} type="button" onClick={() => { setQuery(""); setFilters(emptyUserFilters) }}>Quitar filtros</button> : null}
+        </div>
+        <p className="text-xs text-neutral-400">{data ? `${data.items.length} usuarios` : ""}</p>
         <Status loading={loading} error={error} />
         <div className={listBox}>
           {(data?.items ?? []).map((user) => (
@@ -203,12 +217,24 @@ function LeagueDetailView({ leagueId }: { leagueId: string }) {
 export function LeaguesPanel() {
   const { data, error, loading } = useConsoleData<{ items: LeagueRow[] }>("section=leagues")
   const [selected, setSelected] = useState<string | null>(null)
+  const [term, setTerm] = useState("")
+  const [modality, setModality] = useState("")
+  const [activeOnly, setActiveOnly] = useState(false)
+  const all = data?.items ?? []
+  const modalities = [...new Set(all.map((league) => league.modality).filter(Boolean))]
+  const items = all.filter((league) => (!term || `${league.name} ${league.creatorEmail ?? ""}`.toLowerCase().includes(term.toLowerCase())) && (!modality || league.modality === modality) && (!activeOnly || league.seasons.some((season) => season.status === "active")))
   return (
     <div className={splitClass(Boolean(selected))}>
       <div className="flex min-h-0 min-w-0 flex-col gap-3">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <input className={inputClass} placeholder="Buscar liga o creador" value={term} onChange={(event) => setTerm(event.target.value)} />
+          <select className={inputClass} value={modality} onChange={(event) => setModality(event.target.value)}><option value="">Todas las modalidades</option>{modalities.map((value) => <option key={value} value={value}>{value}</option>)}</select>
+          <label className="flex items-center gap-2 text-xs font-bold text-neutral-300"><input type="checkbox" checked={activeOnly} onChange={(event) => setActiveOnly(event.target.checked)} className="h-4 w-4" />Con temporada activa</label>
+          <p className="self-center text-xs text-neutral-400">{items.length} ligas</p>
+        </div>
         <Status loading={loading} error={error} />
         <div className={listBox}>
-          {(data?.items ?? []).map((league) => (
+          {items.map((league) => (
             <button key={league.id} onClick={() => setSelected(league.id)} className={`block w-full px-3 py-2.5 text-left hover:bg-neutral-900 ${selected === league.id ? "bg-neutral-900" : ""}`}>
               <span className="block truncate text-sm font-bold">{league.name}</span>
               <span className="block truncate text-xs text-neutral-400">{league.creatorEmail ?? "sin creador"} · {league.members} miembros · {league.seasons.length} temporadas</span>
@@ -248,8 +274,8 @@ function ChatHistory({ chat }: { chat: ChatSummary }) {
   )
 }
 
-export function ChatsPanel() {
-  const [kind, setKind] = useState<ChatKind | "all">("all")
+export function ChatsPanel({ initialKind = "all" }: { initialKind?: ChatKind | "all" }) {
+  const [kind, setKind] = useState<ChatKind | "all">(initialKind)
   const [term, setTerm] = useState("")
   const [selected, setSelected] = useState<ChatSummary | null>(null)
   const { data, error, loading } = useConsoleData<{ items: ChatSummary[] }>(`section=chats&kind=${kind}`)
@@ -352,32 +378,91 @@ function MatchDetailView({ match }: { match: MatchRow }) {
   )
 }
 
-export function MatchesPanel({ initialKind = "league", initialStatus = "all" }: { initialKind?: "league" | "friendly"; initialStatus?: string }) {
-  const [kind, setKind] = useState<"league" | "friendly">(initialKind)
-  const [status, setStatus] = useState(initialStatus)
-  const [selected, setSelected] = useState<MatchRow | null>(null)
-  const { data, error, loading } = useConsoleData<{ items: MatchRow[] }>(`section=matches&kind=${kind}&status=${status}`)
-  const chip = (active: boolean) => `rounded-full px-3 py-1 text-xs font-bold ${active ? "bg-neutral-100 text-neutral-950" : "bg-neutral-900 text-neutral-300"}`
+type MatchStats = {
+  total: number; withResult: number; threeSets: number; avgGames: number; hours: number[]; weekdays: number[]
+  scorelines: Array<{ label: string; count: number }>; setScores: Array<{ label: string; count: number }>; pairs: Array<{ label: string; count: number }>
+  rivalries: Array<{ label: string; count: number }>; players: Array<{ label: string; count: number }>; places: Array<{ label: string; count: number }>; leagues: Array<{ label: string; count: number }>
+}
+export type MatchFilterState = { kind: "league" | "friendly"; status: string; league: string; from: string; to: string; player: string; hourFrom: string; hourTo: string; weekday: string }
+export const emptyMatchFilters: MatchFilterState = { kind: "league", status: "all", league: "", from: "", to: "", player: "", hourFrom: "", hourTo: "", weekday: "" }
+const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"]
+const asEntries = (list: Array<{ label: string; count: number }>): Array<[string, number]> => list.map((item) => [item.label, item.count])
+const labelClass = "block text-xs font-bold text-neutral-400"
+
+function StatBlock({ title, children }: { title: string; children: ReactNode }) {
+  return <div className={card}><p className="mb-2 text-xs font-black uppercase tracking-wider text-neutral-500">{title}</p>{children}</div>
+}
+
+function MatchStatsView({ stats }: { stats: MatchStats }) {
+  const none = <p className="text-sm text-neutral-500">Sin datos.</p>
+  const hourEntries = stats.hours.map((count, hour): [string, number] => [`${hour}h`, count]).filter(([, count]) => count > 0)
   return (
-    <div className={splitClass(Boolean(selected))}>
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[["Partidos", stats.total], ["Con resultado", stats.withResult], ["En 3 sets", stats.threeSets], ["Juegos por partido", stats.avgGames]].map(([label, value]) => <div key={String(label)} className="rounded-lg bg-neutral-950 p-3"><p className="text-xs text-neutral-400">{label}</p><p className="text-xl font-black">{value}</p></div>)}
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <StatBlock title="Horarios más habituales (hora de inicio)">{hourEntries.length ? <Bars entries={hourEntries} /> : none}</StatBlock>
+        <StatBlock title="Días de la semana"><Bars entries={stats.weekdays.map((count, day): [string, number] => [WEEKDAYS[day], count])} /></StatBlock>
+        <StatBlock title="Resultados más habituales (en sets)">{stats.scorelines.length ? <Bars entries={asEntries(stats.scorelines)} /> : none}</StatBlock>
+        <StatBlock title="Marcadores de set más habituales">{stats.setScores.length ? <Bars entries={asEntries(stats.setScores)} /> : none}</StatBlock>
+        <StatBlock title="Parejas que más juegan">{stats.pairs.length ? <Bars entries={asEntries(stats.pairs)} /> : none}</StatBlock>
+        <StatBlock title="Rivalidades más comunes">{stats.rivalries.length ? <Bars entries={asEntries(stats.rivalries)} /> : none}</StatBlock>
+        <StatBlock title="Jugadores con más partidos">{stats.players.length ? <Bars entries={asEntries(stats.players)} /> : none}</StatBlock>
+        <StatBlock title="Lugares más habituales">{stats.places.length ? <Bars entries={asEntries(stats.places)} /> : none}</StatBlock>
+        {stats.leagues.length ? <StatBlock title="Partidos por liga"><Bars entries={asEntries(stats.leagues)} /></StatBlock> : null}
+      </div>
+    </div>
+  )
+}
+
+export function MatchesPanel({ initial = emptyMatchFilters }: { initial?: MatchFilterState }) {
+  const [filters, setFilters] = useState<MatchFilterState>(initial)
+  const [view, setView] = useState<"list" | "stats">("list")
+  const [selected, setSelected] = useState<MatchRow | null>(null)
+  const leagues = useConsoleData<{ items: LeagueRow[] }>("section=leagues")
+  const query = new URLSearchParams({ section: "matches", kind: filters.kind, status: filters.status, league: filters.league, from: filters.from, to: filters.to, player: filters.player, hourFrom: filters.hourFrom, hourTo: filters.hourTo, weekday: filters.weekday })
+  const { data, error, loading } = useConsoleData<{ items: MatchRow[]; total: number; stats: MatchStats }>(query.toString())
+  const set = (patch: Partial<MatchFilterState>) => { setFilters((current) => ({ ...current, ...patch })); setSelected(null) }
+  const chip = (active: boolean) => `rounded-full px-3 py-1 text-xs font-bold ${active ? "bg-neutral-100 text-neutral-950" : "bg-neutral-900 text-neutral-300"}`
+  const hours = Array.from({ length: 24 }, (_, hour) => hour)
+  const filtered = filters.status !== "all" || filters.league || filters.from || filters.to || filters.player || filters.hourFrom || filters.hourTo || filters.weekday
+  return (
+    <div className={splitClass(Boolean(selected) && view === "list")}>
       <div className="flex min-h-0 min-w-0 flex-col gap-3">
-        <div className="flex flex-wrap gap-2">
-          {(["league", "friendly"] as const).map((value) => <button key={value} className={chip(kind === value)} onClick={() => { setKind(value); setSelected(null) }}>{value === "league" ? "Liga" : "Amistosos"}</button>)}
-          <span className="w-px bg-neutral-800" />
-          {MATCH_STATUSES[kind].map((value) => <button key={value} className={chip(status === value)} onClick={() => { setStatus(value); setSelected(null) }}>{statusLabel[value]}</button>)}
+        <div className="flex flex-wrap items-center gap-2">
+          {(["league", "friendly"] as const).map((value) => <button key={value} className={chip(filters.kind === value)} onClick={() => set({ ...emptyMatchFilters, kind: value })}>{value === "league" ? "Liga" : "Amistosos"}</button>)}
+          <span className="w-px self-stretch bg-neutral-800" />
+          {MATCH_STATUSES[filters.kind].map((value) => <button key={value} className={chip(filters.status === value)} onClick={() => set({ status: value })}>{statusLabel[value]}</button>)}
+        </div>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          {filters.kind === "league" ? <label className={labelClass}>Liga<select className={inputClass} value={filters.league} onChange={(event) => set({ league: event.target.value })}><option value="">Todas</option>{(leagues.data?.items ?? []).map((league) => <option key={league.id} value={league.id}>{league.name}</option>)}</select></label> : null}
+          <label className={labelClass}>Jugador<input className={inputClass} placeholder="Nombre" value={filters.player} onChange={(event) => set({ player: event.target.value })} /></label>
+          <label className={labelClass}>Desde<input type="date" className={inputClass} value={filters.from} onChange={(event) => set({ from: event.target.value })} /></label>
+          <label className={labelClass}>Hasta<input type="date" className={inputClass} value={filters.to} onChange={(event) => set({ to: event.target.value })} /></label>
+          <label className={labelClass}>Hora desde<select className={inputClass} value={filters.hourFrom} onChange={(event) => set({ hourFrom: event.target.value })}><option value="">—</option>{hours.map((hour) => <option key={hour} value={hour}>{hour}:00</option>)}</select></label>
+          <label className={labelClass}>Hora hasta<select className={inputClass} value={filters.hourTo} onChange={(event) => set({ hourTo: event.target.value })}><option value="">—</option>{hours.map((hour) => <option key={hour} value={hour}>{hour}:59</option>)}</select></label>
+          <label className={labelClass}>Día<select className={inputClass} value={filters.weekday} onChange={(event) => set({ weekday: event.target.value })}><option value="">Todos</option>{WEEKDAYS.map((name, day) => <option key={name} value={day}>{name}</option>)}</select></label>
+          {filtered ? <button className={`${buttonClass} self-end`} onClick={() => set({ ...emptyMatchFilters, kind: filters.kind })}>Quitar filtros</button> : null}
+        </div>
+        <div className="flex items-center gap-2">
+          {([["list", "Lista"], ["stats", "Estadísticas"]] as const).map(([value, label]) => <button key={value} className={chip(view === value)} onClick={() => setView(value)}>{label}</button>)}
+          <span className="text-xs text-neutral-400">{data ? `${data.total} partidos${data.total > data.items.length && view === "list" ? ` (se muestran ${data.items.length})` : ""}` : ""}</span>
         </div>
         <Status loading={loading} error={error} />
-        <div className={listBox}>
-          {(data?.items ?? []).map((match) => (
-            <button key={match.id} onClick={() => setSelected(match)} className={`block w-full px-3 py-2.5 text-left hover:bg-neutral-900 ${selected?.id === match.id ? "bg-neutral-900" : ""}`}>
-              <span className="block truncate text-sm font-bold">{match.teamA.join(" y ") || "?"} vs {match.teamB.join(" y ") || "?"}</span>
-              <span className="block truncate text-xs text-neutral-400">{match.leagueName ? `${match.leagueName} · J${match.round ?? "?"} · ` : ""}{fmtWhen(match.when)} · {match.status}</span>
-            </button>
-          ))}
-          {data && !data.items.length ? <p className="p-4 text-sm text-neutral-500">No hay partidos con este filtro.</p> : null}
-        </div>
+        {view === "stats" ? (data ? <div className="min-h-0 overflow-y-auto"><MatchStatsView stats={data.stats} /></div> : null) : (
+          <div className={listBox}>
+            {(data?.items ?? []).map((match) => (
+              <button key={match.id} onClick={() => setSelected(match)} className={`block w-full px-3 py-2.5 text-left hover:bg-neutral-900 ${selected?.id === match.id ? "bg-neutral-900" : ""}`}>
+                <span className="block truncate text-sm font-bold">{match.teamA.join(" y ") || "?"} vs {match.teamB.join(" y ") || "?"}</span>
+                <span className="block truncate text-xs text-neutral-400">{match.leagueName ? `${match.leagueName} · J${match.round ?? "?"} · ` : ""}{fmtWhen(match.when)} · {statusLabel[match.status] ?? match.status}</span>
+              </button>
+            ))}
+            {data && !data.items.length ? <p className="p-4 text-sm text-neutral-500">No hay partidos con estos filtros.</p> : null}
+          </div>
+        )}
       </div>
-      {selected ? <DetailPane onClose={() => setSelected(null)}><MatchDetailView match={selected} /></DetailPane> : null}
+      {selected && view === "list" ? <DetailPane onClose={() => setSelected(null)}><MatchDetailView match={selected} /></DetailPane> : null}
     </div>
   )
 }

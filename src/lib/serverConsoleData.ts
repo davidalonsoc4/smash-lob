@@ -20,13 +20,15 @@ async function count(db: Db, table: string) {
 
 export async function getOverview(db: Db) {
   const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
-  const [tables, week, month, flags, recent, audit] = await Promise.all([
+  const matchCount = async (table: string, status: string) => (await db.from(table).select("id", { count: "exact", head: true }).eq("status", status)).count ?? 0
+  const [tables, week, month, flags, recent, audit, matchCounts] = await Promise.all([
     Promise.all(COUNTED_TABLES.map(async (table) => [table, await count(db, table)] as const)),
     db.from("app_users").select("id", { count: "exact", head: true }).gte("created_at", since(7)),
     db.from("app_users").select("id", { count: "exact", head: true }).gte("created_at", since(30)),
     db.from("app_users").select("is_superuser,is_app_admin,can_create_leagues,light_creator,suspended_at,profile_completed_at"),
     db.from("app_users").select("id,email,display_name,created_at").order("created_at", { ascending: false }).limit(8),
     db.from("application_admin_audit_log").select("id,actor_email,target_email,action,created_at").order("created_at", { ascending: false }).limit(10),
+    Promise.all([matchCount("matches", "scheduled"), matchCount("matches", "scheduling"), matchCount("matches", "finished"), matchCount("matches", "postponed"), matchCount("personal_matches", "scheduled"), matchCount("personal_matches", "finished")]),
   ])
   const users = (flags.data ?? []) as Row[]
   return {
@@ -40,17 +42,34 @@ export async function getOverview(db: Db) {
       suspended: users.filter((u) => u.suspended_at).length,
       incompleteProfiles: users.filter((u) => !u.profile_completed_at).length,
     },
+    matchCounts: { leagueScheduled: matchCounts[0], leagueScheduling: matchCounts[1], leagueFinished: matchCounts[2], leaguePostponed: matchCounts[3], friendlyScheduled: matchCounts[4], friendlyFinished: matchCounts[5] },
     recentUsers: recent.data ?? [],
     audit: audit.data ?? [],
   }
 }
 
-export async function listUsers(db: Db, query: string) {
+export type UserFilters = { q: string; role: string; sinceDays: number; leagueId: string | null }
+
+export async function listUsers(db: Db, filters: UserFilters) {
   let request = db.from("app_users")
     .select("id,email,display_name,handle,avatar_url,is_superuser,is_app_admin,can_create_leagues,light_creator,suspended_at,suspension_reason,created_at,profile_completed_at")
-    .order("created_at", { ascending: false }).limit(60)
-  const term = query.replace(/[%,()]/g, " ").trim()
+    .order("created_at", { ascending: false }).limit(200)
+  const term = filters.q.replace(/[%,()]/g, " ").trim()
   if (term) request = request.or(`email.ilike.%${term}%,display_name.ilike.%${term}%,handle.ilike.%${term}%`)
+  if (filters.sinceDays > 0) request = request.gte("created_at", new Date(Date.now() - filters.sinceDays * 86_400_000).toISOString())
+  const roleColumn: Record<string, string> = { super: "is_superuser", admin: "is_app_admin", creator: "can_create_leagues", light: "light_creator" }
+  if (roleColumn[filters.role]) request = request.eq(roleColumn[filters.role], true)
+  if (filters.role === "suspended") request = request.not("suspended_at", "is", null)
+  if (filters.role === "incomplete") request = request.is("profile_completed_at", null)
+  if (filters.leagueId) {
+    const [members, spectators] = await Promise.all([
+      db.from("league_memberships").select("user_id").eq("league_id", filters.leagueId),
+      db.from("league_spectators").select("user_id").eq("league_id", filters.leagueId),
+    ])
+    const ids = [...new Set([...(members.data ?? []), ...(spectators.data ?? [])].map((row) => String((row as Row).user_id)))]
+    if (!ids.length) return []
+    request = request.in("id", ids)
+  }
   const { data, error } = await request
   if (error) throw new Error("users_lookup_failed")
   return data ?? []
@@ -303,38 +322,100 @@ export type ConsoleMatch = {
 
 const cleanSets = (sets: unknown) => (Array.isArray(sets) ? (sets as SetScore[]).filter((x) => typeof x?.a === "number" && typeof x?.b === "number").map((x) => ({ a: x.a, b: x.b })) : [])
 
-/** Matches with their players, newest first; `status` "all" lists every state. */
-export async function listMatches(db: Db, kind: MatchKind, status: string): Promise<ConsoleMatch[]> {
-  if (kind === "league") {
-    let query = db.from("matches").select("id,status,round,team_a,team_b,sets,scheduled_at,date_label,location,result_recorded_at,incident_type,leagues(name)").order("scheduled_at", { ascending: false, nullsFirst: false }).limit(300)
-    if (status !== "all") query = query.eq("status", status)
+export type MatchFilters = { kind: MatchKind; status: string; from: string | null; to: string | null; leagueId: string | null; player: string; hourFrom: number | null; hourTo: number | null; weekday: number | null }
+
+const TZ = "Europe/Madrid"
+const hourOf = (iso: string) => Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: TZ }).format(new Date(iso))) % 24
+const weekdayOf = (iso: string) => ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"].indexOf(new Intl.DateTimeFormat("es-ES", { weekday: "short", timeZone: TZ }).format(new Date(iso)).slice(0, 3).replace(/^./, (c) => c.toUpperCase()))
+
+const top = (map: Map<string, number>, size = 10) => [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, size).map(([label, count]) => ({ label, count }))
+const bump = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1)
+
+function buildMatchStats(rows: ConsoleMatch[]) {
+  const hours = Array.from({ length: 24 }, () => 0)
+  const weekdays = Array.from({ length: 7 }, () => 0)
+  const scorelines = new Map<string, number>(), setScores = new Map<string, number>(), pairs = new Map<string, number>(), rivalries = new Map<string, number>(), players = new Map<string, number>(), places = new Map<string, number>(), leagues = new Map<string, number>()
+  let withResult = 0, totalGames = 0, threeSets = 0
+  const key = (names: string[]) => [...names].sort((a, b) => a.localeCompare(b, "es")).join(" + ")
+  for (const m of rows) {
+    if (m.when) { hours[hourOf(m.when)] += 1; const d = weekdayOf(m.when); if (d >= 0) weekdays[d] += 1 }
+    if (m.teamA.length) bump(pairs, key(m.teamA))
+    if (m.teamB.length) bump(pairs, key(m.teamB))
+    if (m.teamA.length && m.teamB.length) bump(rivalries, [key(m.teamA), key(m.teamB)].sort().join(" vs "))
+    for (const name of [...m.teamA, ...m.teamB]) bump(players, name)
+    if (m.location) bump(places, m.location)
+    if (m.leagueName) bump(leagues, m.leagueName)
+    if (m.sets.length) {
+      withResult += 1
+      const won = m.sets.reduce((acc, x) => ({ a: acc.a + (x.a > x.b ? 1 : 0), b: acc.b + (x.b > x.a ? 1 : 0) }), { a: 0, b: 0 })
+      bump(scorelines, `${Math.max(won.a, won.b)}-${Math.min(won.a, won.b)}`)
+      for (const x of m.sets) bump(setScores, `${Math.max(x.a, x.b)}-${Math.min(x.a, x.b)}`)
+      totalGames += m.sets.reduce((sum, x) => sum + x.a + x.b, 0)
+      if (m.sets.length >= 3) threeSets += 1
+    }
+  }
+  return {
+    total: rows.length, withResult, threeSets, avgGames: withResult ? Math.round((totalGames / withResult) * 10) / 10 : 0,
+    hours, weekdays, scorelines: top(scorelines), setScores: top(setScores), pairs: top(pairs), rivalries: top(rivalries), players: top(players), places: top(places), leagues: top(leagues),
+  }
+}
+
+/** Filtered matches with their players, newest first, plus statistics over the whole filtered set. */
+export async function listMatches(db: Db, f: MatchFilters): Promise<{ items: ConsoleMatch[]; total: number; stats: ReturnType<typeof buildMatchStats> }> {
+  let all: ConsoleMatch[]
+  if (f.kind === "league") {
+    let query = db.from("matches").select("id,status,round,team_a,team_b,sets,scheduled_at,date_label,location,result_recorded_at,incident_type,leagues(name)").order("scheduled_at", { ascending: false, nullsFirst: false }).limit(3000)
+    if (f.status !== "all") query = query.eq("status", f.status)
+    if (f.leagueId) query = query.eq("league_id", f.leagueId)
+    if (f.from) query = query.gte("scheduled_at", f.from)
+    if (f.to) query = query.lte("scheduled_at", `${f.to}T23:59:59`)
     const { data, error } = await query
     if (error) throw new Error(error.message)
     const rows = (data ?? []) as unknown as Array<Row & { team_a: string[] | null; team_b: string[] | null; leagues: { name: string } | null }>
     const ids = [...new Set(rows.flatMap((m) => [...(m.team_a ?? []), ...(m.team_b ?? [])]))]
-    const { data: players } = ids.length ? await db.from("players").select("id,display_name").in("id", ids) : { data: [] }
-    const names = new Map(((players ?? []) as Array<{ id: string; display_name: string | null }>).map((p) => [p.id, p.display_name ?? "Jugador"]))
-    return rows.map((m) => ({
+    const names = new Map<string, string>()
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data: players } = await db.from("players").select("id,display_name").in("id", ids.slice(i, i + 200))
+      for (const p of (players ?? []) as Array<{ id: string; display_name: string | null }>) names.set(p.id, p.display_name ?? "Jugador")
+    }
+    all = rows.map((m) => ({
       id: String(m.id), kind: "league", status: String(m.status), leagueName: m.leagues?.name ?? null, round: typeof m.round === "number" ? m.round : null,
       when: (m.scheduled_at as string | null) ?? null, dateLabel: (m.date_label as string | null) ?? null, location: (m.location as string | null) ?? null,
       teamA: (m.team_a ?? []).map((id) => names.get(id) ?? "Jugador"), teamB: (m.team_b ?? []).map((id) => names.get(id) ?? "Jugador"),
       sets: cleanSets(m.sets), resultRecordedAt: (m.result_recorded_at as string | null) ?? null, incident: (m.incident_type as string | null) ?? null,
     }))
+  } else {
+    let query = db.from("personal_matches").select("id,status,played_at,location_name,sets,result_recorded_at").order("played_at", { ascending: false }).limit(3000)
+    if (f.status !== "all") query = query.eq("status", f.status)
+    if (f.from) query = query.gte("played_at", f.from)
+    if (f.to) query = query.lte("played_at", `${f.to}T23:59:59`)
+    const { data, error } = await query
+    if (error) throw new Error(error.message)
+    const rows = (data ?? []) as Row[]
+    const byMatch = new Map<string, Array<{ team: number; slot: number; display_name: string }>>()
+    for (let i = 0; i < rows.length; i += 200) {
+      const { data: participants } = await db.from("personal_match_participants").select("match_id,team,slot,display_name").in("match_id", rows.slice(i, i + 200).map((m) => String(m.id)))
+      for (const p of (participants ?? []) as Array<{ match_id: string; team: number; slot: number; display_name: string }>) byMatch.set(p.match_id, [...(byMatch.get(p.match_id) ?? []), p])
+    }
+    const side = (id: string, team: number) => (byMatch.get(id) ?? []).filter((p) => p.team === team).sort((x, y) => x.slot - y.slot).map((p) => p.display_name)
+    all = rows.map((m) => ({
+      id: String(m.id), kind: "friendly", status: String(m.status), leagueName: null, round: null,
+      when: (m.played_at as string | null) ?? null, dateLabel: null, location: (m.location_name as string | null) ?? null,
+      teamA: side(String(m.id), 1), teamB: side(String(m.id), 2), sets: cleanSets(m.sets),
+      resultRecordedAt: (m.result_recorded_at as string | null) ?? null, incident: null,
+    }))
   }
-  let query = db.from("personal_matches").select("id,status,played_at,location_name,sets,result_recorded_at").order("played_at", { ascending: false }).limit(300)
-  if (status !== "all") query = query.eq("status", status)
-  const { data, error } = await query
-  if (error) throw new Error(error.message)
-  const rows = (data ?? []) as Row[]
-  const ids = rows.map((m) => String(m.id))
-  const { data: participants } = ids.length ? await db.from("personal_match_participants").select("match_id,team,slot,display_name").in("match_id", ids) : { data: [] }
-  const byMatch = new Map<string, Array<{ team: number; slot: number; display_name: string }>>()
-  for (const p of (participants ?? []) as Array<{ match_id: string; team: number; slot: number; display_name: string }>) byMatch.set(p.match_id, [...(byMatch.get(p.match_id) ?? []), p])
-  const side = (id: string, team: number) => (byMatch.get(id) ?? []).filter((p) => p.team === team).sort((x, y) => x.slot - y.slot).map((p) => p.display_name)
-  return rows.map((m) => ({
-    id: String(m.id), kind: "friendly", status: String(m.status), leagueName: null, round: null,
-    when: (m.played_at as string | null) ?? null, dateLabel: null, location: (m.location_name as string | null) ?? null,
-    teamA: side(String(m.id), 1), teamB: side(String(m.id), 2), sets: cleanSets(m.sets),
-    resultRecordedAt: (m.result_recorded_at as string | null) ?? null, incident: null,
-  }))
+  const player = f.player.trim().toLowerCase()
+  const filtered = all.filter((m) => {
+    if (player && ![...m.teamA, ...m.teamB].some((name) => name.toLowerCase().includes(player))) return false
+    if (f.hourFrom !== null || f.hourTo !== null || f.weekday !== null) {
+      if (!m.when) return false
+      const hour = hourOf(m.when)
+      if (f.hourFrom !== null && hour < f.hourFrom) return false
+      if (f.hourTo !== null && hour > f.hourTo) return false
+      if (f.weekday !== null && weekdayOf(m.when) !== f.weekday) return false
+    }
+    return true
+  })
+  return { items: filtered.slice(0, 300), total: filtered.length, stats: buildMatchStats(filtered) }
 }
