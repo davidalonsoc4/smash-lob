@@ -1,5 +1,6 @@
 import "server-only"
 
+import { TABLE_DESCRIPTIONS } from "@/lib/consoleTableDescriptions"
 import { APP_VERSION } from "@/lib/appVersion"
 import type { createSupabaseServiceClient } from "@/lib/supabaseServer"
 
@@ -104,17 +105,115 @@ export function isChatKind(value: unknown): value is ChatKind {
   return value === "league" || value === "match" || value === "personal"
 }
 
-export async function listChatMessages(db: Db, kind: ChatKind, query: string) {
-  let request = db.from(CHAT_TABLES[kind]).select("*").order("created_at", { ascending: false }).limit(60)
-  if (kind === "league") request = request.is("deleted_at", null)
-  const term = query.replace(/[%,()]/g, " ").trim()
-  if (term) request = request.ilike("body", `%${term}%`)
-  const { data, error } = await request
+type Msg = { id: string; sender: string | null; senderUserId: string | null; body: string | null; createdAt: string }
+type Group = { scopeId: string; count: number; lastAt: string; lastBody: string | null; lastSender: string | null }
+
+/** Groups the latest messages of one chat table by conversation. */
+async function groupMessages(db: Db, table: string, scopeColumn: string, hideDeleted: boolean) {
+  let query = db.from(table).select(`id,${scopeColumn},sender_display_name,body,created_at`).order("created_at", { ascending: false }).limit(5000)
+  if (hideDeleted) query = query.is("deleted_at", null)
+  const { data, error } = await query
   if (error) throw new Error("chat_lookup_failed")
-  return (data ?? []).map((row) => ({
-    id: row.id, sender: row.sender_display_name, senderUserId: row.sender_user_id, body: row.body, createdAt: row.created_at,
-    scope: row.season_id ?? row.match_id ?? null,
-  }))
+  const groups = new Map<string, Group>()
+  for (const row of (data ?? []) as unknown as Row[]) {
+    const scopeId = String(row[scopeColumn])
+    const current = groups.get(scopeId)
+    if (current) current.count += 1
+    else groups.set(scopeId, { scopeId, count: 1, lastAt: String(row.created_at), lastBody: (row.body as string | null) ?? null, lastSender: (row.sender_display_name as string | null) ?? null })
+  }
+  return [...groups.values()]
+}
+
+export type ChatSummary = { key: string; kind: ChatKind; scopeId: string; title: string; subtitle: string; count: number; lastAt: string; lastBody: string | null; lastSender: string | null }
+
+export async function listChats(db: Db, kind: ChatKind | "all"): Promise<ChatSummary[]> {
+  const out: ChatSummary[] = []
+  if (kind === "all" || kind === "league") {
+    const groups = await groupMessages(db, CHAT_TABLES.league, "season_id", true)
+    const { data } = groups.length ? await db.from("seasons").select("id,name,leagues(name)").in("id", groups.map((g) => g.scopeId)) : { data: [] }
+    const names = new Map(((data ?? []) as unknown as Array<{ id: string; name: string; leagues: { name: string } | null }>).map((x) => [x.id, x]))
+    for (const g of groups) out.push({ ...g, key: `league:${g.scopeId}`, kind: "league", title: names.get(g.scopeId)?.leagues?.name ?? "Liga", subtitle: `Chat de liga · ${names.get(g.scopeId)?.name ?? "temporada"}`, })
+  }
+  if (kind === "all" || kind === "match") {
+    const groups = await groupMessages(db, CHAT_TABLES.match, "match_id", false)
+    const { data } = groups.length ? await db.from("matches").select("id,round,team_a,team_b,leagues(name)").in("id", groups.map((g) => g.scopeId)) : { data: [] }
+    const matches = (data ?? []) as unknown as Array<{ id: string; round: number; team_a: string[]; team_b: string[]; leagues: { name: string } | null }>
+    const playerIds = [...new Set(matches.flatMap((m) => [...(m.team_a ?? []), ...(m.team_b ?? [])]))]
+    const { data: players } = playerIds.length ? await db.from("players").select("id,display_name").in("id", playerIds) : { data: [] }
+    const playerName = new Map(((players ?? []) as Array<{ id: string; display_name: string }>).map((x) => [x.id, x.display_name]))
+    const team = (ids: string[]) => (ids ?? []).map((id) => playerName.get(id) ?? "?").join(" y ")
+    const byId = new Map(matches.map((m) => [m.id, m]))
+    for (const g of groups) {
+      const m = byId.get(g.scopeId)
+      out.push({ ...g, key: `match:${g.scopeId}`, kind: "match", title: m ? `${team(m.team_a)} vs ${team(m.team_b)}` : "Partido", subtitle: `Chat de jornada · ${m?.leagues?.name ?? "liga"}${m ? ` · J${m.round}` : ""}` })
+    }
+  }
+  if (kind === "all" || kind === "personal") {
+    const groups = await groupMessages(db, CHAT_TABLES.personal, "match_id", false)
+    const { data } = groups.length ? await db.from("personal_matches").select("id,played_at,location_name").in("id", groups.map((g) => g.scopeId)) : { data: [] }
+    const matches = new Map(((data ?? []) as Array<{ id: string; played_at: string | null; location_name: string | null }>).map((x) => [x.id, x]))
+    for (const g of groups) {
+      const m = matches.get(g.scopeId)
+      out.push({ ...g, key: `personal:${g.scopeId}`, kind: "personal", title: m?.location_name ? `Amistoso en ${m.location_name}` : "Amistoso", subtitle: `Chat de amistoso${m?.played_at ? ` · ${m.played_at.slice(0, 10)}` : ""}` })
+    }
+  }
+  return out.sort((x, y) => y.lastAt.localeCompare(x.lastAt))
+}
+
+/** Full history of one conversation, oldest first. */
+export async function getChat(db: Db, kind: ChatKind, scopeId: string): Promise<Msg[]> {
+  const scope = kind === "league" ? "season_id" : "match_id"
+  let query = db.from(CHAT_TABLES[kind]).select("id,sender_user_id,sender_display_name,body,created_at").eq(scope, scopeId).order("created_at", { ascending: true }).limit(1000)
+  if (kind === "league") query = query.is("deleted_at", null)
+  const { data, error } = await query
+  if (error) throw new Error("chat_lookup_failed")
+  return ((data ?? []) as unknown as Row[]).map((row) => ({ id: String(row.id), sender: (row.sender_display_name as string | null) ?? null, senderUserId: (row.sender_user_id as string | null) ?? null, body: (row.body as string | null) ?? null, createdAt: String(row.created_at) }))
+}
+
+type SetScore = { a: number; b: number }
+function summarizeSets(sets: unknown) {
+  const list = Array.isArray(sets) ? (sets as SetScore[]).filter((x) => typeof x?.a === "number" && typeof x?.b === "number") : []
+  const won = list.reduce<{ a: number; b: number; games: number }>((acc, x) => ({ a: acc.a + (x.a > x.b ? 1 : 0), b: acc.b + (x.b > x.a ? 1 : 0), games: acc.games + x.a + x.b }), { a: 0, b: 0, games: 0 })
+  return { ...won, sets: list.length }
+}
+
+export async function getResults(db: Db) {
+  const [leagueMatches, friendlies] = await Promise.all([
+    db.from("matches").select("id,status,sets,result_recorded_at,incident_type,leagues(name)").limit(20000),
+    db.from("personal_matches").select("id,status,sets,result_recorded_at").limit(20000),
+  ])
+  const build = (rows: Row[]) => {
+    const byStatus: Record<string, number> = {}
+    const scorelines: Record<string, number> = {}
+    const perDay: Record<string, number> = {}
+    let withResult = 0, games = 0, threeSetters = 0
+    for (const row of rows) {
+      byStatus[String(row.status)] = (byStatus[String(row.status)] ?? 0) + 1
+      if (!row.result_recorded_at) continue
+      withResult += 1
+      const summary = summarizeSets(row.sets)
+      games += summary.games
+      if (summary.sets >= 3) threeSetters += 1
+      const label = `${Math.max(summary.a, summary.b)}-${Math.min(summary.a, summary.b)}`
+      scorelines[label] = (scorelines[label] ?? 0) + 1
+      const day = String(row.result_recorded_at).slice(0, 10)
+      perDay[day] = (perDay[day] ?? 0) + 1
+    }
+    const days = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - (29 - i) * 86_400_000).toISOString().slice(0, 10))
+    return {
+      total: rows.length, withResult, byStatus, scorelines, threeSetters,
+      avgGames: withResult ? Math.round((games / withResult) * 10) / 10 : 0,
+      last30: days.map((day) => ({ day, count: perDay[day] ?? 0 })),
+    }
+  }
+  const league = (leagueMatches.data ?? []) as unknown as Array<Row & { leagues: { name: string } | null }>
+  const perLeague: Record<string, number> = {}
+  const incidents: Record<string, number> = {}
+  for (const row of league) {
+    if (row.result_recorded_at) { const name = row.leagues?.name ?? "—"; perLeague[name] = (perLeague[name] ?? 0) + 1 }
+    if (row.incident_type) incidents[String(row.incident_type)] = (incidents[String(row.incident_type)] ?? 0) + 1
+  }
+  return { league: { ...build(league), perLeague, incidents }, friendlies: build((friendlies.data ?? []) as unknown as Row[]) }
 }
 
 /** League chat is soft-deleted like the app does; the other two chats have no deleted flag. */
@@ -127,7 +226,7 @@ export async function deleteChatMessage(db: Db, kind: ChatKind, id: string) {
   return !error
 }
 
-export type SchemaTable = { name: string; columns: Array<{ name: string; type: string; references: string | null }> }
+export type SchemaTable = { name: string; description: string; columns: Array<{ name: string; type: string; references: string | null }> }
 
 /** Reads the tables and foreign keys from the API's own OpenAPI description, so no extra database function is needed. */
 export async function getSchema(): Promise<SchemaTable[]> {
@@ -139,6 +238,7 @@ export async function getSchema(): Promise<SchemaTable[]> {
   const spec = (await response.json()) as { definitions?: Record<string, { properties?: Record<string, { format?: string; type?: string; description?: string }> }> }
   return Object.entries(spec.definitions ?? {}).map(([name, definition]) => ({
     name,
+    description: TABLE_DESCRIPTIONS[name] ?? "",
     columns: Object.entries(definition.properties ?? {}).map(([column, property]) => ({
       name: column,
       type: property.format ?? property.type ?? "",

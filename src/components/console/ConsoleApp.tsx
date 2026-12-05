@@ -3,8 +3,9 @@
 import { useState, type ReactNode } from "react"
 import { signIn, signOut, useSession } from "next-auth/react"
 import {
-  ChatsPanel, LeaguesPanel, Pill, SchemaPanel, Status, UsersPanel, buttonClass, card, useConsoleData,
+  ChatsPanel, LeaguesPanel, Pill, ResultsPanel, Status, UsersPanel, buttonClass, card, useConsoleData,
 } from "@/components/console/ConsolePanels"
+import { SchemaPanel } from "@/components/console/ConsoleSchema"
 
 type Overview = {
   tables: Record<string, number | null>
@@ -56,7 +57,7 @@ function OverviewPanel() {
       <div className="grid gap-4 lg:grid-cols-2">
         <div className={card}>
           <p className="mb-2 text-xs font-black uppercase tracking-wider text-neutral-500">Últimas altas</p>
-          {data.recentUsers.map((user) => <p key={user.id} className="truncate py-1 text-sm">{user.display_name ?? user.email} <span className="text-xs text-neutral-500">{date(user.created_at)}</span></p>)}
+          {data.recentUsers.map((user) => <p key={user.id} className="truncate py-1 text-sm">{user.display_name ?? user.email} <span className="text-xs text-neutral-500">{user.email} · {date(user.created_at)}</span></p>)}
         </div>
         <div className={card}>
           <p className="mb-2 text-xs font-black uppercase tracking-wider text-neutral-500">Últimas acciones de administración</p>
@@ -93,7 +94,7 @@ function SystemPanel() {
 }
 
 const SECTIONS = [
-  ["overview", "Resumen", "▦"], ["users", "Usuarios", "☺"], ["leagues", "Ligas", "☰"], ["chats", "Chats", "✉"], ["schema", "Esquema BD", "⌬"], ["system", "Sistema", "⚙"],
+  ["overview", "Resumen", "▦"], ["users", "Usuarios", "☺"], ["leagues", "Ligas", "☰"], ["chats", "Chats", "✉"], ["results", "Resultados", "◎"], ["schema", "Esquema BD", "⌬"], ["system", "Sistema", "⚙"],
 ] as const
 type SectionId = (typeof SECTIONS)[number][0]
 
@@ -129,23 +130,26 @@ export function ConsoleApp() {
 
   const title = SECTIONS.find(([id]) => id === section)?.[1]
   return (
-    <div className="min-h-dvh bg-neutral-950 text-neutral-100 md:flex">
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-neutral-800 p-4 md:flex">
+    <div className="flex h-dvh flex-col overflow-hidden bg-neutral-950 text-neutral-100 md:flex-row">
+      <aside className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r border-neutral-800 p-4 md:flex">
         <h1 className="mb-6 text-lg font-black">Smash &amp; Lob<br /><span className="text-neutral-500">Admin</span></h1>
         <nav className="flex-1 space-y-1">{SECTIONS.map(([id, label, icon]) => <button key={id} onClick={() => setSection(id)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-bold ${section === id ? "bg-neutral-100 text-neutral-950" : "text-neutral-300 hover:bg-neutral-900"}`}><span aria-hidden>{icon}</span>{label}</button>)}</nav>
         <p className="truncate text-xs text-neutral-500">{me.data.email}</p>
         <button className={`${buttonClass} mt-2`} onClick={() => void signOut({ callbackUrl: window.location.href })}>Salir</button>
       </aside>
-      <main className="min-w-0 flex-1 p-4 pb-24 md:p-8 md:pb-8">
-        <header className="mb-5 flex items-center justify-between"><h2 className="text-2xl font-black">{title}</h2><button className={`${buttonClass} md:hidden`} onClick={() => void signOut({ callbackUrl: window.location.href })}>Salir</button></header>
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col p-4 md:p-6">
+        <header className="mb-4 flex shrink-0 items-center justify-between"><h2 className="text-2xl font-black">{title}</h2><button className={`${buttonClass} md:hidden`} onClick={() => void signOut({ callbackUrl: window.location.href })}>Salir</button></header>
+        <div className="min-h-0 flex-1 overflow-y-auto">
         {section === "overview" ? <OverviewPanel /> : null}
         {section === "users" ? <UsersPanel /> : null}
         {section === "leagues" ? <LeaguesPanel /> : null}
         {section === "chats" ? <ChatsPanel /> : null}
         {section === "schema" ? <SchemaPanel /> : null}
+        {section === "results" ? <ResultsPanel /> : null}
         {section === "system" ? <SystemPanel /> : null}
+        </div>
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex overflow-x-auto border-t border-neutral-800 bg-neutral-950/95 pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="flex shrink-0 overflow-x-auto border-t border-neutral-800 bg-neutral-950/95 pb-[env(safe-area-inset-bottom)] md:hidden">
         {SECTIONS.map(([id, label, icon]) => <button key={id} onClick={() => setSection(id)} className={`flex min-w-[64px] flex-1 flex-col items-center gap-0.5 px-2 py-2 type-caption font-bold ${section === id ? "text-white" : "text-neutral-500"}`}><span className="text-lg" aria-hidden>{icon}</span>{label}</button>)}
       </nav>
     </div>

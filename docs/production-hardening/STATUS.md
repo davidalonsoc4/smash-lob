@@ -4106,6 +4106,15 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.42 — Consola: chats con histórico, esquema en red, resultados y sin scroll de página (05/12/2026)
+Solo PRE. Cambios pedidos tras probar la consola:
+- **Chats:** la lista muestra chats (no mensajes) con pestañas Todos / Liga / Jornada / Amistosos; al elegir uno, a la derecha se lee su histórico (hasta 1000 mensajes) y se pueden borrar mensajes. Se agrupan los últimos 5000 mensajes de cada tabla.
+- **Esquema BD:** diagrama en red (tela de araña) con cajas «tabla + descripción breve» unidas por líneas de clave foránea; se mueve el fondo, se acerca con la rueda, se arrastran las cajas y al pulsar una sale el detalle completo y sus relaciones. El filtro conserva las tablas vecinas para ver las conexiones. Descripciones en `consoleTableDescriptions.ts`.
+- **Resultados** (nueva sección): partidos de liga y amistosos con resultado, estados, marcadores en sets, partidos en tres sets, juegos por partido, 30 días, resultados por liga e incidencias.
+- **Pantalla fija:** la consola ocupa la ventana sin scroll de página; las listas y paneles de detalle hacen scroll propio y el botón Salir queda siempre visible.
+- Las últimas altas muestran también el correo.
+- Sin migraciones.
+
 ## v1.23.0-pre.41 — Iconos propios de la consola de administración (05/12/2026)
 Solo PRE. La PWA de la consola usa un escudo dorado con una A sobre negro; en PRE (`admin.pre.*`) lleva además la cinta roja PRE y se instala con otro nombre («S&L Admin PRE») y otro id, así que conviven con la de PROD. Icono, maskable, apple-touch y favicon por entorno, elegidos por el host en el manifiesto y en el layout. Los PNG salen de `scripts/generate-admin-icons.mjs`. Sin migraciones.
 

@@ -3,7 +3,7 @@ import { requireConsoleAdmin } from "@/lib/serverConsoleAccess"
 import { enforceRequestRateLimit } from "@/lib/serverRateLimit"
 import { parseJsonBody, validateUuid } from "@/lib/serverRequest"
 import {
-  deleteChatMessage, getLeague, getOverview, getSchema, getSystem, getUser, isChatKind, listChatMessages, listLeagues, listUsers,
+  deleteChatMessage, getChat, getLeague, getOverview, getResults, getSchema, getSystem, getUser, isChatKind, listChats, listLeagues, listUsers,
 } from "@/lib/serverConsoleData"
 
 export const runtime = "nodejs"
@@ -27,9 +27,14 @@ export async function GET(request: Request) {
       case "leagues": return NextResponse.json({ items: await listLeagues(access.supabase) }, { headers })
       case "league": return validateUuid(id) ? NextResponse.json(await getLeague(access.supabase, id as string), { headers }) : fail("invalid_id", 400)
       case "chats": {
-        const kind = params.get("kind")
-        return isChatKind(kind) ? NextResponse.json({ items: await listChatMessages(access.supabase, kind, params.get("q") ?? "") }, { headers }) : fail("invalid_kind", 400)
+        const kind = params.get("kind") ?? "all"
+        return kind === "all" || isChatKind(kind) ? NextResponse.json({ items: await listChats(access.supabase, kind) }, { headers }) : fail("invalid_kind", 400)
       }
+      case "chat": {
+        const kind = params.get("kind")
+        return isChatKind(kind) && validateUuid(id) ? NextResponse.json({ items: await getChat(access.supabase, kind, id as string) }, { headers }) : fail("invalid_request", 400)
+      }
+      case "results": return NextResponse.json(await getResults(access.supabase), { headers })
       case "schema": return NextResponse.json({ tables: await getSchema() }, { headers })
       case "system": return NextResponse.json(await getSystem(), { headers })
       default: return fail("invalid_section", 400)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
 
 // No "use client" here: these panels are only imported by ConsoleApp, which is the client boundary.
 
@@ -33,6 +33,9 @@ export function useConsoleData<T>(query: string | null) {
 export const card = "rounded-xl border border-neutral-800 bg-neutral-900 p-4"
 export const inputClass = "w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-neutral-400"
 export const buttonClass = "rounded-lg border border-neutral-700 px-3 py-1.5 text-xs font-bold text-neutral-100 hover:bg-neutral-800 disabled:opacity-40"
+export const split = "grid h-full min-h-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]"
+export const listBox = "min-h-0 max-h-[40vh] flex-1 divide-y divide-neutral-800 overflow-y-auto rounded-xl border border-neutral-800 lg:max-h-none"
+export const detailBox = "min-h-0 overflow-y-auto rounded-xl border border-neutral-800 bg-neutral-900 p-4"
 export const dangerClass = "rounded-lg border border-red-900 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-950 disabled:opacity-40"
 
 export function Status({ loading, error }: { loading: boolean; error: string | null }) {
@@ -123,14 +126,14 @@ export function UsersPanel() {
   const [selected, setSelected] = useState<string | null>(null)
   const { data, error, loading, reload } = useConsoleData<{ items: UserRow[] }>(`section=users&q=${encodeURIComponent(term)}`)
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-      <div className="space-y-3">
+    <div className={split}>
+      <div className="flex min-h-0 flex-col gap-3">
         <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setTerm(query) }}>
           <input className={inputClass} placeholder="Buscar por correo, nombre o @" value={query} onChange={(event) => setQuery(event.target.value)} />
           <button className={buttonClass}>Buscar</button>
         </form>
         <Status loading={loading} error={error} />
-        <div className="divide-y divide-neutral-800 rounded-xl border border-neutral-800">
+        <div className={listBox}>
           {(data?.items ?? []).map((user) => (
             <button key={user.id} onClick={() => setSelected(user.id)} className={`block w-full px-3 py-2.5 text-left hover:bg-neutral-900 ${selected === user.id ? "bg-neutral-900" : ""}`}>
               <span className="block truncate text-sm font-bold">{user.display_name ?? user.email}</span>
@@ -144,7 +147,7 @@ export function UsersPanel() {
           ))}
         </div>
       </div>
-      <div className={card}>{selected ? <UserDetailView key={selected} userId={selected} onChanged={reload} /> : <p className="text-sm text-neutral-500">Elige una persona para ver y cambiar sus roles.</p>}</div>
+      <div className={detailBox}>{selected ? <UserDetailView key={selected} userId={selected} onChanged={reload} /> : <p className="text-sm text-neutral-500">Elige una persona para ver y cambiar sus roles.</p>}</div>
     </div>
   )
 }
@@ -191,10 +194,10 @@ export function LeaguesPanel() {
   const { data, error, loading } = useConsoleData<{ items: LeagueRow[] }>("section=leagues")
   const [selected, setSelected] = useState<string | null>(null)
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
-      <div className="space-y-3">
+    <div className={split}>
+      <div className="flex min-h-0 flex-col gap-3">
         <Status loading={loading} error={error} />
-        <div className="divide-y divide-neutral-800 rounded-xl border border-neutral-800">
+        <div className={listBox}>
           {(data?.items ?? []).map((league) => (
             <button key={league.id} onClick={() => setSelected(league.id)} className={`block w-full px-3 py-2.5 text-left hover:bg-neutral-900 ${selected === league.id ? "bg-neutral-900" : ""}`}>
               <span className="block truncate text-sm font-bold">{league.name}</span>
@@ -203,75 +206,106 @@ export function LeaguesPanel() {
           ))}
         </div>
       </div>
-      <div className={card}>{selected ? <LeagueDetailView key={selected} leagueId={selected} /> : <p className="text-sm text-neutral-500">Elige una liga para ver sus miembros y roles.</p>}</div>
+      <div className={detailBox}>{selected ? <LeagueDetailView key={selected} leagueId={selected} /> : <p className="text-sm text-neutral-500">Elige una liga para ver sus miembros y roles.</p>}</div>
     </div>
   )
 }
 
 type ChatKind = "league" | "match" | "personal"
-type ChatRow = { id: string; sender: string | null; body: string | null; createdAt: string; scope: string | null }
+type ChatSummary = { key: string; kind: ChatKind; scopeId: string; title: string; subtitle: string; count: number; lastAt: string; lastBody: string | null; lastSender: string | null }
+type ChatMessage = { id: string; sender: string | null; body: string | null; createdAt: string }
 
-export function ChatsPanel() {
-  const [kind, setKind] = useState<ChatKind>("league")
-  const [query, setQuery] = useState("")
-  const [term, setTerm] = useState("")
-  const { data, error, loading, reload } = useConsoleData<{ items: ChatRow[] }>(`section=chats&kind=${kind}&q=${encodeURIComponent(term)}`)
+function ChatHistory({ chat }: { chat: ChatSummary }) {
+  const { data, error, loading, reload } = useConsoleData<{ items: ChatMessage[] }>(`section=chat&kind=${chat.kind}&id=${chat.scopeId}`)
   const remove = async (id: string) => {
     if (!window.confirm("¿Borrar este mensaje para todos?")) return
-    try { await consolePost({ action: "delete_message", kind, id }); await reload() } catch { window.alert("No se pudo borrar") }
+    try { await consolePost({ action: "delete_message", kind: chat.kind, id }); await reload() } catch { window.alert("No se pudo borrar") }
   }
-  const kinds: Array<[ChatKind, string]> = [["league", "Chats de liga"], ["match", "Chats de jornada"], ["personal", "Chats de amistosos"]]
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">{kinds.map(([value, label]) => <button key={value} onClick={() => setKind(value)} className={`${buttonClass} ${kind === value ? "bg-neutral-100 !text-neutral-950" : ""}`}>{label}</button>)}</div>
-      <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setTerm(query) }}><input className={inputClass} placeholder="Buscar en el texto de los mensajes" value={query} onChange={(event) => setQuery(event.target.value)} /><button className={buttonClass}>Buscar</button></form>
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <div><h3 className="text-lg font-black">{chat.title}</h3><p className="text-xs text-neutral-400">{chat.subtitle} · {chat.count} mensajes</p></div>
       <Status loading={loading} error={error} />
-      <div className="divide-y divide-neutral-800 rounded-xl border border-neutral-800">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
         {(data?.items ?? []).map((message) => (
-          <div key={message.id} className="flex items-start justify-between gap-3 px-3 py-2.5">
+          <div key={message.id} className="flex items-start justify-between gap-3 rounded-lg bg-neutral-950 px-3 py-2">
             <div className="min-w-0"><p className="text-xs text-neutral-400"><b className="text-neutral-200">{message.sender ?? "—"}</b> · {formatDate(message.createdAt)}</p><p className="break-words text-sm">{message.body || <i className="text-neutral-500">(sin texto, adjunto)</i>}</p></div>
             <button className={dangerClass} onClick={() => void remove(message.id)}>Borrar</button>
           </div>
         ))}
-        {!loading && !data?.items.length ? <p className="p-4 text-sm text-neutral-500">Sin mensajes.</p> : null}
+        {!loading && !data?.items.length ? <p className="text-sm text-neutral-500">Sin mensajes.</p> : null}
       </div>
     </div>
   )
 }
 
-type SchemaTable = { name: string; columns: Array<{ name: string; type: string; references: string | null }> }
-
-export function SchemaPanel() {
-  const { data, error, loading } = useConsoleData<{ tables: SchemaTable[] }>("section=schema")
-  const [filter, setFilter] = useState("")
-  const [focus, setFocus] = useState<string | null>(null)
-  const tables = useMemo(() => data?.tables ?? [], [data])
-  const related = useMemo(() => {
-    const result = new Set<string>()
-    if (!focus) return result
-    for (const table of tables) for (const column of table.columns) {
-      const target = column.references?.split(".")[0]
-      if (table.name === focus && target) result.add(target)
-      if (target === focus) result.add(table.name)
-    }
-    return result
-  }, [focus, tables])
-  const visible = tables.filter((table) => table.name.includes(filter.toLowerCase()))
+export function ChatsPanel() {
+  const [kind, setKind] = useState<ChatKind | "all">("all")
+  const [term, setTerm] = useState("")
+  const [selected, setSelected] = useState<ChatSummary | null>(null)
+  const { data, error, loading } = useConsoleData<{ items: ChatSummary[] }>(`section=chats&kind=${kind}`)
+  const kinds: Array<[ChatKind | "all", string]> = [["all", "Todos"], ["league", "Chats de liga"], ["match", "Chats de jornada"], ["personal", "Chats de amistosos"]]
+  const items = (data?.items ?? []).filter((chat) => !term || `${chat.title} ${chat.subtitle} ${chat.lastBody ?? ""}`.toLowerCase().includes(term.toLowerCase()))
   return (
-    <div className="space-y-3">
-      <input className={inputClass} placeholder="Filtrar tablas" value={filter} onChange={(event) => setFilter(event.target.value)} />
-      <p className="text-xs text-neutral-500">{tables.length} tablas. Toca una tabla para resaltar con cuáles se relaciona (flechas → son claves foráneas).</p>
-      <Status loading={loading} error={error} />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {visible.map((table) => (
-          <button key={table.name} onClick={() => setFocus(focus === table.name ? null : table.name)} className={`rounded-xl border p-3 text-left ${focus === table.name ? "border-white" : related.has(table.name) ? "border-amber-400" : "border-neutral-800"} bg-neutral-900`}>
-            <p className="mb-2 text-sm font-black">{table.name}</p>
-            <ul className="space-y-0.5 text-xs">
-              {table.columns.map((column) => <li key={column.name} className="flex justify-between gap-2"><span className={column.references ? "font-bold text-amber-300" : "text-neutral-300"}>{column.name}{column.references ? ` → ${column.references}` : ""}</span><span className="text-neutral-600">{column.type}</span></li>)}
-            </ul>
-          </button>
-        ))}
+    <div className={split}>
+      <div className="flex min-h-0 flex-col gap-3">
+        <div className="flex flex-wrap gap-2">{kinds.map(([value, label]) => <button key={value} onClick={() => { setKind(value); setSelected(null) }} className={`${buttonClass} ${kind === value ? "bg-neutral-100 !text-neutral-950" : ""}`}>{label}</button>)}</div>
+        <input className={inputClass} placeholder="Buscar un chat o su último mensaje" value={term} onChange={(event) => setTerm(event.target.value)} />
+        <Status loading={loading} error={error} />
+        <div className={listBox}>
+          {items.map((chat) => (
+            <button key={chat.key} onClick={() => setSelected(chat)} className={`block w-full px-3 py-2.5 text-left hover:bg-neutral-900 ${selected?.key === chat.key ? "bg-neutral-900" : ""}`}>
+              <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-bold">{chat.title}</span><span className="shrink-0 text-xs text-neutral-500">{formatDate(chat.lastAt)}</span></span>
+              <span className="block truncate text-xs text-neutral-400">{chat.subtitle} · {chat.count} mensajes</span>
+              <span className="block truncate text-xs text-neutral-500">{chat.lastSender ? `${chat.lastSender}: ` : ""}{chat.lastBody ?? "(adjunto)"}</span>
+            </button>
+          ))}
+          {!loading && items.length === 0 ? <p className="p-4 text-sm text-neutral-500">Sin chats.</p> : null}
+        </div>
       </div>
+      <div className={detailBox}>{selected ? <ChatHistory key={selected.key} chat={selected} /> : <p className="text-sm text-neutral-500">Elige un chat para leer su histórico de mensajes.</p>}</div>
+    </div>
+  )
+}
+
+type ResultBlock = { total: number; withResult: number; byStatus: Record<string, number>; scorelines: Record<string, number>; threeSetters: number; avgGames: number; last30: Array<{ day: string; count: number }> }
+type ResultsData = { league: ResultBlock & { perLeague: Record<string, number>; incidents: Record<string, number> }; friendlies: ResultBlock }
+
+function Bars({ entries }: { entries: Array<[string, number]> }) {
+  const max = Math.max(1, ...entries.map(([, value]) => value))
+  return <div className="space-y-1">{entries.map(([label, value]) => <div key={label} className="flex items-center gap-2 text-xs"><span className="w-24 shrink-0 truncate text-neutral-400">{label}</span><span className="h-3 rounded bg-amber-400" style={{ width: `${(value / max) * 100}%`, minWidth: value ? 4 : 0 }} /><span className="font-bold">{value}</span></div>)}</div>
+}
+
+function ResultBlockView({ title, block, extra }: { title: string; block: ResultBlock; extra?: ReactNode }) {
+  const last30 = block.last30.reduce((sum, item) => sum + item.count, 0)
+  const max = Math.max(1, ...block.last30.map((item) => item.count))
+  return (
+    <div className={card}>
+      <h3 className="mb-3 text-lg font-black">{title}</h3>
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[["Partidos", block.total], ["Con resultado", block.withResult], ["En 3 sets", block.threeSetters], ["Juegos por partido", block.avgGames]].map(([label, value]) => <div key={String(label)} className="rounded-lg bg-neutral-950 p-3"><p className="text-xs text-neutral-400">{label}</p><p className="text-xl font-black">{value}</p></div>)}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div><p className="mb-1 text-xs font-black uppercase tracking-wider text-neutral-500">Por estado</p><Bars entries={Object.entries(block.byStatus)} /></div>
+        <div><p className="mb-1 text-xs font-black uppercase tracking-wider text-neutral-500">Marcadores en sets (ganador-perdedor)</p><Bars entries={Object.entries(block.scorelines).sort((a, b) => b[1] - a[1])} /></div>
+      </div>
+      <p className="mb-1 mt-4 text-xs font-black uppercase tracking-wider text-neutral-500">Resultados registrados, últimos 30 días ({last30})</p>
+      <div className="flex h-16 items-end gap-0.5">{block.last30.map((item) => <div key={item.day} title={`${item.day}: ${item.count}`} className="flex-1 rounded-t bg-amber-400" style={{ height: `${(item.count / max) * 100}%`, minHeight: item.count ? 3 : 1, opacity: item.count ? 1 : 0.25 }} />)}</div>
+      {extra}
+    </div>
+  )
+}
+
+export function ResultsPanel() {
+  const { data, error, loading } = useConsoleData<ResultsData>("section=results")
+  if (!data) return <Status loading={loading} error={error} />
+  return (
+    <div className="space-y-4">
+      <ResultBlockView title="Partidos de liga" block={data.league} extra={
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <div><p className="mb-1 text-xs font-black uppercase tracking-wider text-neutral-500">Resultados por liga</p><Bars entries={Object.entries(data.league.perLeague).sort((a, b) => b[1] - a[1])} /></div>
+          <div><p className="mb-1 text-xs font-black uppercase tracking-wider text-neutral-500">Incidencias</p>{Object.keys(data.league.incidents).length ? <Bars entries={Object.entries(data.league.incidents)} /> : <p className="text-sm text-neutral-500">Ninguna.</p>}</div>
+        </div>} />
+      <ResultBlockView title="Amistosos" block={data.friendlies} />
     </div>
   )
 }
