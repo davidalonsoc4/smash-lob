@@ -24,3 +24,9 @@ for (const pre of [false, true]) {
   await sharp(maskable).resize(180, 180).png().toFile(`public/apple-touch-icon-${tag}.png`)
   await sharp(normal).resize(32, 32).png().toFile(`public/favicon-${tag}-32x32.png`)
 }
+
+// Small favicons for the browser tab.
+for (const pre of [false, true]) {
+  const tag = pre ? "admin-pre" : "admin"
+  await sharp(Buffer.from(svg({ pre, maskable: false }))).resize(16, 16).png().toFile(`public/favicon-${tag}-16x16.png`)
+}

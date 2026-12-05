@@ -281,3 +281,60 @@ export async function getSystem() {
     version: APP_VERSION,
   }
 }
+
+export type MatchKind = "league" | "friendly"
+export const isMatchKind = (value: unknown): value is MatchKind => value === "league" || value === "friendly"
+
+export type ConsoleMatch = {
+  id: string
+  kind: MatchKind
+  status: string
+  leagueName: string | null
+  round: number | null
+  when: string | null
+  dateLabel: string | null
+  location: string | null
+  teamA: string[]
+  teamB: string[]
+  sets: Array<{ a: number; b: number }>
+  resultRecordedAt: string | null
+  incident: string | null
+}
+
+const cleanSets = (sets: unknown) => (Array.isArray(sets) ? (sets as SetScore[]).filter((x) => typeof x?.a === "number" && typeof x?.b === "number").map((x) => ({ a: x.a, b: x.b })) : [])
+
+/** Matches with their players, newest first; `status` "all" lists every state. */
+export async function listMatches(db: Db, kind: MatchKind, status: string): Promise<ConsoleMatch[]> {
+  if (kind === "league") {
+    let query = db.from("matches").select("id,status,round,team_a,team_b,sets,scheduled_at,date_label,location,result_recorded_at,incident_type,leagues(name)").order("scheduled_at", { ascending: false, nullsFirst: false }).limit(300)
+    if (status !== "all") query = query.eq("status", status)
+    const { data, error } = await query
+    if (error) throw new Error(error.message)
+    const rows = (data ?? []) as unknown as Array<Row & { team_a: string[] | null; team_b: string[] | null; leagues: { name: string } | null }>
+    const ids = [...new Set(rows.flatMap((m) => [...(m.team_a ?? []), ...(m.team_b ?? [])]))]
+    const { data: players } = ids.length ? await db.from("players").select("id,display_name").in("id", ids) : { data: [] }
+    const names = new Map(((players ?? []) as Array<{ id: string; display_name: string | null }>).map((p) => [p.id, p.display_name ?? "Jugador"]))
+    return rows.map((m) => ({
+      id: String(m.id), kind: "league", status: String(m.status), leagueName: m.leagues?.name ?? null, round: typeof m.round === "number" ? m.round : null,
+      when: (m.scheduled_at as string | null) ?? null, dateLabel: (m.date_label as string | null) ?? null, location: (m.location as string | null) ?? null,
+      teamA: (m.team_a ?? []).map((id) => names.get(id) ?? "Jugador"), teamB: (m.team_b ?? []).map((id) => names.get(id) ?? "Jugador"),
+      sets: cleanSets(m.sets), resultRecordedAt: (m.result_recorded_at as string | null) ?? null, incident: (m.incident_type as string | null) ?? null,
+    }))
+  }
+  let query = db.from("personal_matches").select("id,status,played_at,location_name,sets,result_recorded_at").order("played_at", { ascending: false }).limit(300)
+  if (status !== "all") query = query.eq("status", status)
+  const { data, error } = await query
+  if (error) throw new Error(error.message)
+  const rows = (data ?? []) as Row[]
+  const ids = rows.map((m) => String(m.id))
+  const { data: participants } = ids.length ? await db.from("personal_match_participants").select("match_id,team,slot,display_name").in("match_id", ids) : { data: [] }
+  const byMatch = new Map<string, Array<{ team: number; slot: number; display_name: string }>>()
+  for (const p of (participants ?? []) as Array<{ match_id: string; team: number; slot: number; display_name: string }>) byMatch.set(p.match_id, [...(byMatch.get(p.match_id) ?? []), p])
+  const side = (id: string, team: number) => (byMatch.get(id) ?? []).filter((p) => p.team === team).sort((x, y) => x.slot - y.slot).map((p) => p.display_name)
+  return rows.map((m) => ({
+    id: String(m.id), kind: "friendly", status: String(m.status), leagueName: null, round: null,
+    when: (m.played_at as string | null) ?? null, dateLabel: null, location: (m.location_name as string | null) ?? null,
+    teamA: side(String(m.id), 1), teamB: side(String(m.id), 2), sets: cleanSets(m.sets),
+    resultRecordedAt: (m.result_recorded_at as string | null) ?? null, incident: null,
+  }))
+}

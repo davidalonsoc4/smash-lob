@@ -24,7 +24,7 @@ const weekday5Ids: WeekdayId[] = [...weekday4Ids, "friday"];
 const weekendIds: WeekdayId[] = ["saturday", "sunday"];
 
 type WeekdayQuickMode = "weekday4" | "weekday5" | "none" | "custom";
-type EditorMode = "quick" | "custom";
+type EditorMode = "auto" | "quick" | "custom";
 
 function cloneSlot(slot: AvailabilitySlot) {
   return { start: slot.start, end: slot.end };
@@ -81,7 +81,7 @@ function TimeRangeInputs({
   onChange: (slot: AvailabilitySlot) => void;
 }) {
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
       <input
         type="time"
         value={slot.start}
@@ -201,7 +201,7 @@ function DayAvailabilityEditor({
           {slots.map((slot, index) => (
             <div
               key={`${weekdayId}-${index}`}
-              className="grid grid-cols-[1fr_auto] items-center gap-2"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
             >
               <TimeRangeInputs
                 slot={slot}
@@ -237,7 +237,9 @@ function AvailabilityForm({ initialWeeklySlots }: { initialWeeklySlots: WeeklyAv
   const [availability, setAvailability] = useState<{ weeklySlots: WeeklyAvailability }>(() => ({
     weeklySlots: normalizeWeeklyAvailability(initialWeeklySlots),
   }));
-  const [editorMode, setEditorMode] = useState<EditorMode>("quick");
+  const [editorMode, setEditorMode] = useState<EditorMode>("auto");
+  // Per-day schedule kept aside while the quick editor is open; nothing is lost unless the quick one is saved.
+  const [customDraft, setCustomDraft] = useState<WeeklyAvailability | null>(null);
   const [expandedCustomDay, setExpandedCustomDay] = useState<WeekdayId | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -256,8 +258,8 @@ function AvailabilityForm({ initialWeeklySlots }: { initialWeeklySlots: WeeklyAv
   const weekendInputSlot = sharedWeekendSlot ?? weekendSlot;
   const hasWeekendCustomShape =
     !sharedWeekendSlot && !areDaysEmpty(weeklySlots, weekendIds);
-  const shouldShowCustomEditor =
-    editorMode === "custom" || weekdayMode === "custom" || hasWeekendCustomShape;
+  const hasCustomShape = weekdayMode === "custom" || hasWeekendCustomShape;
+  const shouldShowCustomEditor = editorMode === "custom" || (editorMode === "auto" && hasCustomShape);
   const hasInvalidSlots = weekdayIds.some((weekdayId) =>
     weeklySlots[weekdayId].some((slot) => !isValidSlot(slot)),
   );
@@ -331,6 +333,7 @@ function AvailabilityForm({ initialWeeklySlots }: { initialWeeklySlots: WeeklyAv
     const saved = await saveAvailability({ timezone: getBrowserTimezone(), weeklySlots });
 
     if (saved) {
+      setCustomDraft(null);
       showActionFeedback({ tone: "success", message: tx("Disponibilidad guardada.") });
     } else {
       const saveError = "No se ha podido guardar. Revisa la conexión y vuelve a intentarlo.";
@@ -365,14 +368,23 @@ function AvailabilityForm({ initialWeeklySlots }: { initialWeeklySlots: WeeklyAv
         <div className="grid shrink-0 grid-cols-2 rounded-2xl bg-neutral-100 p-1 text-xs font-black">
           <button
             type="button"
-            onClick={() => setEditorMode("quick")}
+            onClick={() => {
+              if (shouldShowCustomEditor && !customDraft && hasCustomShape) setCustomDraft(weeklySlots);
+              setEditorMode("quick");
+            }}
             className={`rounded-xl px-3 py-1.5 ${!shouldShowCustomEditor ? "bg-white shadow-sm" : "text-neutral-500"}`}
           >
             {tx("Rápido")}
           </button>
           <button
             type="button"
-            onClick={() => setEditorMode("custom")}
+            onClick={() => {
+              if (customDraft) {
+                setAvailability({ weeklySlots: customDraft });
+                setCustomDraft(null);
+              }
+              setEditorMode("custom");
+            }}
             className={`rounded-xl px-3 py-1.5 ${shouldShowCustomEditor ? "bg-white shadow-sm" : "text-neutral-500"}`}
           >
             {tx("Por días")}
@@ -382,6 +394,11 @@ function AvailabilityForm({ initialWeeklySlots }: { initialWeeklySlots: WeeklyAv
 
       {!shouldShowCustomEditor ? (
         <>
+          {customDraft ? (
+            <p className="rounded-2xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
+              {tx("Tienes un horario por días guardado. Si guardas desde Rápido, se sustituye; si no, se conserva.")}
+            </p>
+          ) : null}
           <AppCard className="p-2.5">
             <p className="text-sm font-black text-neutral-950">{tx("Laborables")}</p>
             <p className="mt-0.5 text-xs font-semibold text-neutral-500">

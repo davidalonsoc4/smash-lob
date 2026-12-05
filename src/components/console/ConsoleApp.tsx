@@ -1,9 +1,9 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { signIn, signOut, useSession } from "next-auth/react"
 import {
-  ChatsPanel, LeaguesPanel, Pill, ResultsPanel, Status, UsersPanel, buttonClass, card, useConsoleData,
+  ChatsPanel, LeaguesPanel, MatchesPanel, Pill, ResultsPanel, Status, UsersPanel, buttonClass, card, useConsoleData,
 } from "@/components/console/ConsolePanels"
 import { SchemaPanel } from "@/components/console/ConsoleSchema"
 
@@ -94,7 +94,7 @@ function SystemPanel() {
 }
 
 const SECTIONS = [
-  ["overview", "Resumen", "▦"], ["users", "Usuarios", "☺"], ["leagues", "Ligas", "☰"], ["chats", "Chats", "✉"], ["results", "Resultados", "◎"], ["schema", "Esquema BD", "⌬"], ["system", "Sistema", "⚙"],
+  ["overview", "Resumen", "▦"], ["users", "Usuarios", "☺"], ["leagues", "Ligas", "☰"], ["chats", "Chats", "✉"], ["matches", "Partidos", "▤"], ["results", "Resultados", "◎"], ["schema", "Esquema BD", "⌬"], ["system", "Sistema", "⚙"],
 ] as const
 type SectionId = (typeof SECTIONS)[number][0]
 
@@ -102,9 +102,30 @@ function Screen({ children }: { children: ReactNode }) {
   return <div className="flex min-h-dvh items-center justify-center bg-neutral-950 p-6 text-neutral-100"><div className="w-full max-w-sm space-y-4 text-center">{children}</div></div>
 }
 
+/** The root layout puts the app's own icons in the page; the console replaces them so the tab and the installed app show the admin ones. */
+function useConsoleIcons() {
+  useEffect(() => {
+    const host = window.location.hostname
+    const tag = host.startsWith("admin.pre.") || host.startsWith("pre.") ? "admin-pre" : "admin"
+    document.head.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="shortcut icon"]').forEach((node) => node.remove())
+    const add = (rel: string, href: string, sizes?: string) => {
+      const link = document.createElement("link")
+      link.rel = rel; link.href = href; link.type = "image/png"
+      if (sizes) link.setAttribute("sizes", sizes)
+      document.head.appendChild(link)
+    }
+    add("icon", `/favicon-${tag}-16x16.png`, "16x16")
+    add("icon", `/favicon-${tag}-32x32.png`, "32x32")
+    add("icon", `/icon-${tag}-192.png`, "192x192")
+    add("apple-touch-icon", `/apple-touch-icon-${tag}.png`, "180x180")
+  }, [])
+}
+
 export function ConsoleApp() {
+  useConsoleIcons()
   const { status, data: session } = useSession()
   const [section, setSection] = useState<SectionId>("overview")
+  const [matchFilter, setMatchFilter] = useState<{ kind: "league" | "friendly"; status: string; key: number }>({ kind: "league", status: "all", key: 0 })
   const me = useConsoleData<{ email: string }>(status === "authenticated" ? "section=me" : null)
 
   if (status === "loading") return <Screen><p className="text-sm text-neutral-400">Cargando…</p></Screen>
@@ -146,7 +167,8 @@ export function ConsoleApp() {
         {section === "leagues" ? <LeaguesPanel /> : null}
         {section === "chats" ? <ChatsPanel /> : null}
         {section === "schema" ? <SchemaPanel /> : null}
-        {section === "results" ? <ResultsPanel /> : null}
+        {section === "matches" ? <MatchesPanel key={matchFilter.key} initialKind={matchFilter.kind} initialStatus={matchFilter.status} /> : null}
+        {section === "results" ? <ResultsPanel onOpenMatches={(kind, status) => { setMatchFilter((current) => ({ kind, status, key: current.key + 1 })); setSection("matches") }} /> : null}
         {section === "system" ? <SystemPanel /> : null}
         </div>
       </main>

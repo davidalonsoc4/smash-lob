@@ -280,12 +280,12 @@ export function ChatsPanel() {
 type ResultBlock = { total: number; withResult: number; byStatus: Record<string, number>; scorelines: Record<string, number>; threeSetters: number; avgGames: number; last30: Array<{ day: string; count: number }> }
 type ResultsData = { league: ResultBlock & { perLeague: Record<string, number>; incidents: Record<string, number> }; friendlies: ResultBlock }
 
-function Bars({ entries }: { entries: Array<[string, number]> }) {
+function Bars({ entries, onPick }: { entries: Array<[string, number]>; onPick?: (label: string) => void }) {
   const max = Math.max(1, ...entries.map(([, value]) => value))
-  return <div className="space-y-1">{entries.map(([label, value]) => <div key={label} className="flex items-center gap-2 text-xs"><span className="w-24 shrink-0 truncate text-neutral-400">{label}</span><span className="h-3 rounded bg-amber-400" style={{ width: `${(value / max) * 100}%`, minWidth: value ? 4 : 0 }} /><span className="font-bold">{value}</span></div>)}</div>
+  return <div className="space-y-1">{entries.map(([label, value]) => <div key={label} onClick={onPick ? () => onPick(label) : undefined} className={`flex items-center gap-2 text-xs ${onPick ? "cursor-pointer rounded hover:bg-neutral-900" : ""}`}><span className="w-24 shrink-0 truncate text-neutral-400">{label}</span><span className="h-3 rounded bg-amber-400" style={{ width: `${(value / max) * 100}%`, minWidth: value ? 4 : 0 }} /><span className="font-bold">{value}</span></div>)}</div>
 }
 
-function ResultBlockView({ title, block, extra }: { title: string; block: ResultBlock; extra?: ReactNode }) {
+function ResultBlockView({ title, block, extra, onPickStatus }: { title: string; block: ResultBlock; extra?: ReactNode; onPickStatus?: (status: string) => void }) {
   const last30 = block.last30.reduce((sum, item) => sum + item.count, 0)
   const max = Math.max(1, ...block.last30.map((item) => item.count))
   return (
@@ -295,7 +295,7 @@ function ResultBlockView({ title, block, extra }: { title: string; block: Result
         {[["Partidos", block.total], ["Con resultado", block.withResult], ["En 3 sets", block.threeSetters], ["Juegos por partido", block.avgGames]].map(([label, value]) => <div key={String(label)} className="rounded-lg bg-neutral-950 p-3"><p className="text-xs text-neutral-400">{label}</p><p className="text-xl font-black">{value}</p></div>)}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <div><p className="mb-1 text-xs font-black uppercase tracking-wider text-neutral-500">Por estado</p><Bars entries={Object.entries(block.byStatus)} /></div>
+        <div><p className="mb-1 text-xs font-black uppercase tracking-wider text-neutral-500">Por estado</p><Bars entries={Object.entries(block.byStatus)} onPick={onPickStatus} /></div>
         <div><p className="mb-1 text-xs font-black uppercase tracking-wider text-neutral-500">Marcadores en sets (ganador-perdedor)</p><Bars entries={Object.entries(block.scorelines).sort((a, b) => b[1] - a[1])} /></div>
       </div>
       <p className="mb-1 mt-4 text-xs font-black uppercase tracking-wider text-neutral-500">Resultados registrados, últimos 30 días ({last30})</p>
@@ -305,17 +305,79 @@ function ResultBlockView({ title, block, extra }: { title: string; block: Result
   )
 }
 
-export function ResultsPanel() {
+export function ResultsPanel({ onOpenMatches }: { onOpenMatches?: (kind: "league" | "friendly", status: string) => void }) {
   const { data, error, loading } = useConsoleData<ResultsData>("section=results")
   if (!data) return <Status loading={loading} error={error} />
   return (
     <div className="space-y-4">
-      <ResultBlockView title="Partidos de liga" block={data.league} extra={
+      <ResultBlockView title="Partidos de liga" block={data.league} onPickStatus={onOpenMatches ? (status) => onOpenMatches("league", status) : undefined} extra={
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <div><p className="mb-1 text-xs font-black uppercase tracking-wider text-neutral-500">Resultados por liga</p><Bars entries={Object.entries(data.league.perLeague).sort((a, b) => b[1] - a[1])} /></div>
           <div><p className="mb-1 text-xs font-black uppercase tracking-wider text-neutral-500">Incidencias</p>{Object.keys(data.league.incidents).length ? <Bars entries={Object.entries(data.league.incidents)} /> : <p className="text-sm text-neutral-500">Ninguna.</p>}</div>
         </div>} />
-      <ResultBlockView title="Amistosos" block={data.friendlies} />
+      <ResultBlockView title="Amistosos" block={data.friendlies} onPickStatus={onOpenMatches ? (status) => onOpenMatches("friendly", status) : undefined} />
+    </div>
+  )
+}
+
+type MatchRow = {
+  id: string; kind: "league" | "friendly"; status: string; leagueName: string | null; round: number | null; when: string | null; dateLabel: string | null
+  location: string | null; teamA: string[]; teamB: string[]; sets: Array<{ a: number; b: number }>; resultRecordedAt: string | null; incident: string | null
+}
+const MATCH_STATUSES = { league: ["all", "scheduled", "scheduling", "finished", "postponed"], friendly: ["all", "scheduled", "finished"] } as const
+const statusLabel: Record<string, string> = { all: "Todos", scheduled: "Programados", scheduling: "Por programar", finished: "Jugados", postponed: "Aplazados" }
+const fmtWhen = (value: string | null) => (value ? new Date(value).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : "sin fecha")
+
+function MatchDetailView({ match }: { match: MatchRow }) {
+  const rows: Array<[string, ReactNode]> = [
+    ["Tipo", match.kind === "league" ? "Partido de liga" : "Amistoso"],
+    ["Estado", match.status],
+    ["Liga", match.leagueName ?? "—"],
+    ["Jornada", match.round ?? "—"],
+    ["Programación", fmtWhen(match.when)],
+    ["Etiqueta de fecha", match.dateLabel ?? "—"],
+    ["Lugar", match.location ?? "sin ubicación"],
+    ["Pareja A", match.teamA.join(" y ") || "—"],
+    ["Pareja B", match.teamB.join(" y ") || "—"],
+    ["Resultado", match.sets.length ? match.sets.map((set) => `${set.a}-${set.b}`).join("  ") : "sin resultado"],
+    ["Resultado registrado", match.resultRecordedAt ? fmtWhen(match.resultRecordedAt) : "—"],
+    ["Incidencia", match.incident ?? "—"],
+    ["Identificador", <span key="id" className="break-all type-caption">{match.id}</span>],
+  ]
+  return (
+    <div className="space-y-3">
+      <h3 className="text-lg font-black">{match.teamA.join(" y ") || "?"} <span className="text-neutral-500">vs</span> {match.teamB.join(" y ") || "?"}</h3>
+      <dl className="divide-y divide-neutral-800 text-sm">{rows.map(([label, value]) => <div key={label} className="flex justify-between gap-3 py-1.5"><dt className="text-neutral-400">{label}</dt><dd className="text-right font-semibold">{value}</dd></div>)}</dl>
+    </div>
+  )
+}
+
+export function MatchesPanel({ initialKind = "league", initialStatus = "all" }: { initialKind?: "league" | "friendly"; initialStatus?: string }) {
+  const [kind, setKind] = useState<"league" | "friendly">(initialKind)
+  const [status, setStatus] = useState(initialStatus)
+  const [selected, setSelected] = useState<MatchRow | null>(null)
+  const { data, error, loading } = useConsoleData<{ items: MatchRow[] }>(`section=matches&kind=${kind}&status=${status}`)
+  const chip = (active: boolean) => `rounded-full px-3 py-1 text-xs font-bold ${active ? "bg-neutral-100 text-neutral-950" : "bg-neutral-900 text-neutral-300"}`
+  return (
+    <div className={splitClass(Boolean(selected))}>
+      <div className="flex min-h-0 flex-col gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(["league", "friendly"] as const).map((value) => <button key={value} className={chip(kind === value)} onClick={() => { setKind(value); setSelected(null) }}>{value === "league" ? "Liga" : "Amistosos"}</button>)}
+          <span className="w-px bg-neutral-800" />
+          {MATCH_STATUSES[kind].map((value) => <button key={value} className={chip(status === value)} onClick={() => { setStatus(value); setSelected(null) }}>{statusLabel[value]}</button>)}
+        </div>
+        <Status loading={loading} error={error} />
+        <div className={listBox}>
+          {(data?.items ?? []).map((match) => (
+            <button key={match.id} onClick={() => setSelected(match)} className={`block w-full px-3 py-2.5 text-left hover:bg-neutral-900 ${selected?.id === match.id ? "bg-neutral-900" : ""}`}>
+              <span className="block truncate text-sm font-bold">{match.teamA.join(" y ") || "?"} vs {match.teamB.join(" y ") || "?"}</span>
+              <span className="block truncate text-xs text-neutral-400">{match.leagueName ? `${match.leagueName} · J${match.round ?? "?"} · ` : ""}{fmtWhen(match.when)} · {match.status}</span>
+            </button>
+          ))}
+          {data && !data.items.length ? <p className="p-4 text-sm text-neutral-500">No hay partidos con este filtro.</p> : null}
+        </div>
+      </div>
+      {selected ? <DetailPane onClose={() => setSelected(null)}><MatchDetailView match={selected} /></DetailPane> : null}
     </div>
   )
 }

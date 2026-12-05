@@ -4106,6 +4106,14 @@ Solo PRE. Avisado por el usuario con vídeos: en el perfil de liga el Elo llegab
 - Sin migraciones ni cambios de API.
 - Anotación pendiente: el límite de peticiones compartido de pre.2 se comprobó en PRE el 01/12/2026 y registra tráfico real en `request_rate_limits`.
 
+## v1.23.0-pre.44 — Mi perfil rediseñado, favicon propio de la consola y disponibilidad (05/12/2026)
+Solo PRE.
+- **Mi perfil:** pantalla reestructurada con cabecera (avatar, nombre, @usuario copiable y roles), chips de sección (Datos, Disponibilidad, Accesos), datos personales y disponibilidad en tarjetas, y un bloque de accesos directos a todo lo que es de la persona: perfil de jugador, partidos, competiciones, amigos y privacidad, apariencia e idioma (`ProfileShortcuts.tsx`). Se conservan los estilos existentes.
+- **Disponibilidad:** al cambiar entre modos se conserva el horario por días como borrador (Rápido no lo borra salvo que se guarde desde Rápido) y el botón de borrar tramo ya no se sale de la tarjeta.
+- **Consola:** favicon de pestaña (16/32) y iconos de instalación propios de administración, iguales en PRE y PROD, sustituidos en cliente porque el layout raíz fija los de la app. Hay que desinstalar y reinstalar la PWA de escritorio para ver el icono nuevo.
+- **Consola, sección Partidos:** lista de partidos de liga y amistosos filtrable por estado (programados, por programar, jugados, aplazados) y, al elegir uno, panel lateral con parejas, jugadores, liga, jornada, fecha y hora, lugar, marcador e incidencia. Las barras de estado de Resultados abren esta lista ya filtrada.
+- Sin migraciones.
+
 ## v1.23.0-pre.43 — Creador Ligero sin confirmaciones, paneles laterales y esquema con flechas (05/12/2026)
 Solo PRE.
 - **Creador Ligero:** ya no ve ni configura la confirmación de resultados (ni al crear la temporada ni en Administrar temporada); el servidor la fija siempre en «Sin confirmación» para ligeros. En Administrar temporada se oculta el bloque «Organización» (y su enlace) y «Zona sensible» pasa a ser el 5.

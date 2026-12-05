@@ -4,7 +4,8 @@ import { ChangeEvent, FormEvent, useState } from "react"
 import { useSession } from "next-auth/react"
 import { ImageCropDialog } from "@/components/images/ImageCropDialog"
 import { ProfileCardSkeleton } from "@/components/loading/PageSkeletons"
-import { HandleSettings } from "@/components/account/HandleSettings"
+import { AppCard } from "@/components/ui/AppCard"
+import { useCopyHandle } from "@/hooks/useCopyHandle"
 import { PlayerAvatar } from "@/components/player/PlayerAvatar"
 import { useAccountProfile } from "@/context/AccountProfileProvider"
 import { useCurrentUser } from "@/context/CurrentUserProvider"
@@ -37,9 +38,10 @@ function AccountProfileForm({
 }) {
   const { t, tx } = useI18n()
   const { data: session } = useSession()
-  const { saveProfile, saveAvatar: saveAccountAvatar } = useAccountProfile()
+  const { profile, saveProfile, saveAvatar: saveAccountAvatar } = useAccountProfile()
+  const copyHandle = useCopyHandle()
   const { currentUser } = useCurrentUser()
-  const { refreshLeagueAccess } = useLeagueAccess()
+  const { refreshLeagueAccess, canCreateLeagues, isLightCreator, isSuperuser } = useLeagueAccess()
   const [firstName, setFirstName] = useState(initialProfile.firstName)
   const [lastName, setLastName] = useState(initialProfile.lastName)
   const [preferredSide, setPreferredSide] = useState<PreferredPlayerSide | null>(initialProfile.preferredSide)
@@ -177,141 +179,97 @@ function AccountProfileForm({
     }
   }
 
+  const sectionLinks = [
+    { href: "#datos", label: tx("Datos") },
+    { href: "#availability", label: tx("Disponibilidad") },
+    { href: "#accesos", label: tx("Accesos") },
+  ]
+  const roleLabels = [
+    isSuperuser ? tx("Administrador de la app") : null,
+    canCreateLeagues && !isLightCreator ? tx("Creador de ligas") : null,
+    isLightCreator ? tx("Creador ligero") : null,
+  ].filter((label): label is string => Boolean(label))
+
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-3">
-        <PlayerAvatar
-          player={{
-            ...currentUser,
-            displayName,
-            avatarUrl: effectiveAvatarUrl,
-          }}
-          size="lg"
-          previewable
-        />
-
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-black text-neutral-950">
-            {displayName}
-          </p>
-          <p className="mt-0.5 truncate text-xs font-semibold text-neutral-500">
-            {session?.user?.email ?? t.settings.connectedEmail}
-          </p>
-          <p className="mt-0.5 type-caption font-semibold text-neutral-400">
-            {canEditAvatar
-              ? avatarStatusLabel
-              : t.settings.profileGoogleImageNotice}
-          </p>
+    <div className="space-y-4">
+      <AppCard accentStrip>
+        <div className="flex flex-col items-center text-center">
+          <PlayerAvatar
+            player={{ ...currentUser, displayName, avatarUrl: effectiveAvatarUrl }}
+            size="lg"
+            previewable
+            className="!h-24 !w-24"
+          />
+          <p className="mt-3 max-w-full truncate text-xl font-black tracking-tight text-neutral-950">{displayName}</p>
+          {profile?.handle ? (
+            <button type="button" onClick={() => void copyHandle(profile.handle!)} className="mt-0.5 text-sm font-black text-neutral-600" data-handle-current>@{profile.handle}</button>
+          ) : null}
+          <p className="mt-0.5 max-w-full truncate text-xs font-semibold text-neutral-500">{session?.user?.email ?? t.settings.connectedEmail}</p>
+          {roleLabels.length ? (
+            <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+              {roleLabels.map((label) => <span key={label} className="rounded-full bg-neutral-100 px-2.5 py-0.5 type-caption font-black text-neutral-700">{label}</span>)}
+            </div>
+          ) : null}
+          {canEditAvatar ? (
+            <div className="mt-3 grid w-full max-w-xs grid-cols-2 gap-2">
+              <label className="flex cursor-pointer items-center justify-center rounded-xl bg-neutral-950 px-3 py-2.5 text-center text-xs font-black text-white">
+                {isSavingAvatar ? t.common.saving : t.settings.uploadAvatar}
+                <input type="file" accept="image/*" disabled={isSavingAvatar} onChange={handleFileChange} className="sr-only" />
+              </label>
+              <button type="button" onClick={() => saveAvatar(null)} disabled={isSavingAvatar || !isUsingUploadedImage} className="flex items-center justify-center rounded-xl bg-neutral-100 px-3 py-2.5 text-center text-xs font-black text-neutral-800 disabled:text-neutral-300">
+                {t.settings.removeAvatar}
+              </button>
+            </div>
+          ) : null}
+          <p className="mt-2 type-caption font-semibold text-neutral-400">{canEditAvatar ? avatarStatusLabel : t.settings.profileGoogleImageNotice}</p>
+          {avatarError ? <p className="mt-1 text-xs font-semibold text-red-600">{tx(avatarError)}</p> : null}
+          {profile?.handle ? <p className="mt-1 type-caption font-semibold leading-5 text-neutral-400">{tx("Otras personas te encuentran escribiendo tu @usuario. Tócalo para copiarlo. No se puede cambiar.")}</p> : null}
         </div>
-      </div>
+      </AppCard>
 
-      <form
-        onSubmit={handleNameSubmit}
-        className="border-t border-neutral-100 pt-3"
-      >
-        <p className="type-caption font-black uppercase tracking-wide text-neutral-500">
-          {tx("Datos de cuenta")}
-        </p>
-        <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
-          {tx("El nombre se actualiza en todas las ligas vinculadas a esta cuenta.")}
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="block">
-            <span className="type-caption font-black uppercase tracking-wide text-neutral-500">
-              {t.accountProfile.firstName}
-            </span>
-            <input
-              value={firstName}
-              onChange={(event) => setFirstName(event.target.value)}
-              onBlur={() => setFirstName(normalizeProfileName(firstName, 40))}
-              autoComplete="given-name"
-              maxLength={40}
-              className="mt-1 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm font-bold outline-none focus:border-neutral-500"
-            />
-          </label>
+      <nav aria-label={tx("Secciones del perfil")} className="flex gap-2 overflow-x-auto pb-1 text-xs font-black">
+        {sectionLinks.map((link) => (
+          <a key={link.href} href={link.href} className="shrink-0 rounded-full bg-neutral-100 px-3.5 py-1.5 text-neutral-700">{link.label}</a>
+        ))}
+      </nav>
 
-          <label className="block">
-            <span className="type-caption font-black uppercase tracking-wide text-neutral-500">
-              {t.accountProfile.lastName}
-            </span>
-            <input
-              value={lastName}
-              onChange={(event) => setLastName(event.target.value)}
-              onBlur={() => setLastName(normalizeProfileName(lastName, 60))}
-              autoComplete="family-name"
-              maxLength={60}
-              className="mt-1 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm font-bold outline-none focus:border-neutral-500"
-            />
-          </label>
-        </div>
-
-        <label className="mt-2 block">
-          <span className="type-caption font-black uppercase tracking-wide text-neutral-500">{t.accountProfile.preferredSide}</span>
-          <select value={preferredSide ?? ""} onChange={(event) => setPreferredSide((event.target.value || null) as PreferredPlayerSide | null)} className="mt-1 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm font-bold outline-none focus:border-neutral-500">
-            <option value="" disabled>{t.accountProfile.preferredSideNone}</option><option value="drive">{t.accountProfile.preferredSideDrive}</option><option value="reves">{t.accountProfile.preferredSideBackhand}</option><option value="versatile">{t.accountProfile.preferredSideVersatile}</option>
-          </select>
-          <p className="mt-1 type-caption font-semibold text-neutral-500">{t.accountProfile.preferredSideDescription}</p>
-        </label>
-
-        <label className="mt-2 block">
-          <span className="type-caption font-black uppercase tracking-wide text-neutral-500">{t.accountProfile.dominantHand}</span>
-          <select value={dominantHand ?? ""} onChange={(event) => setDominantHand((event.target.value || null) as DominantHand | null)} className="mt-1 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm font-bold outline-none focus:border-neutral-500">
-            <option value="" disabled>{t.accountProfile.dominantHandNone}</option><option value="right">{t.accountProfile.dominantHandRight}</option><option value="left">{t.accountProfile.dominantHandLeft}</option>
-          </select>
-          <p className="mt-1 type-caption font-semibold text-neutral-500">{t.accountProfile.dominantHandDescription}</p>
-        </label>
-
-        <button
-          type="submit"
-          disabled={isSavingName}
-          className="flex mt-2.5 w-full rounded-xl bg-neutral-950 px-3 py-2.5 text-sm font-black text-white disabled:bg-neutral-300 items-center justify-center text-center"
-        >
-          {isSavingName ? t.common.saving : t.accountProfile.saveChanges}
-        </button>
-
-        {nameError ? (
-          <p className="mt-2 text-xs font-bold text-red-600">{tx(nameError)}</p>
-        ) : null}
-      </form>
-
-      {canEditAvatar ? (
-        <div className="border-t border-neutral-100 pt-3">
-          <p className="type-caption font-black uppercase tracking-wide text-neutral-500">
-            {t.settings.profileImageTitle}
-          </p>
-          <p className="mt-1 text-xs font-semibold leading-5 text-neutral-500">
-            {t.settings.profileImageDescription}
-          </p>
-
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <label className="block rounded-xl bg-neutral-100 px-3 py-2.5 text-center text-xs font-black text-neutral-800">
-              {isSavingAvatar ? t.common.saving : t.settings.uploadAvatar}
-              <input
-                type="file"
-                accept="image/*"
-                disabled={isSavingAvatar}
-                onChange={handleFileChange}
-                className="sr-only"
-              />
+      <AppCard>
+        <form id="datos" onSubmit={handleNameSubmit} className="scroll-mt-4">
+          <p className="text-sm font-black text-neutral-950">{tx("Datos personales")}</p>
+          <p className="mt-0.5 text-xs font-semibold leading-5 text-neutral-500">{tx("El nombre se actualiza en todas las ligas vinculadas a esta cuenta.")}</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="type-caption font-black uppercase tracking-wide text-neutral-500">{t.accountProfile.firstName}</span>
+              <input value={firstName} onChange={(event) => setFirstName(event.target.value)} onBlur={() => setFirstName(normalizeProfileName(firstName, 40))} autoComplete="given-name" maxLength={40} className="mt-1 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm font-bold outline-none focus:border-neutral-500" />
             </label>
-
-            <button
-              type="button"
-              onClick={() => saveAvatar(null)}
-              disabled={isSavingAvatar || !isUsingUploadedImage}
-              className="inline-flex rounded-xl bg-neutral-100 px-3 py-2.5 text-xs font-black text-neutral-800 disabled:text-neutral-300 items-center justify-center text-center"
-            >
-              {t.settings.removeAvatar}
-            </button>
+            <label className="block">
+              <span className="type-caption font-black uppercase tracking-wide text-neutral-500">{t.accountProfile.lastName}</span>
+              <input value={lastName} onChange={(event) => setLastName(event.target.value)} onBlur={() => setLastName(normalizeProfileName(lastName, 60))} autoComplete="family-name" maxLength={60} className="mt-1 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm font-bold outline-none focus:border-neutral-500" />
+            </label>
           </div>
 
-          {avatarError ? (
-            <p className="mt-2 text-xs font-semibold text-red-600">
-              {tx(avatarError)}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+          <p className="mt-4 text-sm font-black text-neutral-950">{tx("Cómo juegas")}</p>
+          <label className="mt-2 block">
+            <span className="type-caption font-black uppercase tracking-wide text-neutral-500">{t.accountProfile.preferredSide}</span>
+            <select value={preferredSide ?? ""} onChange={(event) => setPreferredSide((event.target.value || null) as PreferredPlayerSide | null)} className="mt-1 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm font-bold outline-none focus:border-neutral-500">
+              <option value="" disabled>{t.accountProfile.preferredSideNone}</option><option value="drive">{t.accountProfile.preferredSideDrive}</option><option value="reves">{t.accountProfile.preferredSideBackhand}</option><option value="versatile">{t.accountProfile.preferredSideVersatile}</option>
+            </select>
+            <p className="mt-1 type-caption font-semibold text-neutral-500">{t.accountProfile.preferredSideDescription}</p>
+          </label>
+          <label className="mt-2 block">
+            <span className="type-caption font-black uppercase tracking-wide text-neutral-500">{t.accountProfile.dominantHand}</span>
+            <select value={dominantHand ?? ""} onChange={(event) => setDominantHand((event.target.value || null) as DominantHand | null)} className="mt-1 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm font-bold outline-none focus:border-neutral-500">
+              <option value="" disabled>{t.accountProfile.dominantHandNone}</option><option value="right">{t.accountProfile.dominantHandRight}</option><option value="left">{t.accountProfile.dominantHandLeft}</option>
+            </select>
+            <p className="mt-1 type-caption font-semibold text-neutral-500">{t.accountProfile.dominantHandDescription}</p>
+          </label>
+
+          <button type="submit" disabled={isSavingName} className="mt-3 flex w-full items-center justify-center rounded-xl bg-neutral-950 px-3 py-2.5 text-center text-sm font-black text-white disabled:bg-neutral-300">
+            {isSavingName ? t.common.saving : t.accountProfile.saveChanges}
+          </button>
+          {nameError ? <p className="mt-2 text-xs font-bold text-red-600">{tx(nameError)}</p> : null}
+        </form>
+      </AppCard>
 
       {avatarCropSource ? (
         <ImageCropDialog
@@ -354,12 +312,11 @@ export function AccountProfileSettings() {
   }
 
   return (
-    <div className="space-y-4">
+    <div>
       <AccountProfileForm
         key={`${profile.firstName}\u0000${profile.lastName}\u0000${profile.preferredSide ?? ""}\u0000${profile.dominantHand ?? ""}\u0000${profile.avatarUrl ?? ""}\u0000${currentUser.id}`}
         initialProfile={profile}
       />
-      <HandleSettings />
     </div>
   )
 }
